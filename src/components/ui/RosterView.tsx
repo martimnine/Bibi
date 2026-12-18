@@ -18,9 +18,14 @@ import {
   MAX_SPECIAL_TEAM_SLOTS,
   MAX_TEAM_SLOTS,
   UNIT_CATEGORY_META,
+  isPetUnitCategory,
+  isSpecialUnitCategory,
 } from '../../game/constants';
 import { CreatureImage } from '../../game/creatureArt';
 import {
+  canAddUnitToPetTeam,
+  canAddUnitToSpecialTeam,
+  canAddUnitToTeam,
   countSpeciesOwned,
   getCharacterDef,
   getUnitCategory,
@@ -440,7 +445,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
             aria-label="Caixa de Criaturas"
             className="flex-1 min-w-0 w-full rounded-2xl border-2 border-[#5B3A92] bg-[#24163D] p-2.5 sm:p-3.5 shadow-[0_6px_0_#1A0F2E]"
           >
-            <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[#5B3A92]/70">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-[#5B3A92]/70">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded-md bg-[#5B3A92] text-[#F3E9D2] font-mono text-[10px] font-extrabold uppercase tracking-wider">
                   Box Bibitopia
@@ -449,9 +454,19 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   {filteredUnits.length} criaturas
                 </span>
               </div>
-              <span className="font-mono text-[10px] text-[#B9A5E8]/80 hidden sm:inline">
-                Toque para inspecionar · Arraste para escalar
-              </span>
+              {selectedUnit &&
+              !teamUnitIds.includes(selectedUnit.instanceId) &&
+              !specialTeamUnitIds.includes(selectedUnit.instanceId) &&
+              !petTeamUnitIds.includes(selectedUnit.instanceId) ? (
+                <span className="font-mono text-[10px] font-bold text-[#E8A317] flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#E8A317] animate-pulse" />
+                  Toque em um slot acima para equipar
+                </span>
+              ) : (
+                <span className="font-mono text-[10px] text-[#B9A5E8]/80 hidden sm:inline">
+                  Toque para selecionar · Toque no slot ou em Equipar
+                </span>
+              )}
             </div>
 
             {filteredUnits.length === 0 ? (
@@ -460,9 +475,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
               </div>
             ) : (
               <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 gap-1.5 sm:gap-2">
-                {filteredUnits.map((unit, idx) => {
+                {filteredUnits.map((unit) => {
                   const def = getCharacterDef(unit.characterId);
                   const category = getUnitCategory(def);
+                  const isSpecialCategory = isSpecialUnitCategory(category);
+                  const isPetCategory = isPetUnitCategory(category);
                   const inNormalTeam = teamUnitIds.includes(unit.instanceId);
                   const inSpecialTeam = specialTeamUnitIds.includes(
                     unit.instanceId,
@@ -481,10 +498,46 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         ) + 1
                       : 0;
 
+                  const canQuickEquip = inActiveTeam
+                    ? true
+                    : isPetCategory
+                      ? petTeamUnitIds.length >= 1 ||
+                        canAddUnitToPetTeam(
+                          ownedUnits,
+                          petTeamUnitIds,
+                          teamUnitIds,
+                          specialTeamUnitIds,
+                          unit.instanceId,
+                        ).allowed
+                      : isSpecialCategory
+                        ? canAddUnitToSpecialTeam(
+                            ownedUnits,
+                            specialTeamUnitIds,
+                            teamUnitIds,
+                            unit.instanceId,
+                            petTeamUnitIds,
+                          ).allowed
+                        : canAddUnitToTeam(
+                            ownedUnits,
+                            teamUnitIds,
+                            unit.instanceId,
+                            specialTeamUnitIds,
+                            petTeamUnitIds,
+                          ).allowed;
+
+                  const handleQuickEquip = () => {
+                    if (inPetTeam || isPetCategory) {
+                      onTogglePetTeamMember?.(unit.instanceId);
+                    } else if (inSpecialTeam || isSpecialCategory) {
+                      onToggleSpecialTeamMember(unit.instanceId);
+                    } else {
+                      onToggleTeamMember(unit.instanceId);
+                    }
+                  };
+
                   return (
-                    <button
+                    <div
                       key={unit.instanceId}
-                      type="button"
                       draggable={!inActiveTeam}
                       onDragStart={(e) => {
                         if (inActiveTeam) {
@@ -499,11 +552,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         });
                       }}
                       onDragEnd={() => setDraggingUnit(null)}
-                      onClick={() => {
-                        setSelectedUnitId(unit.instanceId);
-                        setMobileInspectorOpen(true);
-                      }}
-                      className={`relative rounded-xl p-1.5 flex flex-col items-center justify-center min-h-[82px] cursor-pointer select-none transition-all ${
+                      className={`relative rounded-xl flex flex-col select-none transition-all ${
                         isSelected
                           ? 'bg-[#5B3A92]/65 ring-2 ring-[#E8A317] shadow-[0_0_12px_rgba(232,163,23,0.3)]'
                           : 'bg-[#30204E]/55 hover:bg-[#5B3A92]/40'
@@ -513,58 +562,94 @@ export const RosterView: React.FC<RosterViewProps> = ({
                           : ''
                       }`}
                     >
-                      {/* Top-left star indicator */}
-                      <span className="absolute top-1 left-1 font-mono-num text-[9px] font-bold text-[#E8A317] leading-none flex items-center gap-0.5">
-                        {unit.starLevel}★
-                      </span>
-
-                      {/* Top-right team badge */}
-                      {inActiveTeam && (
-                        <span
-                          className={`absolute top-1 right-1 w-4 h-4 rounded-full flex items-center justify-center ${
-                            inPetTeam
-                              ? 'bg-[#D97706] text-white'
-                              : inSpecialTeam
-                                ? 'bg-[#0F766E] text-white'
-                                : 'bg-[#E8A317] text-[#30204E]'
-                          }`}
-                          aria-label={
-                            inPetTeam
-                              ? 'No espaço de Pet'
-                              : inSpecialTeam
-                                ? 'No time especial'
-                                : 'No time ativo'
-                          }
-                        >
-                          {inSpecialTeam || inPetTeam ? (
-                            <FieldStarIcon className="w-2.5 h-2.5" />
-                          ) : (
-                            <Check className="w-2.5 h-2.5 stroke-[3]" />
-                          )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedUnitId(unit.instanceId);
+                          setMobileInspectorOpen(true);
+                        }}
+                        className="relative w-full p-1.5 flex flex-col items-center justify-center min-h-[82px] cursor-pointer rounded-xl"
+                      >
+                        {/* Top-left star indicator */}
+                        <span className="absolute top-1 left-1 font-mono-num text-[9px] font-bold text-[#E8A317] leading-none flex items-center gap-0.5">
+                          {unit.starLevel}★
                         </span>
+
+                        {/* Top-right team badge */}
+                        {inActiveTeam && (
+                          <span
+                            className={`absolute top-1 right-1 w-4 h-4 rounded-full flex items-center justify-center ${
+                              inPetTeam
+                                ? 'bg-[#D97706] text-white'
+                                : inSpecialTeam
+                                  ? 'bg-[#0F766E] text-white'
+                                  : 'bg-[#E8A317] text-[#30204E]'
+                            }`}
+                            aria-label={
+                              inPetTeam
+                                ? 'No espaço de Pet'
+                                : inSpecialTeam
+                                  ? 'No time especial'
+                                  : 'No time ativo'
+                            }
+                          >
+                            {inSpecialTeam || inPetTeam ? (
+                              <FieldStarIcon className="w-2.5 h-2.5" />
+                            ) : (
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            )}
+                          </span>
+                        )}
+
+                        {/* Mini creature directly in Box */}
+                        <div className="flex items-center justify-center mt-2">
+                          <CreatureImage
+                            characterId={def.id}
+                            name={def.name}
+                            tipo="arte"
+                            size={48}
+                            fallbackColor={def.primaryColor}
+                          />
+                        </div>
+
+                        <span className="text-[11px] font-display font-bold text-[#F3E9D2] truncate max-w-full leading-tight mt-0.5">
+                          {def.name}
+                          {copyNumber > 0 ? ` #${copyNumber}` : ''}
+                        </span>
+
+                        <span className="font-mono-num text-[10px] text-[#E8A317] inline-flex items-center gap-0.5 leading-none mt-0.5">
+                          <FieldCoinIcon className="w-2.5 h-2.5 shrink-0" />
+                          {def.cost}
+                        </span>
+                      </button>
+
+                      {isSelected && (
+                        <button
+                          type="button"
+                          disabled={!canQuickEquip}
+                          onClick={handleQuickEquip}
+                          className={`mx-1 mb-1 min-h-[28px] px-1.5 rounded-lg font-display font-extrabold text-[10px] uppercase tracking-wide flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                            inActiveTeam
+                              ? 'bg-[#F3E9D2] hover:bg-white text-[#30204E]'
+                              : !canQuickEquip
+                                ? 'bg-[#1A0F2E]/80 text-[#B9A5E8]/55 cursor-not-allowed'
+                                : isPetCategory
+                                  ? 'bg-[#D97706] hover:bg-[#B45309] text-white'
+                                  : isSpecialCategory
+                                    ? 'bg-[#0F766E] hover:bg-[#115E59] text-white'
+                                    : 'bg-[#E8A317] hover:bg-[#F2B93B] text-[#30204E]'
+                          }`}
+                        >
+                          {inActiveTeam
+                            ? 'Remover'
+                            : !canQuickEquip
+                              ? 'Cheio'
+                              : isPetCategory && petTeamUnitIds.length >= 1
+                                ? 'Trocar'
+                                : 'Equipar'}
+                        </button>
                       )}
-
-                      {/* Mini creature directly in Box */}
-                      <div className="flex items-center justify-center mt-2">
-                        <CreatureImage
-                          characterId={def.id}
-                          name={def.name}
-                          tipo="arte"
-                          size={48}
-                          fallbackColor={def.primaryColor}
-                        />
-                      </div>
-
-                      <span className="text-[11px] font-display font-bold text-[#F3E9D2] truncate max-w-full leading-tight mt-0.5">
-                        {def.name}
-                        {copyNumber > 0 ? ` #${copyNumber}` : ''}
-                      </span>
-
-                      <span className="font-mono-num text-[10px] text-[#E8A317] inline-flex items-center gap-0.5 leading-none mt-0.5">
-                        <FieldCoinIcon className="w-2.5 h-2.5 shrink-0" />
-                        {def.cost}
-                      </span>
-                    </button>
+                    </div>
                   );
                 })}
               </div>

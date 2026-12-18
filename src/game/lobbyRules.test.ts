@@ -148,6 +148,7 @@ test('ui settings persistence round-trips safely and rejects corrupted payloads'
     mentorEnabled: true,
     speedMultiplier: 1,
     autoWave: false,
+    gamepadEnabled: true,
   });
 
   persistUiSettings(
@@ -156,6 +157,7 @@ test('ui settings persistence round-trips safely and rejects corrupted payloads'
       mentorEnabled: false,
       speedMultiplier: 2,
       autoWave: true,
+      gamepadEnabled: false,
     },
     mockStorage,
   );
@@ -165,6 +167,7 @@ test('ui settings persistence round-trips safely and rejects corrupted payloads'
     mentorEnabled: false,
     speedMultiplier: 2,
     autoWave: true,
+    gamepadEnabled: false,
   });
 
   store.set(UI_SETTINGS_STORAGE_KEY, '{corrupted-json');
@@ -173,5 +176,6 @@ test('ui settings persistence round-trips safely and rejects corrupted payloads'
     mentorEnabled: true,
     speedMultiplier: 1,
     autoWave: false,
+    gamepadEnabled: true,
   });
 });

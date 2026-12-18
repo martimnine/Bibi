@@ -11,6 +11,7 @@ export interface UiSettingsSnapshot {
   mentorEnabled: boolean;
   speedMultiplier: 1 | 2;
   autoWave: boolean;
+  gamepadEnabled: boolean;
 }
 
 const DEFAULT_UI_SETTINGS: UiSettingsSnapshot = {
@@ -18,6 +19,7 @@ const DEFAULT_UI_SETTINGS: UiSettingsSnapshot = {
   mentorEnabled: true,
   speedMultiplier: 1,
   autoWave: false,
+  gamepadEnabled: true,
 };
 
 function resolveStorage(customStorage?: StorageLike | null): StorageLike | null {
@@ -52,6 +54,8 @@ export function loadUiSettings(
         typeof rec.mentorEnabled === 'boolean' ? rec.mentorEnabled : true,
       speedMultiplier: rec.speedMultiplier === 2 ? 2 : 1,
       autoWave: typeof rec.autoWave === 'boolean' ? rec.autoWave : false,
+      gamepadEnabled:
+        typeof rec.gamepadEnabled === 'boolean' ? rec.gamepadEnabled : true,
     };
   } catch {
     return { ...DEFAULT_UI_SETTINGS };
@@ -74,6 +78,7 @@ export function persistUiSettings(
         mentorEnabled: settings.mentorEnabled,
         speedMultiplier: settings.speedMultiplier,
         autoWave: settings.autoWave,
+        gamepadEnabled: settings.gamepadEnabled ?? true,
       }),
     );
     return true;
@@ -97,6 +102,7 @@ export function useUiSettingsState() {
   const [cameraPresetNonce, setCameraPresetNonce] = useState(0);
   const [studioCharacterId, setStudioCharacterId] = useState('cipoalho');
   const [autoWave, setAutoWave] = useState(initial.autoWave);
+  const [gamepadEnabled, setGamepadEnabled] = useState(initial.gamepadEnabled);
 
   useEffect(() => {
     soundEngine.setMuted(muted);
@@ -105,8 +111,9 @@ export function useUiSettingsState() {
       mentorEnabled,
       speedMultiplier,
       autoWave,
+      gamepadEnabled,
     });
-  }, [muted, mentorEnabled, speedMultiplier, autoWave]);
+  }, [muted, mentorEnabled, speedMultiplier, autoWave, gamepadEnabled]);
 
   const pushMentor = useCallback(
     (msg: Omit<MentorMessage, 'id'>) => {
@@ -149,6 +156,8 @@ export function useUiSettingsState() {
     setStudioCharacterId,
     autoWave,
     setAutoWave,
+    gamepadEnabled,
+    setGamepadEnabled,
     pushMentor,
     handleDismissMentor,
     handleToggleMute,

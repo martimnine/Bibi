@@ -337,7 +337,7 @@ test('5. UI exibe detalhamento de Centelhas na vitória e oculta botão Time em 
       onOpenUnitInStudio: NOOP,
     }),
   );
-  assert.ok(specialCardHtml.includes('Escalar no Especial'));
+  assert.ok(specialCardHtml.includes('Equipar no Especial'));
   assert.equal(specialCardHtml.includes('>Time<'), false);
 });
 
@@ -430,5 +430,5 @@ test('6. Categoria Pets possui 1 espaço exclusivo (MAX_PET_TEAM_SLOTS = 1) e is
       onOpenUnitInStudio: NOOP,
     }),
   );
-  assert.ok(petCardHtml.includes('Escalar no Pet'));
+  assert.ok(petCardHtml.includes('Equipar no Pet'));
 });

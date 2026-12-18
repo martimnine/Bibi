@@ -67,7 +67,7 @@ app.whenReady().then(async () => {
     title: 'Bibitopia TD',
     autoHideMenuBar: true,
     backgroundColor: '#1a102b',
-    icon: path.join(DIST_DIR, 'favicon.ico'),
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

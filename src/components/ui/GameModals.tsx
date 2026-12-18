@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ArrowRight,
+  Gamepad2,
   Home,
   LocateFixed,
   MapPin,
@@ -39,8 +40,10 @@ interface GameModalsProps {
   centelhasBalance?: number;
   muted: boolean;
   mentorEnabled: boolean;
+  gamepadEnabled?: boolean;
   onToggleMute: () => void;
   onToggleMentor: () => void;
+  onToggleGamepad?: () => void;
   onResetCamera: () => void;
   onResume: () => void;
   onRestart: () => void;
@@ -66,8 +69,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
   centelhasBalance,
   muted,
   mentorEnabled,
+  gamepadEnabled = true,
   onToggleMute,
   onToggleMentor,
+  onToggleGamepad,
   onResetCamera,
   onResume,
   onRestart,
@@ -100,7 +105,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               </h2>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className={`grid gap-2 ${onToggleGamepad ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
               <button
                 type="button"
                 onClick={onToggleMute}
@@ -141,6 +146,23 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 )}
                 <span>{mentorEnabled ? 'Dicas On' : 'Dicas Off'}</span>
               </button>
+
+              {onToggleGamepad && (
+                <button
+                  type="button"
+                  onClick={onToggleGamepad}
+                  aria-label="Suporte a Controle (PS4 / Gamepad)"
+                  aria-pressed={gamepadEnabled}
+                  className="min-h-[44px] px-2 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] border-2 border-[#30204E] text-[#30204E] text-xs font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                >
+                  <Gamepad2
+                    className={`w-4 h-4 ${
+                      gamepadEnabled ? 'text-[#5B3A92]' : 'text-[#5E5370]'
+                    }`}
+                  />
+                  <span>{gamepadEnabled ? 'Controle On' : 'Controle Off'}</span>
+                </button>
+              )}
             </div>
 
             <div className="flex flex-col gap-2.5 pt-1">

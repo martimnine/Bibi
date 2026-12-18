@@ -148,10 +148,10 @@ export const TeamDock: React.FC<TeamDockProps> = ({
           className={`${
             isSpecialSlot
               ? isVertical
-                ? 'min-h-[54px] border-[#2DD4BF]/45 bg-[#1E2E3A]/45 text-[#5EEAD4]/60'
+                ? 'btd-landscape-dock-special-slot min-h-[54px] border-[#2DD4BF]/45 bg-[#1E2E3A]/45 text-[#5EEAD4]/60'
                 : 'min-h-[26px] border-[#2DD4BF]/45 bg-[#1E2E3A]/55 text-[#5EEAD4]/65'
               : isVertical
-                ? 'min-h-[72px] border-[#5B3A92]/60 bg-[#30204E]/40 text-[#B9A5E8]/40'
+                ? 'btd-landscape-dock-slot min-h-[72px] border-[#5B3A92]/60 bg-[#30204E]/40 text-[#B9A5E8]/40'
                 : 'min-h-[60px] border-[#5B3A92]/60 bg-[#30204E]/40 text-[#B9A5E8]/40'
           } rounded-xl border border-dashed flex items-center justify-center text-[9.5px] font-mono select-none`}
         >
@@ -184,8 +184,8 @@ export const TeamDock: React.FC<TeamDockProps> = ({
         } ${
           isVertical
             ? isSpecialSlot
-              ? 'min-h-[64px] p-1'
-              : 'min-h-[74px] p-1.5'
+              ? 'btd-landscape-dock-special-slot min-h-[64px] p-1'
+              : 'btd-landscape-dock-slot min-h-[74px] p-1.5'
             : isSpecialSlot
               ? 'min-h-[52px] min-w-[46px] px-1.5 py-1'
               : 'min-h-[64px] min-w-[46px] px-1.5 py-1'
@@ -322,7 +322,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
       <div
         className={
           isVertical
-            ? 'grid grid-cols-2 gap-1.5'
+            ? 'btd-landscape-dock-vertical-grid grid grid-cols-2 gap-1.5'
             : 'pointer-events-auto btd-panel p-1.5 grid grid-cols-6 gap-1 sm:gap-1.5'
         }
         aria-label="Time ativo de 6 personagens"

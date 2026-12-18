@@ -157,7 +157,7 @@ export const RosterUnitCard: React.FC<RosterUnitCardProps> = ({
         onDragEndUnit?.();
       }}
       className={`rounded-2xl border-2 border-[#B9A5E8]/50 bg-[#24163D] text-[#F3E9D2] p-3.5 flex flex-col gap-3 shadow-[0_6px_0_#1A0F2E] transition-transform ${
-        !inActiveTeam ? 'cursor-grab active:cursor-grabbing' : ''
+        !inActiveTeam ? 'lg:cursor-grab lg:active:cursor-grabbing' : ''
       } ${isDragging ? 'opacity-70 ring-2 ring-[#E8A317]' : ''}`}
     >
       {/* PKMN DATA style header */}
@@ -412,7 +412,7 @@ export const RosterUnitCard: React.FC<RosterUnitCardProps> = ({
               {petTeamUnitIds.length >= 1
                 ? 'Trocar Pet'
                 : petEligibility.allowed
-                  ? 'Escalar no Pet'
+                  ? 'Equipar no Pet'
                   : 'Pet Cheio'}
             </span>
           </button>
@@ -435,7 +435,7 @@ export const RosterUnitCard: React.FC<RosterUnitCardProps> = ({
             <FieldStarIcon className="w-3.5 h-3.5 shrink-0" />
             <span>
               {specialEligibility.allowed
-                ? 'Escalar no Especial'
+                ? 'Equipar no Especial'
                 : 'Especial Cheio'}
             </span>
           </button>
@@ -455,7 +455,7 @@ export const RosterUnitCard: React.FC<RosterUnitCardProps> = ({
           >
             <Plus className="w-4 h-4" />
             <span>
-              {!teamEligibility.allowed ? 'Limite atingido' : 'Escalar'}
+              {!teamEligibility.allowed ? 'Limite atingido' : 'Equipar'}
             </span>
           </button>
         )}

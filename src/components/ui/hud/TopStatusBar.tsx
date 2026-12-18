@@ -203,14 +203,14 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
     !hasUnresolvedContract && pactarioFieldStatus !== 'not_equipped';
 
   return (
-    <div className="relative flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-2 w-full min-w-0">
+    <div className="btd-landscape-topbar relative flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-2 w-full min-w-0">
       {/* Top-Left: Stitch HUD Resource Counters */}
       <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 min-w-0">
         <div
           className="btd-hud-pill px-2.5 sm:px-3.5 min-h-[44px] flex items-center gap-2.5 sm:gap-3.5"
           aria-label="Recursos da partida"
         >
-          <span className="hidden md:inline font-display font-bold text-xs sm:text-sm text-[#F3E9D2] pr-2 border-r border-[#5B3A92]/80">
+          <span className="btd-landscape-topbar-label hidden md:inline font-display font-bold text-xs sm:text-sm text-[#F3E9D2] pr-2 border-r border-[#5B3A92]/80">
             Bibitopia TD
           </span>
 
@@ -491,10 +491,10 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           }}
           aria-label="Abrir Elenco e Equipe"
           title="Elenco"
-          className="btd-hud-pill min-w-[44px] min-h-[44px] px-2.5 sm:px-3 hover:bg-[#5B3A92] flex items-center justify-center gap-1.5 cursor-pointer text-xs font-bold"
+          className="btd-hud-pill btd-landscape-topbar-icon min-w-[44px] min-h-[44px] px-2.5 sm:px-3 hover:bg-[#5B3A92] flex items-center justify-center gap-1.5 cursor-pointer text-xs font-bold"
         >
           <Users className="w-4 h-4 text-[#B9A5E8] shrink-0" />
-          <span className="hidden md:inline font-hud">Elenco</span>
+          <span className="btd-landscape-topbar-label hidden md:inline font-hud">Elenco</span>
         </button>
 
         {showStudio && (
@@ -506,10 +506,10 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             }}
             aria-label="Abrir Estúdio 3D"
             title="Estúdio .GLB"
-            className="btd-hud-pill min-w-[44px] min-h-[44px] px-2.5 sm:px-3 hover:bg-[#5B3A92] flex items-center justify-center gap-1.5 cursor-pointer text-xs font-bold"
+            className="btd-hud-pill btd-landscape-topbar-icon min-w-[44px] min-h-[44px] px-2.5 sm:px-3 hover:bg-[#5B3A92] flex items-center justify-center gap-1.5 cursor-pointer text-xs font-bold"
           >
             <FieldStudioModelIcon className="w-4 h-4 text-[#E8A317] shrink-0" />
-            <span className="hidden md:inline font-hud">Estúdio</span>
+            <span className="btd-landscape-topbar-label hidden md:inline font-hud">Estúdio</span>
           </button>
         )}
 
@@ -522,7 +522,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
               }}
               aria-label="Centralizar câmera (R)"
               title="Centralizar câmera (R ou Home)"
-              className="flex btd-hud-pill min-w-[44px] min-h-[44px] items-center justify-center cursor-pointer text-[#B9A5E8] hover:text-[#F3E9D2] hover:bg-[#5B3A92]"
+              className="flex btd-hud-pill btd-landscape-topbar-icon min-w-[44px] min-h-[44px] items-center justify-center cursor-pointer text-[#B9A5E8] hover:text-[#F3E9D2] hover:bg-[#5B3A92]"
             >
               <LocateFixed className="w-4 h-4" />
             </button>
@@ -536,7 +536,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           }}
           aria-label={muted ? 'Ativar som' : 'Silenciar som'}
           title={muted ? 'Ativar som' : 'Silenciar som'}
-          className={`flex btd-hud-pill min-w-[44px] min-h-[44px] items-center justify-center cursor-pointer ${
+          className={`flex btd-hud-pill btd-landscape-topbar-icon min-w-[44px] min-h-[44px] items-center justify-center cursor-pointer ${
             muted ? 'text-rose-400' : 'text-[#F3E9D2] hover:bg-[#5B3A92]'
           }`}
         >
@@ -555,7 +555,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           }}
           aria-label="Pausar e opções"
           title="Pausar"
-          className="btd-hud-pill min-w-[44px] min-h-[44px] hover:bg-[#5B3A92] flex items-center justify-center cursor-pointer"
+          className="btd-hud-pill btd-landscape-topbar-icon min-w-[44px] min-h-[44px] hover:bg-[#5B3A92] flex items-center justify-center cursor-pointer"
         >
           <Pause className="w-4 h-4 text-[#F3E9D2]" />
         </button>

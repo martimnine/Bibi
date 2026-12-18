@@ -4,6 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { STAGES } from '../../../game/constants';
+import type { GamepadCameraInput } from '../../../hooks/useGamepadController';
 import type { StageId } from '../../../types/game';
 import {
   CAMERA_CONTEXT_SUPPRESS_MS,
@@ -41,6 +42,11 @@ interface CameraRigProps {
   isSoftwareGl: boolean;
   focusRequest?: CameraFocusRequest | null;
   suppressBoardTapRef: React.MutableRefObject<boolean>;
+  gamepadCameraInputRef?: React.MutableRefObject<GamepadCameraInput>;
+  trailerCameraPoseRef?: React.MutableRefObject<{
+    position: [number, number, number];
+    target: [number, number, number];
+  } | null>;
 }
 
 interface RightDragSession {
@@ -86,6 +92,8 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   isSoftwareGl,
   focusRequest,
   suppressBoardTapRef,
+  gamepadCameraInputRef,
+  trailerCameraPoseRef,
 }) => {
   const { camera, gl, events, invalidate } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -564,6 +572,14 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     const controls = controlsRef.current;
     if (!controls) return;
 
+    const trailerPose = trailerCameraPoseRef?.current;
+    if (trailerPose) {
+      state.camera.position.set(...trailerPose.position);
+      controls.target.set(...trailerPose.target);
+      controls.update();
+      return;
+    }
+
     const anim = focusAnimRef.current;
     if (anim) {
       anim.progress = Math.min(1, anim.progress + Math.min(delta, 0.05) * CAMERA_FOCUS_LERP_SPEED);
@@ -660,6 +676,52 @@ export const CameraRig: React.FC<CameraRigProps> = ({
         controls.update();
         if (isSoftwareGl) invalidate();
       }
+    }
+
+    const gpInput = gamepadCameraInputRef?.current;
+    if (gpInput && (gpInput.orbitX !== 0 || gpInput.zoomY !== 0)) {
+      focusAnimRef.current = null;
+      const dt = Math.min(delta, 0.05);
+      let curPos: CameraVec3 = {
+        x: state.camera.position.x,
+        y: state.camera.position.y,
+        z: state.camera.position.z,
+      };
+      const curTarget: CameraVec3 = {
+        x: controls.target.x,
+        y: controls.target.y,
+        z: controls.target.z,
+      };
+
+      if (gpInput.orbitX !== 0) {
+        const angle = -gpInput.orbitX * 2.1 * dt;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        const ox = curPos.x - curTarget.x;
+        const oz = curPos.z - curTarget.z;
+        curPos = {
+          x: curTarget.x + ox * cosA - oz * sinA,
+          y: curPos.y,
+          z: curTarget.z + ox * sinA + oz * cosA,
+        };
+      }
+
+      if (gpInput.zoomY !== 0) {
+        const zoomed = computeKeyboardZoomPose({
+          position: curPos,
+          target: curTarget,
+          zoomDelta: gpInput.zoomY,
+          speed: CAMERA_KEYBOARD_ZOOM_SPEED,
+          dt,
+          minDist: CAMERA_MIN_DISTANCE,
+          maxDist: CAMERA_MAX_DISTANCE,
+        });
+        curPos = zoomed.position;
+      }
+
+      state.camera.position.set(curPos.x, curPos.y, curPos.z);
+      controls.update();
+      if (isSoftwareGl) invalidate();
     }
 
     if (!isSoftwareGl) {

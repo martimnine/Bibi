@@ -236,7 +236,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         }}
         aria-label={`Iniciar Onda ${Math.min(waveIndex + 1, stageWaves.length)}`}
         className={`min-h-[46px] ${
-          compact ? 'flex-1 px-3' : 'w-full px-3'
+          compact ? 'flex-1 px-3' : 'w-full px-3 btd-landscape-aside-wave-btn'
         } rounded-xl bg-[#5B3A92] hover:bg-[#30204E] disabled:bg-white/10 disabled:text-white/40 text-[#F3E9D2] font-display text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer border-2 border-[#F3E9D2] shadow-[2px_3px_0_#201336] active:translate-y-[1px]`}
       >
         <Play className="w-4 h-4 fill-current shrink-0" />
@@ -317,8 +317,8 @@ export const GameHud: React.FC<GameHudProps> = ({
         )}
       </div>
 
-      {/* DESKTOP (>= md): Right-Side Tower Shop Rail & Bottom-Left Tower Inspector */}
-      <div className="hidden md:flex items-end justify-between gap-4 w-full flex-1 min-h-0 pt-2">
+      {/* DESKTOP (>= md) & LANDSCAPE MOBILE: Right-Side Tower Shop Rail & Bottom-Left Tower Inspector */}
+      <div className="btd-hud-desktop-layout hidden md:flex items-end justify-between gap-4 w-full flex-1 min-h-0 pt-2">
         <div className="pb-1">
           <SelectedTowerInspector
             stageId={stageId}
@@ -349,7 +349,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
         <aside
           aria-label="Loja de criaturas e controles de onda"
-          className="pointer-events-auto btd-panel w-52 p-2.5 flex flex-col gap-2.5 self-center my-auto max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain custom-scroll"
+          className="btd-landscape-aside pointer-events-auto btd-panel w-52 p-2.5 flex flex-col gap-2.5 self-center my-auto max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain custom-scroll"
         >
           <TeamDock
             teamUnitIds={teamUnitIds}
@@ -375,7 +375,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               aria-pressed={autoWave}
               aria-label="Alternar início automático de ondas"
               title="Auto-Onda"
-              className={`w-full min-h-[44px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer border transition-colors ${
+              className={`btd-landscape-aside-sub-btn w-full min-h-[44px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer border transition-colors ${
                 autoWave
                   ? 'bg-[#E8A317] text-[#30204E] border-[#F3E9D2]'
                   : 'bg-[#30204E] hover:bg-[#5B3A92]/40 text-[#F3E9D2] border-[#5B3A92]'
@@ -395,7 +395,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 aria-pressed={recruitMode}
                 aria-label={`Modo captura (${captureCharges} cargas)`}
                 title="Recrutar inimigo (<25% HP)"
-                className={`w-full min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border-2 transition-colors ${
+                className={`btd-landscape-aside-sub-btn w-full min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border-2 transition-colors ${
                   recruitMode
                     ? 'bg-[#E8A317] text-[#30204E] border-[#F3E9D2] ring-2 ring-white/60'
                     : capturableEnemyCount > 0
@@ -415,8 +415,8 @@ export const GameHud: React.FC<GameHudProps> = ({
         </aside>
       </div>
 
-      {/* MOBILE (< md): Slim Portrait Bottom Dock — swaps cleanly to Tower Inspector when a tower is selected */}
-      <div className="md:hidden flex flex-col gap-1.5 w-full max-w-lg mx-auto min-w-0">
+      {/* MOBILE (< md, portrait): Slim Portrait Bottom Dock — swaps cleanly to Tower Inspector when a tower is selected */}
+      <div className="btd-hud-mobile-layout md:hidden flex flex-col gap-1.5 w-full max-w-lg mx-auto min-w-0">
         {selectedSlotId ? (
           <SelectedTowerInspector
             stageId={stageId}

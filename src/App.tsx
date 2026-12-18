@@ -1,10 +1,18 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { INITIAL_LIVES, STAGES } from './game/constants';
 import { useGameController } from './game/useGameController';
+import { useGamepadController } from './hooks/useGamepadController';
 import { syncActiveFormsForThumbnails } from './three/creatureThumbnailRenderer';
 import { useGlbLibrary } from './three/useGlbLibrary';
 import { TitleScreen } from './components/ui/TitleScreen';
 import { GameHud } from './components/ui/GameHud';
+import type { TrailerCameraPose } from './trailer/trailerTimeline';
+
+const TrailerDirector = lazy(() =>
+  import('./trailer/TrailerDirector').then((m) => ({
+    default: m.TrailerDirector,
+  })),
+);
 
 const TacticalBoardScene = lazy(() =>
   import('./components/three/TacticalBoardScene').then((m) => ({
@@ -59,6 +67,59 @@ const SceneLoadingFallback: React.FC = () => (
 export function App() {
   const ctrl = useGameController();
   const glb = useGlbLibrary();
+  const trailerCameraPoseRef = useRef<TrailerCameraPose | null>(null);
+
+  const gamepad = useGamepadController({
+    enabled: ctrl.gamepadEnabled,
+    status: ctrl.status,
+    activeTab: ctrl.activeTab,
+    stageId: ctrl.stageId,
+    stageSelectorOpen: ctrl.stageSelectorOpen,
+    campOpen: ctrl.campOpen,
+    pendingCaptureChoice: ctrl.pendingCaptureChoice,
+    teamUnitIds: ctrl.teamUnitIds,
+    specialTeamUnitIds: ctrl.specialTeamUnitIds,
+    petTeamUnitIds: ctrl.petTeamUnitIds,
+    ownedUnits: ctrl.ownedUnits,
+    placedTowers: ctrl.placedTowers,
+    selectedTeamUnitId: ctrl.selectedTeamUnitId,
+    selectedSlotId: ctrl.selectedSlotId,
+    rescueSelection: ctrl.rescueSelection,
+    eligibleRescueTargetIds: ctrl.eligibleRescueTargetIds,
+    onSelectTeamUnit: ctrl.setSelectedTeamUnitId,
+    onSelectTower: ctrl.handleSelectTower,
+    onPlaceTowerAt: ctrl.handlePlaceTowerAt,
+    onPromoteTowerSlot: ctrl.handlePromoteTowerSlot,
+    onClearSlotSelection: () => ctrl.setSelectedSlotId(null),
+    onActivateGravityCall: ctrl.handleActivateGravityCall,
+    onStartRescueFlow: ctrl.handleStartRescueFlow,
+    onSelectRescueTarget: ctrl.handleSelectRescueTarget,
+    onExecuteRescueTo: ctrl.handleExecuteRescueTo,
+    onCancelRescueFlow: ctrl.handleCancelRescueFlow,
+    onToggleSpeed: () =>
+      ctrl.setSpeedMultiplier((prev) => (prev === 1 ? 2 : 1)),
+    onStartWave: ctrl.handleStartWave,
+    onCloseStageSelector: () => ctrl.setStageSelectorOpen(false),
+    onCloseCamp: () => ctrl.setCampOpen(false),
+    onResume: () => ctrl.setStatus('playing'),
+  });
+
+  const { isTrailerMode, showTrailerHud } = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return { isTrailerMode: false, showTrailerHud: false };
+    }
+    const params = new URLSearchParams(window.location.search);
+    return {
+      isTrailerMode: params.get('trailer') === '1',
+      showTrailerHud: params.get('hud') === '1',
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isTrailerMode && ctrl.status === 'title') {
+      ctrl.handleStartGame();
+    }
+  }, [isTrailerMode, ctrl.status, ctrl.handleStartGame]);
 
   useEffect(() => {
     syncActiveFormsForThumbnails(ctrl.activeForms);
@@ -109,6 +170,10 @@ export function App() {
             activeForms={ctrl.activeForms}
             cameraPresetNonce={ctrl.cameraPresetNonce}
             focusRequest={ctrl.cameraFocusRequest}
+            gamepadCursorCell={gamepad.cursorCell}
+            gamepadCameraInputRef={gamepad.cameraInputRef}
+            trailerCameraPoseRef={isTrailerMode ? trailerCameraPoseRef : undefined}
+            preserveDrawingBuffer={isTrailerMode}
             rescueSelection={ctrl.rescueSelection}
             eligibleRescueTargetIds={ctrl.eligibleRescueTargetIds}
             onSelectTower={ctrl.handleSelectTower}
@@ -139,6 +204,8 @@ export function App() {
           mentorEnabled={ctrl.mentorEnabled}
           speedMultiplier={ctrl.speedMultiplier}
           autoWave={ctrl.autoWave}
+          gamepadEnabled={ctrl.gamepadEnabled}
+          gamepadConnected={gamepad.gamepadConnected}
           showStudio={showStudio}
           onStart={ctrl.handleStartGame}
           onOpenStageSelector={() => ctrl.setStageSelectorOpen(true)}
@@ -152,10 +219,11 @@ export function App() {
             ctrl.setSpeedMultiplier((prev) => (prev === 1 ? 2 : 1))
           }
           onToggleAutoWave={() => ctrl.setAutoWave((prev) => !prev)}
+          onToggleGamepad={() => ctrl.setGamepadEnabled((prev) => !prev)}
         />
       )}
 
-      {!isTitle && ctrl.activeTab === 'play' && (
+      {!isTitle && ctrl.activeTab === 'play' && (!isTrailerMode || showTrailerHud) && (
         <GameHud
           stageId={ctrl.stageId}
           waveIndex={ctrl.waveIndex}
@@ -306,8 +374,10 @@ export function App() {
             centelhasBalance={ctrl.centelhas}
             muted={ctrl.muted}
             mentorEnabled={ctrl.mentorEnabled}
+            gamepadEnabled={ctrl.gamepadEnabled}
             onToggleMute={ctrl.handleToggleMute}
             onToggleMentor={() => ctrl.setMentorEnabled((prev) => !prev)}
+            onToggleGamepad={() => ctrl.setGamepadEnabled((prev) => !prev)}
             onResetCamera={() => ctrl.setCameraPresetNonce((n) => n + 1)}
             onResume={() => ctrl.setStatus('playing')}
             onRestart={() => ctrl.handleRestartGame(ctrl.stageId)}
@@ -364,6 +434,28 @@ export function App() {
             onChooseStrengthen={(targetInstanceId) =>
               ctrl.handleResolveCaptureChoice('strengthen', targetInstanceId)
             }
+          />
+        </Suspense>
+      )}
+      {isTrailerMode && !isTitle && (
+        <Suspense fallback={null}>
+          <TrailerDirector
+            stageId={ctrl.stageId}
+            teamUnitIds={ctrl.teamUnitIds}
+            specialTeamUnitIds={ctrl.specialTeamUnitIds}
+            petTeamUnitIds={ctrl.petTeamUnitIds}
+            placedTowers={ctrl.placedTowers}
+            trailerCameraPoseRef={trailerCameraPoseRef}
+            onSelectStage={ctrl.handleSelectStage}
+            onSelectTeamUnit={ctrl.setSelectedTeamUnitId}
+            onPlaceTowerAt={ctrl.handlePlaceTowerAt}
+            onClearSlotSelection={() => ctrl.setSelectedSlotId(null)}
+            onStartWave={ctrl.handleStartWave}
+            onSetSpeedMultiplier={ctrl.setSpeedMultiplier}
+            onSetAutoWave={ctrl.setAutoWave}
+            onSetMuted={(muted) => {
+              if (ctrl.muted !== muted) ctrl.handleToggleMute();
+            }}
           />
         </Suspense>
       )}

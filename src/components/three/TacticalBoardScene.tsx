@@ -33,7 +33,12 @@ import { BoardCursorOverlay } from './board/BoardCursorOverlay';
 import { GradientRangeCircle, SimulationDriver } from './board/BoardEffects';
 import { BuildableSpotsOverlay } from './board/BuildableSpotsOverlay';
 import { CameraRig, type CameraFocusRequest } from './board/CameraRig';
+import { GamepadCursor } from './board/GamepadCursor';
 import { KenneyMapBoard } from './board/KenneyMapBoard';
+import type {
+  GamepadCameraInput,
+  GridCursorCoord,
+} from '../../hooks/useGamepadController';
 import { TowersAndEnemiesLayer } from './board/TowersAndEnemiesLayer';
 import { WeatherEffects3D } from './board/WeatherEffects3D';
 
@@ -64,6 +69,13 @@ export interface TacticalBoardSceneProps {
   activeForms?: Record<string, number>;
   cameraPresetNonce: number;
   focusRequest?: CameraFocusRequest | null;
+  gamepadCursorCell?: GridCursorCoord | null;
+  gamepadCameraInputRef?: React.MutableRefObject<GamepadCameraInput>;
+  trailerCameraPoseRef?: React.MutableRefObject<{
+    position: [number, number, number];
+    target: [number, number, number];
+  } | null>;
+  preserveDrawingBuffer?: boolean;
   rescueSelection?: RescueSelectionState | null;
   eligibleRescueTargetIds?: string[];
   onSelectTower: (slotId: string) => void;
@@ -112,6 +124,10 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
   activeForms,
   cameraPresetNonce,
   focusRequest,
+  gamepadCursorCell,
+  gamepadCameraInputRef,
+  trailerCameraPoseRef,
+  preserveDrawingBuffer = false,
   rescueSelection,
   eligibleRescueTargetIds,
   onSelectTower,
@@ -323,6 +339,7 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
         gl={{
           antialias: !isSoftwareGl,
           powerPreference: 'high-performance',
+          preserveDrawingBuffer,
         }}
         style={{ touchAction: 'none' }}
       >
@@ -346,6 +363,8 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
           isSoftwareGl={isSoftwareGl}
           focusRequest={focusRequest}
           suppressBoardTapRef={suppressBoardTapRef}
+          gamepadCameraInputRef={gamepadCameraInputRef}
+          trailerCameraPoseRef={trailerCameraPoseRef}
         />
 
         <SimulationDriver
@@ -380,6 +399,20 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
           activeCell={activeGroundCell}
           confirmPulse={confirmPulse}
         />
+
+        {!isTitleMode && gamepadCursorCell && (
+          <GamepadCursor
+            stageId={stageId}
+            cursorCell={gamepadCursorCell}
+            placedTowers={placedTowers}
+            isPlacementMode={isPlacementMode}
+            ignoreSlotId={
+              isRescueDestStep
+                ? (rescueSelection?.targetSlotId ?? undefined)
+                : undefined
+            }
+          />
+        )}
 
         {!isTitleMode && unitToPlace && previewStats && hoverInteraction && (
           <group

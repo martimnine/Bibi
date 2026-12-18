@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { FastForward, HelpCircle, PlayCircle, Volume2, VolumeX, X } from 'lucide-react';
+import { FastForward, Gamepad2, HelpCircle, PlayCircle, Volume2, VolumeX, X } from 'lucide-react';
 
 interface SettingsModalProps {
   open: boolean;
@@ -7,6 +7,8 @@ interface SettingsModalProps {
   mentorEnabled: boolean;
   speedMultiplier: 1 | 2;
   autoWave: boolean;
+  gamepadEnabled: boolean;
+  gamepadConnected?: boolean;
   isSoftwareGl: boolean;
   stageNumber: number;
   stageName: string;
@@ -17,6 +19,7 @@ interface SettingsModalProps {
   onToggleMentor: () => void;
   onToggleSpeed: () => void;
   onToggleAutoWave: () => void;
+  onToggleGamepad: () => void;
   onClose: () => void;
 }
 
@@ -26,6 +29,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   mentorEnabled,
   speedMultiplier,
   autoWave,
+  gamepadEnabled,
+  gamepadConnected = false,
   isSoftwareGl,
   stageNumber,
   stageName,
@@ -36,6 +41,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleMentor,
   onToggleSpeed,
   onToggleAutoWave,
+  onToggleGamepad,
   onClose,
 }) => {
   useEffect(() => {
@@ -194,6 +200,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }`}
             >
               {autoWave ? 'ATIVO' : 'MANUAL'}
+            </span>
+          </button>
+
+          {/* Gamepad Support Toggle */}
+          <button
+            type="button"
+            onClick={onToggleGamepad}
+            aria-pressed={gamepadEnabled}
+            data-testid="settings-gamepad-toggle"
+            className="w-full min-h-[54px] px-4 py-3 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] border-2 border-[#30204E] flex items-center justify-between gap-3 cursor-pointer shadow-[2px_3px_0_#30204E]"
+          >
+            <span className="flex items-center gap-3 text-left">
+              <Gamepad2
+                className={`w-5 h-5 shrink-0 ${
+                  gamepadEnabled ? 'text-[#5B3A92]' : 'text-[#7A728A]'
+                }`}
+              />
+              <span>
+                <span className="font-display font-bold text-sm text-[#30204E] block">
+                  Suporte a Controle (PS4 / Gamepad)
+                </span>
+                <span className="text-xs text-[#5E5370] block">
+                  {gamepadConnected
+                    ? 'Controle conectado · Cursor tático e câmera no analógico'
+                    : 'Navegue no tabuleiro e câmera com DualShock 4 ou XInput'}
+                </span>
+              </span>
+            </span>
+            <span
+              className={`font-mono-num text-xs px-2.5 py-1 rounded-full border font-semibold shrink-0 ${
+                gamepadEnabled
+                  ? 'bg-[#5B3A92] text-[#F3E9D2] border-[#30204E]'
+                  : 'bg-[#EFECE4] text-[#5E5370] border-[#D8D0C2]'
+              }`}
+            >
+              {gamepadEnabled ? 'LIGADO' : 'DESLIGADO'}
             </span>
           </button>
 

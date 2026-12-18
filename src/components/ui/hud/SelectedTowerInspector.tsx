@@ -283,7 +283,7 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
 
   return (
     <div
-      className="pointer-events-auto btd-panel p-3 sm:p-4 flex flex-col gap-2.5 w-full md:w-80 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain custom-scroll"
+      className="btd-landscape-inspector pointer-events-auto btd-panel p-3 sm:p-4 flex flex-col gap-2.5 w-full md:w-80 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain custom-scroll"
       aria-label={`Inspetor de ${selectedTowerDef.name}`}
     >
       {/* Header Row */}
