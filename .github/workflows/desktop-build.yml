@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-desktop:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,8 +25,13 @@ jobs:
           npm test
           npm run build
 
-      - name: Upload Desktop Web Bundle
+      - name: Package Windows EXE (Portable + Installer)
+        run: |
+          npm install --no-save electron electron-builder
+          npx electron-builder --config electron-builder.yml --win
+
+      - name: Upload Windows EXE
         uses: actions/upload-artifact@v4
         with:
-          name: BibitopiaTD-Desktop-Dist
-          path: dist/
+          name: BibitopiaTD-Windows-EXE
+          path: release/*.exe
