@@ -8,7 +8,7 @@ files:
 extraMetadata:
   main: electron/main.mjs
 win:
-  icon: favicon.ico
+  signAndEditExecutable: false
   target:
     - target: portable
       arch:

@@ -26,8 +26,10 @@ jobs:
           npm run build
 
       - name: Package Windows EXE (Portable + Installer)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
         run: |
-          npm install --no-save electron electron-builder
+          npm install --no-save electron electron-builder --legacy-peer-deps
           npx electron-builder --config electron-builder.yml --win
 
       - name: Upload Windows EXE
