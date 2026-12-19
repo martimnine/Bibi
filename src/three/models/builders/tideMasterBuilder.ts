@@ -70,6 +70,7 @@ export function buildTideMaster({
       }),
       createToonPart(bootGeo, woodMat, {
         position: [0, -0.22, 0.015],
+        scale: [1.22, 1.0, 1.22],
         outlineColor: pal.outline,
       }),
     );
@@ -142,6 +143,7 @@ export function buildTideMaster({
   torsoGroup.add(
     createToonPart(collarBaseGeo, waveMat, {
       position: [0, 0.425, -0.01],
+      scale: [1.16, 1.18, 1.14],
       outlineColor: pal.outline,
     }),
   );
@@ -199,6 +201,7 @@ export function buildTideMaster({
   const headGroup = new THREE.Group();
   headGroup.name = 'marulhinho_head';
   headGroup.position.set(0, 0.62, 0);
+  headGroup.scale.setScalar(1.08);
 
   const headGeo = makeSculptedHead(
     'marulhinho_head_v1',
@@ -223,13 +226,14 @@ export function buildTideMaster({
     }),
   );
 
-  // Barbatanas pequenas nas têmporas/bochechas
+  // Barbatanas grandes nas têmporas/bochechas para silhueta aquática marcante
   const finGeo = new THREE.ConeGeometry(0.032, 0.068, 3);
   for (const sx of [-1, 1]) {
     headGroup.add(
       createToonPart(finGeo, waveMat, {
-        position: [sx * 0.188, 0.01, -0.025],
+        position: [sx * 0.195, 0.015, -0.025],
         rotation: [0, 0, sx * -1.2],
+        scale: [1.35, 1.35, 1.35],
         outlineColor: pal.outline,
       }),
     );
@@ -272,8 +276,8 @@ export function buildTideMaster({
       rotation: [0, 0, -1.05],
       outlineColor: pal.outline,
     }),
-    createToonPart(makeBlob(0.042, 0.042, 0.042, 4, 3), seafoamMat, {
-      position: [0.06, -0.16, 0.03],
+    createToonPart(makeBlob(0.06, 0.06, 0.06, 5, 4), seafoamMat, {
+      position: [0.064, -0.165, 0.032],
       outlineColor: pal.outline,
     }),
   );
@@ -297,19 +301,31 @@ export function buildTideMaster({
     }),
   );
 
-  // Cristal d'água e anel líquido inclinado com gotículas
+  // Cristal d'água, pontas de tridente e anel líquido inclinado com gotículas
   const crystalGeo = new THREE.OctahedronGeometry(0.046, 0);
   const crystalMesh = new THREE.Mesh(crystalGeo, waterGlowMat);
-  crystalMesh.position.set(0.035, 0.34, 0.02);
-  crystalMesh.scale.set(0.85, 1.35, 0.85);
+  crystalMesh.position.set(0.035, 0.36, 0.02);
+  crystalMesh.scale.set(1.35, 2.05, 1.35);
   staffGroup.add(crystalMesh);
+
+  const prongGeo = new THREE.ConeGeometry(0.022, 0.145, 4);
+  for (const sx of [-1, 1]) {
+    staffGroup.add(
+      createToonPart(prongGeo, shellGoldMat, {
+        position: [0.035 + sx * 0.075, 0.41, 0.02],
+        rotation: [0, 0, -sx * 0.24],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
 
   const splashRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.088, 0.013, 6, 14),
     waterGlowMat,
   );
-  splashRing.position.set(0.035, 0.33, 0.02);
+  splashRing.position.set(0.035, 0.34, 0.02);
   splashRing.rotation.set(0.95, 0.35, 0.25);
+  splashRing.scale.setScalar(1.35);
   staffGroup.add(splashRing);
 
   const dropletGeo = new THREE.SphereGeometry(0.014, 5, 5);
@@ -346,8 +362,8 @@ export function buildTideMaster({
       rotation: [0, 0, 1.05],
       outlineColor: pal.outline,
     }),
-    createToonPart(makeBlob(0.042, 0.042, 0.042, 4, 3), seafoamMat, {
-      position: [-0.06, -0.16, 0.03],
+    createToonPart(makeBlob(0.06, 0.06, 0.06, 5, 4), seafoamMat, {
+      position: [-0.064, -0.165, 0.032],
       outlineColor: pal.outline,
     }),
   );

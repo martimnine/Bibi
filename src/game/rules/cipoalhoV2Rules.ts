@@ -11,7 +11,11 @@ import {
   LAMPARIM_V2_EVOLUTION,
   LAMPARIM_V2_MIN_FORM_LEVEL,
 } from '../data/lamparimV2Config';
-import { isEnemyKindCapturable, selectTargetEnemy } from './combatRules';
+import {
+  isEnemyKindCapturable,
+  selectTargetEnemy,
+  tryApplyRootToEnemy,
+} from './combatRules';
 import { getOrInitGuardianHealth } from './guardianCombatRules';
 import { pushParticleBurst } from '../simulation/particles';
 import { pushPowerVfx } from '../simulation/powerVfx';
@@ -210,13 +214,8 @@ export function tryCastCipoalhoV2Power(
     strongest.cocoonBurstRadius = CIPOALHO_V2_COCOON_CONFIG.burstRadius;
 
     if (!isBoss) {
-      strongest.stunType = 'root';
-      strongest.stunTimer = Math.max(
-        strongest.stunTimer ?? 0,
-        CIPOALHO_V2_COCOON_CONFIG.durationSeconds,
-      );
-      strongest.rootImmunityTimer = Math.max(
-        strongest.rootImmunityTimer ?? 0,
+      tryApplyRootToEnemy(
+        strongest,
         CIPOALHO_V2_COCOON_CONFIG.durationSeconds,
       );
     }

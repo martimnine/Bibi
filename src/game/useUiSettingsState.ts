@@ -8,18 +8,35 @@ const UI_SETTINGS_SCHEMA_VERSION = 1;
 
 export interface UiSettingsSnapshot {
   muted: boolean;
+  masterVolume: number;
+  musicVolume: number;
+  sfxVolume: number;
   mentorEnabled: boolean;
   speedMultiplier: 1 | 2;
   autoWave: boolean;
   gamepadEnabled: boolean;
+  reducedShakeAndFlash?: boolean;
+}
+
+const DEFAULT_MASTER_VOLUME = 0.72;
+const DEFAULT_MUSIC_VOLUME = 0.34;
+const DEFAULT_SFX_VOLUME = 1;
+
+function clampVolume(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(1, value));
 }
 
 const DEFAULT_UI_SETTINGS: UiSettingsSnapshot = {
   muted: false,
+  masterVolume: DEFAULT_MASTER_VOLUME,
+  musicVolume: DEFAULT_MUSIC_VOLUME,
+  sfxVolume: DEFAULT_SFX_VOLUME,
   mentorEnabled: true,
   speedMultiplier: 1,
   autoWave: false,
   gamepadEnabled: true,
+  reducedShakeAndFlash: false,
 };
 
 function resolveStorage(customStorage?: StorageLike | null): StorageLike | null {
@@ -50,12 +67,19 @@ export function loadUiSettings(
     const rec = parsed as Record<string, unknown>;
     return {
       muted: typeof rec.muted === 'boolean' ? rec.muted : false,
+      masterVolume: clampVolume(rec.masterVolume, DEFAULT_MASTER_VOLUME),
+      musicVolume: clampVolume(rec.musicVolume, DEFAULT_MUSIC_VOLUME),
+      sfxVolume: clampVolume(rec.sfxVolume, DEFAULT_SFX_VOLUME),
       mentorEnabled:
         typeof rec.mentorEnabled === 'boolean' ? rec.mentorEnabled : true,
       speedMultiplier: rec.speedMultiplier === 2 ? 2 : 1,
       autoWave: typeof rec.autoWave === 'boolean' ? rec.autoWave : false,
       gamepadEnabled:
         typeof rec.gamepadEnabled === 'boolean' ? rec.gamepadEnabled : true,
+      reducedShakeAndFlash:
+        typeof rec.reducedShakeAndFlash === 'boolean'
+          ? rec.reducedShakeAndFlash
+          : false,
     };
   } catch {
     return { ...DEFAULT_UI_SETTINGS };
@@ -75,10 +99,14 @@ export function persistUiSettings(
       JSON.stringify({
         schemaVersion: UI_SETTINGS_SCHEMA_VERSION,
         muted: settings.muted,
+        masterVolume: clampVolume(settings.masterVolume, DEFAULT_MASTER_VOLUME),
+        musicVolume: clampVolume(settings.musicVolume, DEFAULT_MUSIC_VOLUME),
+        sfxVolume: clampVolume(settings.sfxVolume, DEFAULT_SFX_VOLUME),
         mentorEnabled: settings.mentorEnabled,
         speedMultiplier: settings.speedMultiplier,
         autoWave: settings.autoWave,
         gamepadEnabled: settings.gamepadEnabled ?? true,
+        reducedShakeAndFlash: settings.reducedShakeAndFlash ?? false,
       }),
     );
     return true;
@@ -94,6 +122,9 @@ export function useUiSettingsState() {
     initial.speedMultiplier,
   );
   const [muted, setMuted] = useState(initial.muted);
+  const [masterVolume, setMasterVolumeState] = useState(initial.masterVolume);
+  const [musicVolume, setMusicVolumeState] = useState(initial.musicVolume);
+  const [sfxVolume, setSfxVolumeState] = useState(initial.sfxVolume);
   const [mentorEnabled, setMentorEnabled] = useState(initial.mentorEnabled);
   const [mentorMessage, setMentorMessage] = useState<MentorMessage | null>(
     null,
@@ -103,17 +134,55 @@ export function useUiSettingsState() {
   const [studioCharacterId, setStudioCharacterId] = useState('cipoalho');
   const [autoWave, setAutoWave] = useState(initial.autoWave);
   const [gamepadEnabled, setGamepadEnabled] = useState(initial.gamepadEnabled);
+  const [reducedShakeAndFlash, setReducedShakeAndFlash] = useState(
+    Boolean(initial.reducedShakeAndFlash),
+  );
+
+  const setMasterVolume = useCallback((volume: number) => {
+    const clamped = clampVolume(volume, DEFAULT_MASTER_VOLUME);
+    setMasterVolumeState(clamped);
+    soundEngine.setMasterVolume(clamped);
+  }, []);
+
+  const setMusicVolume = useCallback((volume: number) => {
+    const clamped = clampVolume(volume, DEFAULT_MUSIC_VOLUME);
+    setMusicVolumeState(clamped);
+    soundEngine.setMusicVolume(clamped);
+  }, []);
+
+  const setSfxVolume = useCallback((volume: number) => {
+    const clamped = clampVolume(volume, DEFAULT_SFX_VOLUME);
+    setSfxVolumeState(clamped);
+    soundEngine.setSfxVolume(clamped);
+  }, []);
 
   useEffect(() => {
     soundEngine.setMuted(muted);
+    soundEngine.setMasterVolume(masterVolume);
+    soundEngine.setMusicVolume(musicVolume);
+    soundEngine.setSfxVolume(sfxVolume);
     persistUiSettings({
       muted,
+      masterVolume,
+      musicVolume,
+      sfxVolume,
       mentorEnabled,
       speedMultiplier,
       autoWave,
       gamepadEnabled,
+      reducedShakeAndFlash,
     });
-  }, [muted, mentorEnabled, speedMultiplier, autoWave, gamepadEnabled]);
+  }, [
+    muted,
+    masterVolume,
+    musicVolume,
+    sfxVolume,
+    mentorEnabled,
+    speedMultiplier,
+    autoWave,
+    gamepadEnabled,
+    reducedShakeAndFlash,
+  ]);
 
   const pushMentor = useCallback(
     (msg: Omit<MentorMessage, 'id'>) => {
@@ -144,6 +213,12 @@ export function useUiSettingsState() {
     speedMultiplier,
     setSpeedMultiplier,
     muted,
+    masterVolume,
+    setMasterVolume,
+    musicVolume,
+    setMusicVolume,
+    sfxVolume,
+    setSfxVolume,
     mentorEnabled,
     setMentorEnabled,
     mentorMessage,
@@ -158,6 +233,8 @@ export function useUiSettingsState() {
     setAutoWave,
     gamepadEnabled,
     setGamepadEnabled,
+    reducedShakeAndFlash,
+    setReducedShakeAndFlash,
     pushMentor,
     handleDismissMentor,
     handleToggleMute,

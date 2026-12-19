@@ -71,13 +71,15 @@ export function buildEmberLantern(ctx: ModelBuildContext): ModelBuildOutput {
     8,
   );
   const footL = createToonPart(bootGeo, bootMat, {
-    position: [0.088, 0, 0.015],
+    position: [0.092, 0, 0.015],
     rotation: [0, 0.14, 0],
+    scale: [1.16, 1.06, 1.16],
     outlineColor: pal.outline,
   });
   const footR = createToonPart(bootGeo, bootMat, {
-    position: [-0.088, 0, 0.015],
+    position: [-0.092, 0, 0.015],
     rotation: [0, -0.14, 0],
+    scale: [1.16, 1.06, 1.16],
     outlineColor: pal.outline,
   });
   body.add(footL, footR);
@@ -232,8 +234,8 @@ export function buildEmberLantern(ctx: ModelBuildContext): ModelBuildOutput {
     );
     arm.add(createToonPart(sleeveGeo, nightMat, { outlineColor: pal.outline }));
     arm.add(
-      createToonPart(makeBlob(0.044, 0.044, 0.044, 7, 6), flameMat, {
-        position: [sign * 0.11, -0.145, 0.01],
+      createToonPart(makeBlob(0.062, 0.062, 0.062, 7, 6), flameMat, {
+        position: [sign * 0.114, -0.15, 0.012],
         outlineColor: pal.outline,
       }),
     );
@@ -247,6 +249,7 @@ export function buildEmberLantern(ctx: ModelBuildContext): ModelBuildOutput {
   const headGroup = new THREE.Group();
   headGroup.name = 'HeadGroup';
   headGroup.position.set(0, 0.615, 0.01);
+  headGroup.scale.setScalar(1.06);
 
   const headSculpt = {
     cheekFullness: 0.14,
@@ -298,21 +301,22 @@ export function buildEmberLantern(ctx: ModelBuildContext): ModelBuildOutput {
   headGroup.add(
     createToonPart(hatGeo, nightMat, {
       position: [0, 0.108, -0.012],
+      scale: [1.12, 1.38, 1.06],
       outlineColor: pal.outline,
     }),
   );
 
   const finialGeo = makeSculptedLeaf('lantern_finial_sheet_v1', {
-    length: 0.135,
-    width: 0.064,
-    thickness: 0.048,
-    arch: 0.008,
+    length: 0.21,
+    width: 0.095,
+    thickness: 0.068,
+    arch: 0.01,
     widthSegs: 5,
     lengthSegs: 5,
   });
   headGroup.add(
     createToonPart(finialGeo, flameMat, {
-      position: [0, 0.308, -0.012],
+      position: [0, 0.385, -0.012],
       outlineColor: pal.outline,
     }),
   );
@@ -373,13 +377,15 @@ export function buildShellChime({
     8,
   );
   const finL = createToonPart(flipperGeo, midBlueMat, {
-    position: [0.095, 0, 0.01],
+    position: [0.1, 0, 0.01],
     rotation: [0, 0.32, 0],
+    scale: [1.22, 1.08, 1.25],
     outlineColor: pal.outline,
   });
   const finR = createToonPart(flipperGeo, midBlueMat, {
-    position: [-0.095, 0, 0.01],
+    position: [-0.1, 0, 0.01],
     rotation: [0, -0.32, 0],
+    scale: [1.22, 1.08, 1.25],
     outlineColor: pal.outline,
   });
   body.add(finL, finR);
@@ -410,7 +416,8 @@ export function buildShellChime({
   // Concha dorsal espiralada marinho escuro centrada nas costas
   const backShellGroup = new THREE.Group();
   backShellGroup.name = 'CrestGroup';
-  backShellGroup.position.set(0, 0.475, -0.148);
+  backShellGroup.position.set(0, 0.49, -0.158);
+  backShellGroup.scale.set(1.3, 1.26, 1.24);
 
   // Núcleo achatado/facetado da concha para garantir volume sólido entre voltas
   backShellGroup.add(
@@ -471,8 +478,8 @@ export function buildShellChime({
     );
     arm.add(createToonPart(sleeveGeo, navyMat, { outlineColor: pal.outline }));
     arm.add(
-      createToonPart(makeBlob(0.048, 0.048, 0.048, 7, 6), cyanMat, {
-        position: [sign * 0.095, -0.168, 0.028],
+      createToonPart(makeBlob(0.064, 0.064, 0.064, 7, 6), cyanMat, {
+        position: [sign * 0.1, -0.172, 0.028],
         outlineColor: pal.outline,
       }),
     );
@@ -486,6 +493,7 @@ export function buildShellChime({
   const headGroup = new THREE.Group();
   headGroup.name = 'HeadGroup';
   headGroup.position.set(0, 0.63, 0.015);
+  headGroup.scale.setScalar(1.06);
 
   const headSculpt = {
     cheekFullness: 0.14,
@@ -523,15 +531,16 @@ export function buildShellChime({
   });
   const earL = createToonPart(earFinGeo, cyanMat, {
     name: 'ear_L',
-    position: [0.165, 0.015, 0],
+    position: [0.168, 0.018, 0],
     rotation: [0, 0, -1.06],
+    scale: [1.2, 1.2, 1.2],
     outlineColor: pal.outline,
   });
   const earR = createToonPart(earFinGeo, cyanMat, {
     name: 'ear_R',
-    position: [-0.165, 0.015, 0],
+    position: [-0.168, 0.018, 0],
     rotation: [0, 0, 1.06],
-    scale: [-1, 1, 1],
+    scale: [-1.2, 1.2, 1.2],
     outlineColor: pal.outline,
   });
 
@@ -545,8 +554,9 @@ export function buildShellChime({
     lengthSegs: 5,
   });
   const topDorsalFin = createToonPart(dorsalFinGeo, midBlueMat, {
-    position: [0, 0.155, -0.005],
+    position: [0, 0.165, -0.005],
     rotation: [0, Math.PI / 2, 0],
+    scale: [1.25, 1.25, 1.2],
     outlineColor: pal.outline,
   });
   headGroup.add(earL, earR, topDorsalFin);

@@ -3,10 +3,21 @@ import type { GlbCustomAsset } from '../types/game';
 
 const LOCAL_CREATURE_GLB_BASE = '/models/criaturas';
 
-export const BUNDLED_CREATURE_GLB_IDS = new Set<string>();
+export const BUNDLED_CREATURE_GLB_PATHS: Record<string, string> = {};
+
+export const BUNDLED_CREATURE_GLB_IDS = new Set<string>(
+  Object.keys(BUNDLED_CREATURE_GLB_PATHS),
+);
 
 export function hasBundledCreatureGlb(characterId: string): boolean {
   return BUNDLED_CREATURE_GLB_IDS.has(characterId);
+}
+
+export function getBundledCreatureGlbUrl(characterId: string): string {
+  return (
+    BUNDLED_CREATURE_GLB_PATHS[characterId] ??
+    `${LOCAL_CREATURE_GLB_BASE}/${characterId}.glb`
+  );
 }
 
 export interface GlbIntegrationReport {
@@ -36,8 +47,10 @@ export async function loadLocalCreatureGlb(
 
   let buffer: ArrayBuffer | null = rawBufferCache.get(characterId) ?? null;
 
+  const url = getBundledCreatureGlbUrl(characterId);
+  const fileName = url.split('/').pop() ?? `${characterId}.glb`;
+
   if (!buffer) {
-    const url = `${LOCAL_CREATURE_GLB_BASE}/${characterId}.glb`;
     try {
       const response = await fetch(url);
       if (response.ok) {
@@ -73,7 +86,7 @@ export async function loadLocalCreatureGlb(
 
     return {
       characterId,
-      fileName: `${characterId}.glb`,
+      fileName,
       objectUrl,
       buffer,
       detectedClips: parsed.detectedClips,

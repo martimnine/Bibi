@@ -356,13 +356,15 @@ export function buildVineDrummer({
     8,
   );
   const legL = createToonPart(legGeo, forestMat, {
-    position: [0.11, 0, 0],
+    position: [0.122, 0, 0],
     rotation: [0, 0.1, 0],
+    scale: [1.22, 1.02, 1.22],
     outlineColor: pal.outline,
   });
   const legR = createToonPart(legGeo, forestMat, {
-    position: [-0.11, 0, 0],
+    position: [-0.122, 0, 0],
     rotation: [0, -0.1, 0],
+    scale: [1.22, 1.02, 1.22],
     outlineColor: pal.outline,
   });
   body.add(legL, legR);
@@ -439,8 +441,9 @@ export function buildVineDrummer({
   // Tambor inclinado à frente na cintura com tampo creme pele
   const drumGroup = new THREE.Group();
   drumGroup.name = 'CrestGroup';
-  drumGroup.position.set(0, 0.23, 0.215);
+  drumGroup.position.set(0, 0.24, 0.245);
   drumGroup.rotation.x = 0.34;
+  drumGroup.scale.set(1.34, 1.24, 1.3);
   const drumShellGeo = makeSculptedLathe(
     'drummer_drum_sheet_v1',
     [
@@ -479,6 +482,7 @@ export function buildVineDrummer({
   const headGroup = new THREE.Group();
   headGroup.name = 'HeadGroup';
   headGroup.position.set(0, 0.64, 0.01);
+  headGroup.scale.setScalar(1.06);
 
   const headSculpt = {
     cheekFullness: 0.16,
@@ -517,9 +521,9 @@ export function buildVineDrummer({
   [-0.55, -0.27, 0, 0.27, 0.55].forEach((ang, idx) => {
     headGroup.add(
       createToonPart(plumeGeo, idx % 2 === 0 ? forestMat : mintMat, {
-        position: [Math.sin(ang) * 0.055, 0.162, -0.015],
-        rotation: [-0.14, 0, -ang * 1.08],
-        scale: [0.92, idx === 2 ? 1.06 : 0.94, 1],
+        position: [Math.sin(ang) * 0.06, 0.168, -0.015],
+        rotation: [-0.14, 0, -ang * 1.1],
+        scale: [1.12, idx === 2 ? 1.28 : 1.14, 1.1],
         outlineColor: pal.outline,
       }),
     );
@@ -570,16 +574,16 @@ export function buildVineDrummer({
     arm.add(createToonPart(forearmGeo, forestMat, { outlineColor: pal.outline }));
 
     arm.add(
-      createToonPart(makeBlob(0.05, 0.05, 0.05, 7, 6), mintMat, {
-        position: [sign * 0.125, -0.172, 0.02],
+      createToonPart(makeBlob(0.072, 0.072, 0.072, 7, 6), mintMat, {
+        position: [sign * 0.132, -0.178, 0.022],
         outlineColor: pal.outline,
       }),
     );
     body.add(arm);
     return arm;
   };
-  const armL = buildDrumArm(0.18, 'arm_L', 1);
-  const armR = buildDrumArm(-0.18, 'arm_R', -1);
+  const armL = buildDrumArm(0.205, 'arm_L', 1);
+  const armR = buildDrumArm(-0.205, 'arm_R', -1);
 
   const fxRing = createFxRing(isIncap ? '#94a3b8' : '#4ade80');
   body.add(fxRing);

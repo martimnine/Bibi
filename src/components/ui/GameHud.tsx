@@ -1,9 +1,10 @@
 import React from 'react';
-import { FastForward, Play, Repeat, X } from 'lucide-react';
+import { Play, Repeat, X } from 'lucide-react';
 import {
   FieldCaptureSealIcon,
   FieldContractIcon,
 } from './icons/FieldNotebookIcons';
+import { Badge, GameButton, StrokeText } from './kit';
 import { LOW_HP_ALERT_RATIO, STAGES } from '../../game/constants';
 import { getCharacterDef, getEffectiveActivatableKind } from '../../game/rules';
 import type { GuardianHealthRecord } from '../../game/simulation/types';
@@ -139,7 +140,6 @@ export const GameHud: React.FC<GameHudProps> = ({
   onSelectTeamUnit,
   onPromoteTower,
   onEvolveUnitByXp,
-  onDeferXpUpgrade,
   onChoosePowerEvolution,
   onDeferPowerEvolution,
   onReviewPowerEvolution,
@@ -172,6 +172,7 @@ export const GameHud: React.FC<GameHudProps> = ({
     }
     prevWaveActiveBannerRef.current = waveActive;
   }, [waveActive, waveIndex]);
+
   const upgradeReadyUnitIds = Array.from(
     new Set([
       ...xpReadyUnits.map((u) => u.instanceId),
@@ -218,7 +219,6 @@ export const GameHud: React.FC<GameHudProps> = ({
           ? `${incapCount} incapacitado`
           : null;
 
-  // Safe mobile haptic feedback helper
   const triggerHaptic = (ms = 15) => {
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -229,14 +229,14 @@ export const GameHud: React.FC<GameHudProps> = ({
     }
   };
 
-  // Stitch Primary Wave Status Button
   const renderPrimaryWaveButton = (compact: boolean) => {
     if (waveActive) {
       return (
         <div
-          className={`min-h-[46px] ${
-            compact ? 'flex-1 px-3' : 'w-full px-3'
-          } rounded-xl bg-[#30204E]/95 border-2 border-[#5B3A92] text-[#B9A5E8] font-display text-xs font-bold flex items-center justify-center gap-1.5 shadow-[2px_3px_0_#201336]`}
+          className={`min-h-[48px] ${
+            compact ? 'flex-1 px-3' : 'w-full px-3 btd-landscape-aside-wave-btn'
+          } rounded-[12px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] text-[var(--text-muted)] font-kit-display text-sm flex items-center justify-center gap-1.5`}
+          style={{ boxShadow: '0 4px 0 var(--ink)' }}
         >
           <span>Onda Ativa</span>
         </div>
@@ -244,23 +244,23 @@ export const GameHud: React.FC<GameHudProps> = ({
     }
 
     return (
-      <button
-        type="button"
+      <GameButton
+        variant="primary"
+        size="md"
+        styleVariant="sleek"
         disabled={allWavesStarted}
         onClick={() => {
           triggerHaptic(20);
           onStartWave();
         }}
         aria-label={`Iniciar Onda ${Math.min(waveIndex + 1, stageWaves.length)}`}
-        className={`btd-btn-purple min-h-[46px] ${
+        icon={<Play className="w-4 h-4 fill-current" strokeWidth={2.5} />}
+        className={`${
           compact ? 'flex-1 px-3' : 'w-full px-3 btd-landscape-aside-wave-btn'
-        } rounded-xl text-[#F3E9D2] font-display text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45`}
+        } text-sm whitespace-nowrap`}
       >
-        <Play className="w-4 h-4 fill-current shrink-0 text-[#E8A317]" />
-        <span className="btd-title-stroke-sm whitespace-nowrap font-extrabold">
-          Iniciar Onda {Math.min(waveIndex + 1, stageWaves.length)}
-        </span>
-      </button>
+        Iniciar Onda {Math.min(waveIndex + 1, stageWaves.length)}
+      </GameButton>
     );
   };
 
@@ -284,6 +284,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           pactarioFieldStatus={pactarioFieldStatus}
           activeContract={activeContract}
           tacticalAlert={tacticalAlert}
+          inspectorOpen={Boolean(selectedSlotId)}
           onActivateContract={onActivateContract}
           onDismissContractResult={onDismissContractResult}
           onToggleSpeed={onToggleSpeed}
@@ -308,24 +309,25 @@ export const GameHud: React.FC<GameHudProps> = ({
             className="btd-banner-in pointer-events-none self-center flex flex-col items-center gap-1 mt-0.5"
           >
             <div
-              className={`px-4 py-1.5 rounded-2xl border-2 shadow-[0_5px_0_#201336,0_10px_20px_rgba(20,11,36,0.45)] flex items-center gap-2 ${
+              className={`px-4 py-1.5 rounded-[16px] border-[3px] border-[var(--ink)] flex items-center gap-2 ${
                 bossTelegraphing || (waveBannerVisible && waveHasBoss)
-                  ? 'bg-gradient-to-b from-[#7F1D1D] to-[#4C0519] border-[#E8A317] text-[#F6F4EF]'
-                  : 'bg-gradient-to-b from-[#5B3A92] to-[#30204E] border-[#E8A317] text-[#F6F4EF]'
+                  ? 'bg-[var(--danger)] text-[var(--text)]'
+                  : 'bg-[var(--panel)] text-[var(--text)]'
               }`}
+              style={{ boxShadow: '0 5px 0 var(--ink)' }}
             >
-              <span className="font-mono-num btd-num-stroke text-xs sm:text-sm font-extrabold px-2 py-0.5 rounded-lg bg-[#E8A317] text-[#30204E] border border-[#201336]">
+              <Badge tone="primary" className="tabular-nums">
                 {bossTelegraphing
                   ? 'ALERTA CHEFE'
                   : `ONDA ${Math.min(waveIndex + 1, stageWaves.length)}/${stageWaves.length}`}
-              </span>
-              <span className="btd-title-stroke-sm font-display text-sm sm:text-base text-[#F6F4EF] tracking-wide">
+              </Badge>
+              <StrokeText className="text-sm sm:text-base tracking-wide" strokeWidth={1.5}>
                 {bossTelegraphing
                   ? 'Bordão preparando Abalo!'
                   : waveHasBoss
                     ? `Chefe na Trilha · ${currentWave?.title ?? 'Avanço Final'}`
                     : currentWave?.title ?? 'Onda Iniciada!'}
-              </span>
+              </StrokeText>
             </div>
           </div>
         )}
@@ -334,19 +336,26 @@ export const GameHud: React.FC<GameHudProps> = ({
           <div
             role="status"
             aria-label="Resultado do contrato"
-            className={`pointer-events-auto self-start max-w-md rounded-2xl border-2 px-3 py-2 shadow-[3px_4px_0_#201336] flex items-center gap-2.5 text-xs ${
+            className={`pointer-events-auto self-start max-w-md rounded-[16px] border-[3px] px-3 py-2 flex items-center gap-2.5 text-xs bg-[var(--panel-dark)] text-[var(--text)] font-kit-body ${
               lastContractResult.success
-                ? 'bg-[#064E3B]/95 border-[#34D399] text-[#ECFDF5]'
-                : 'bg-[#4C0519]/95 border-[#FB7185] text-[#FFF1F2]'
+                ? 'border-[var(--success)]'
+                : 'border-[var(--danger)]'
             }`}
+            style={{ boxShadow: '0 5px 0 var(--ink)' }}
           >
-            <FieldContractIcon className="w-4 h-4 shrink-0 text-[#E8A317]" />
+            <FieldContractIcon
+              className={`w-4 h-4 shrink-0 ${
+                lastContractResult.success
+                  ? 'text-[var(--success)]'
+                  : 'text-[var(--danger)]'
+              }`}
+            />
             <div className="min-w-0 flex-1 leading-snug">
-              <div className="font-display font-bold">
+              <StrokeText className="text-xs" strokeWidth={1.5}>
                 {lastContractResult.contract.title} · Onda{' '}
                 {lastContractResult.contract.waveNumber}
-              </div>
-              <div className="font-sans text-[11px] opacity-95">
+              </StrokeText>
+              <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
                 {lastContractResult.summaryText}
               </div>
             </div>
@@ -355,9 +364,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                 type="button"
                 onClick={onDismissContractResult}
                 aria-label="Fechar resumo do contrato"
-                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl bg-black/25 hover:bg-black/40 flex items-center justify-center shrink-0 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-[12px] bg-[var(--panel)] hover:bg-[var(--danger)] text-[var(--text)] border-2 border-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" strokeWidth={2.5} />
               </button>
             )}
           </div>
@@ -396,68 +405,74 @@ export const GameHud: React.FC<GameHudProps> = ({
 
         <aside
           aria-label="Loja de criaturas e controles de onda"
-          className="btd-landscape-aside pointer-events-auto btd-panel w-52 p-2.5 flex flex-col gap-2.5 self-center my-auto max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain custom-scroll"
+          className="btd-landscape-aside pointer-events-auto w-52 p-2 flex flex-col gap-2 self-center my-auto max-h-[calc(100dvh-5.5rem)] rounded-[20px] border-[3px] border-[var(--ink)] bg-[var(--panel)] text-[var(--text)] overflow-hidden"
+          style={{ boxShadow: '0 8px 0 var(--ink)' }}
         >
-          <TeamDock
-            teamUnitIds={teamUnitIds}
-            specialTeamUnitIds={specialTeamUnitIds}
-            petTeamUnitIds={petTeamUnitIds}
-            ownedUnits={ownedUnits}
-            placedTowers={placedTowers}
-            unitHealthByInstanceId={unitHealthByInstanceId}
-            selectedTeamUnitId={selectedTeamUnitId}
-            upgradeReadyUnitIds={upgradeReadyUnitIds}
-            layout="vertical"
-            onSelectTeamUnit={onSelectTeamUnit}
-          />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scroll pr-0.5">
+            <TeamDock
+              teamUnitIds={teamUnitIds}
+              specialTeamUnitIds={specialTeamUnitIds}
+              petTeamUnitIds={petTeamUnitIds}
+              ownedUnits={ownedUnits}
+              placedTowers={placedTowers}
+              unitHealthByInstanceId={unitHealthByInstanceId}
+              selectedTeamUnitId={selectedTeamUnitId}
+              upgradeReadyUnitIds={upgradeReadyUnitIds}
+              layout="vertical"
+              onSelectTeamUnit={onSelectTeamUnit}
+            />
+          </div>
 
-          <div className="flex flex-col gap-1.5 pt-1 border-t border-[#5B3A92]">
+          <div className="shrink-0 flex flex-col gap-1.5 pt-1.5 border-t-[3px] border-[var(--ink)]">
             {renderPrimaryWaveButton(false)}
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(15);
-                onToggleAutoWave();
-              }}
-              aria-pressed={autoWave}
-              aria-label="Alternar início automático de ondas"
-              title="Auto-Onda"
-              className={`btd-landscape-aside-sub-btn w-full min-h-[44px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer border transition-colors ${
-                autoWave
-                  ? 'bg-[#E8A317] text-[#30204E] border-[#F3E9D2]'
-                  : 'bg-[#30204E] hover:bg-[#5B3A92]/40 text-[#F3E9D2] border-[#5B3A92]'
-              }`}
-            >
-              <Repeat className="w-3.5 h-3.5 shrink-0" />
-              <span>Auto</span>
-            </button>
 
-            {showRecruitAction && capturableEnemyCount !== 1 && (
-              <button
-                type="button"
+            <div
+              className={
+                showRecruitAction && capturableEnemyCount !== 1
+                  ? 'grid grid-cols-2 gap-1.5'
+                  : 'flex flex-col'
+              }
+            >
+              <GameButton
+                variant={autoWave ? 'primary' : 'secondary'}
+                size="md"
+                styleVariant="sleek"
                 onClick={() => {
                   triggerHaptic(15);
-                  onToggleRecruitMode();
+                  onToggleAutoWave();
                 }}
-                aria-pressed={recruitMode}
-                aria-label={`Modo captura (${captureCharges} cargas)`}
-                title="Recrutar inimigo (<25% HP)"
-                className={`btd-landscape-aside-sub-btn w-full min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border-2 transition-colors ${
-                  recruitMode
-                    ? 'bg-[#E8A317] text-[#30204E] border-[#F3E9D2] ring-2 ring-white/60'
-                    : capturableEnemyCount > 0
-                      ? 'bg-[#E8A317] text-[#30204E] border-[#F3E9D2]'
-                      : 'bg-[#30204E] hover:bg-[#5B3A92]/40 text-[#F3E9D2] border-[#5B3A92]'
-                }`}
+                aria-pressed={autoWave}
+                aria-label="Alternar início automático de ondas"
+                title="Auto-Onda"
+                icon={<Repeat className="w-3.5 h-3.5" strokeWidth={2.5} />}
+                className="btd-landscape-aside-sub-btn w-full px-2 text-xs"
               >
-                <FieldCaptureSealIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>
+                Auto
+              </GameButton>
+
+              {showRecruitAction && capturableEnemyCount !== 1 && (
+                <GameButton
+                  variant={recruitMode || capturableEnemyCount > 0 ? 'primary' : 'secondary'}
+                  size="md"
+                  styleVariant="sleek"
+                  onClick={() => {
+                    triggerHaptic(15);
+                    onToggleRecruitMode();
+                  }}
+                  aria-pressed={recruitMode}
+                  aria-label={`Modo captura (${captureCharges} cargas)`}
+                  title="Recrutar inimigo (<25% HP)"
+                  icon={<FieldCaptureSealIcon className="w-3.5 h-3.5" />}
+                  className={`btd-landscape-aside-sub-btn w-full px-1.5 text-xs ${
+                    recruitMode ? 'ring-2 ring-[var(--text)]' : ''
+                  }`}
+                >
                   {capturableEnemyCount > 0
-                    ? `Capturar (${capturableEnemyCount})`
-                    : `Capturar (${captureCharges})`}
-                </span>
-              </button>
-            )}
+                    ? `Cap (${capturableEnemyCount})`
+                    : `Cap (${captureCharges})`}
+                </GameButton>
+              )}
+            </div>
           </div>
         </aside>
       </div>
@@ -492,49 +507,43 @@ export const GameHud: React.FC<GameHudProps> = ({
           />
         ) : (
           <>
-            <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
+            <div className="pointer-events-auto flex items-center gap-2 min-w-0">
               {renderPrimaryWaveButton(true)}
 
-              <button
-                type="button"
+              <GameButton
+                variant={autoWave ? 'primary' : 'secondary'}
+                size="md"
+                styleVariant="sleek"
                 onClick={() => {
                   triggerHaptic(15);
                   onToggleAutoWave();
                 }}
                 aria-pressed={autoWave}
                 aria-label="Alternar início automático de ondas"
-                className={`min-h-[46px] px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer shrink-0 border-2 border-[#5B3A92] shadow-[0_3px_0_#201336] active:translate-y-[1px] transition-all ${
-                  autoWave
-                    ? 'bg-[#E8A317] text-[#30204E]'
-                    : 'bg-[#3E2B63] text-[#F3E9D2]'
-                }`}
+                icon={<Repeat className="w-4 h-4" strokeWidth={2.5} />}
+                className="px-3 text-xs shrink-0"
               >
-                <Repeat className="w-4 h-4 shrink-0" />
-                <span>Auto</span>
-              </button>
+                Auto
+              </GameButton>
 
               {showRecruitAction && capturableEnemyCount !== 1 && (
-                <button
-                  type="button"
+                <GameButton
+                  variant={recruitMode || capturableEnemyCount > 0 ? 'primary' : 'secondary'}
+                  size="md"
+                  styleVariant="sleek"
                   onClick={() => {
                     triggerHaptic(15);
                     onToggleRecruitMode();
                   }}
                   aria-pressed={recruitMode}
                   aria-label="Modo captura de inimigo"
-                  className={`min-h-[46px] px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1 cursor-pointer shrink-0 border-2 border-[#5B3A92] shadow-[0_3px_0_#201336] active:translate-y-[1px] transition-all ${
-                    recruitMode
-                      ? 'bg-[#E8A317] text-[#30204E] ring-2 ring-white/70'
-                      : capturableEnemyCount > 0
-                        ? 'bg-[#E8A317] text-[#30204E]'
-                        : 'bg-[#3E2B63] text-[#F3E9D2]'
+                  icon={<FieldCaptureSealIcon className="w-4 h-4" />}
+                  className={`px-3 text-xs shrink-0 tabular-nums ${
+                    recruitMode ? 'ring-2 ring-[var(--text)]' : ''
                   }`}
                 >
-                  <FieldCaptureSealIcon className="w-4 h-4 shrink-0" />
-                  <span className="font-mono-num font-bold">
-                    {capturableEnemyCount > 0 ? capturableEnemyCount : captureCharges}
-                  </span>
-                </button>
+                  {capturableEnemyCount > 0 ? capturableEnemyCount : captureCharges}
+                </GameButton>
               )}
             </div>
 

@@ -86,6 +86,20 @@ export interface SimStepCallbacks {
     allyUnitId: string,
   ) => void;
   onDamageBase?: () => void;
+  onBossSlamVisual?: (x: number, z: number) => void;
+  onHeavyExplosionVisual?: (x: number, z: number) => void;
+  onEnemyDamagedVisual?: (info: {
+    enemyId: string;
+    x: number;
+    y: number;
+    z: number;
+    scale: number;
+    amount: number;
+    isCrit: boolean;
+    isHeavy: boolean;
+    isEliteOrBoss: boolean;
+    killed: boolean;
+  }) => void;
   onCoinPickup?: (amount: number) => void;
   onVictory?: (nextUnlockIndex: number | null) => void;
   onGameOver?: () => void;

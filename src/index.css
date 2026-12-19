@@ -1,4 +1,49 @@
 @import "tailwindcss";
+@import "@fontsource/lilita-one/400.css";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+
+:root {
+  /* Fundos */
+  --bg-deep: #1B1640;
+  --bg-mid: #2E2370;
+  --panel: #3A2D8C;
+  --panel-dark: #241A5E;
+
+  /* Contorno universal (UI e 3D) */
+  --ink: #120B2E;
+
+  /* Ação principal (botão JOGAR / CONFIRMAR) */
+  --primary: #FFC93C;
+  --primary-shadow: #C98A00;
+
+  /* Secundária */
+  --secondary: #3DA5FF;
+  --secondary-shadow: #1F6FC4;
+
+  /* Estados */
+  --success: #5BE35B;
+  --success-shadow: #2E9E3A;
+  --danger: #FF4D5E;
+  --danger-shadow: #B52536;
+
+  /* Times */
+  --ally: #3DA5FF;
+  --enemy: #FF4D5E;
+
+  /* Texto */
+  --text: #FFFFFF;
+  --text-muted: #C9C2F5;
+}
+
+.font-kit-display {
+  font-family: 'Lilita One', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.font-kit-body {
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
 
 @layer base {
   body {
@@ -655,8 +700,60 @@ button.btd-hud-pill:active {
   will-change: transform;
 }
 
+@keyframes btdCloudDrift {
+  0%, 100% {
+    transform: translateX(0) translateY(0);
+  }
+  50% {
+    transform: translateX(22px) translateY(-3px);
+  }
+}
+
+.btd-cloud-drift {
+  animation: btdCloudDrift 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes btdIslandFloat {
+  0%, 100% {
+    transform: translate(-50%, -50%) translateY(0px);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-4px);
+  }
+}
+
+.btd-island-float {
+  animation: btdIslandFloat 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes btdGuardianWalk {
+  0%, 100% {
+    transform: translateY(0px) rotate(-4deg);
+  }
+  25% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+  50% {
+    transform: translateY(0px) rotate(5deg);
+  }
+  75% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+
+.btd-guardian-walk {
+  animation: btdGuardianWalk 0.36s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .btd-sprite-bob {
+  .btd-sprite-bob,
+  .btd-cloud-drift,
+  .btd-island-float,
+  .btd-guardian-walk {
     animation: none !important;
   }
 }
@@ -704,14 +801,18 @@ button.btd-hud-pill:active {
 
   .btd-landscape-topbar .btd-hud-pill,
   .btd-landscape-topbar button {
-    min-height: 36px !important;
+    min-height: 44px !important;
   }
 
   .btd-landscape-topbar-icon {
-    min-width: 36px !important;
-    min-height: 36px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
     padding-left: 0.5rem !important;
     padding-right: 0.5rem !important;
+  }
+
+  .btd-landscape-hide-when-inspector {
+    display: none !important;
   }
 
   .btd-landscape-topbar-label {
@@ -722,21 +823,21 @@ button.btd-hud-pill:active {
     width: 11.75rem !important;
     padding: 0.375rem !important;
     gap: 0.375rem !important;
-    max-height: calc(100dvh - 3.25rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 3.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
     align-self: flex-end !important;
     margin-top: 0 !important;
     margin-bottom: 0 !important;
   }
 
   .btd-landscape-aside-wave-btn {
-    min-height: 36px !important;
+    min-height: 44px !important;
     font-size: 0.75rem !important;
     padding-top: 0.25rem !important;
     padding-bottom: 0.25rem !important;
   }
 
   .btd-landscape-aside-sub-btn {
-    min-height: 36px !important;
+    min-height: 44px !important;
     font-size: 0.6875rem !important;
     padding-left: 0.375rem !important;
     padding-right: 0.375rem !important;
@@ -753,7 +854,7 @@ button.btd-hud-pill:active {
   }
 
   .btd-landscape-dock-special-slot {
-    min-height: 38px !important;
+    min-height: 44px !important;
     padding: 0.1875rem !important;
   }
 
@@ -767,19 +868,19 @@ button.btd-hud-pill:active {
     width: 17.5rem !important;
     padding: 0.5rem !important;
     gap: 0.375rem !important;
-    max-height: calc(100dvh - 3.25rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 3.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .btd-landscape-inspector button {
-    min-height: 36px !important;
+    min-height: 44px !important;
+    min-width: 44px !important;
   }
 
-  /* TitleScreen / Lobby compact landscape */
+  /* TitleScreen / Lobby compact landscape (2 clean rows) */
   .btd-lobby-header {
-    display: flex !important;
-    flex-direction: row !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
     align-items: center !important;
-    justify-content: space-between !important;
     gap: 0.375rem !important;
     padding-top: max(0.375rem, env(safe-area-inset-top, 0px)) !important;
     padding-left: max(0.5rem, env(safe-area-inset-left, 0px)) !important;
@@ -787,32 +888,46 @@ button.btd-hud-pill:active {
   }
 
   .btd-lobby-header .btd-lobby-pill {
-    min-height: 38px !important;
+    min-height: 44px !important;
+    height: auto !important;
     padding-top: 0.25rem !important;
     padding-bottom: 0.25rem !important;
     padding-left: 0.5rem !important;
     padding-right: 0.5rem !important;
   }
 
+  .btd-lobby-brand-btn {
+    grid-column: 1 / 2 !important;
+    justify-self: start !important;
+  }
+
+  .btd-lobby-actions {
+    grid-column: 2 / 3 !important;
+    justify-self: end !important;
+  }
+
   .btd-lobby-stage-btn {
-    order: 2 !important;
-    flex: 1 1 auto !important;
+    grid-column: 1 / 2 !important;
+    justify-self: stretch !important;
+    width: 100% !important;
     min-width: 0 !important;
-    max-width: 15rem !important;
+    max-width: none !important;
   }
 
   .btd-lobby-resources {
-    order: 3 !important;
+    grid-column: 2 / 3 !important;
+    justify-self: end !important;
     display: flex !important;
     align-items: center !important;
-    gap: 0.25rem !important;
-    margin-left: auto !important;
+    gap: 0.375rem !important;
+    margin-left: 0 !important;
   }
 
   .btd-lobby-settings-btn {
-    order: 4 !important;
-    width: 38px !important;
-    height: 38px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    width: 44px !important;
+    height: 44px !important;
   }
 
   .btd-lobby-sublabel {

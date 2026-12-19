@@ -42,6 +42,8 @@ import type {
   StageId,
 } from '../../../types/game';
 import type { RescueSelectionState } from '../../../game/useGameController';
+import type { FeelRuntimeState } from '../../../game/feel';
+import type { SimState } from '../../../game/simulation/types';
 import { UnitModel3D } from '../UnitModel3D';
 import { GradientRangeCircle } from './BoardEffects';
 import { GuardianLanternMesh } from './GuardianLanternMesh';
@@ -72,6 +74,9 @@ interface TowersAndEnemiesLayerProps {
   rescueSelection?: RescueSelectionState | null;
   eligibleRescueTargetIds?: string[];
   suppressBoardTapRef?: React.MutableRefObject<boolean>;
+  simRef?: React.MutableRefObject<SimState>;
+  feelRef?: React.MutableRefObject<FeelRuntimeState>;
+  reducedShakeAndFlash?: boolean;
   onSelectTower: (slotId: string) => void;
   onCaptureEnemy: (enemyId: string) => void;
   onUpdateSpawnPoint: (
@@ -79,6 +84,71 @@ interface TowersAndEnemiesLayerProps {
     worldPos: [number, number, number],
   ) => void;
 }
+
+const LiveEnemyGroup: React.FC<{
+  enemyId: string;
+  initialX: number;
+  initialY: number;
+  initialZ: number;
+  liveEnemyMapRef: React.MutableRefObject<Map<string, EnemyInstance>>;
+  yawGroupRef?: React.RefObject<THREE.Group | null>;
+  onClick?: React.ComponentProps<'group'>['onClick'];
+  children: React.ReactNode;
+}> = ({
+  enemyId,
+  initialX,
+  initialY,
+  initialZ,
+  liveEnemyMapRef,
+  yawGroupRef,
+  onClick,
+  children,
+}) => {
+  const groupRef = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    const live = liveEnemyMapRef.current.get(enemyId);
+    if (!live) return;
+    if (groupRef.current) {
+      groupRef.current.position.set(live.x, live.y, live.z);
+    }
+    if (yawGroupRef?.current) {
+      yawGroupRef.current.rotation.y = live.yaw;
+    }
+  });
+
+  return (
+    <group
+      ref={groupRef}
+      position={[initialX, initialY, initialZ]}
+      onClick={onClick}
+    >
+      {children}
+    </group>
+  );
+};
+
+const LiveEnemyYawGroup: React.FC<{
+  enemyId: string;
+  initialYaw: number;
+  liveEnemyMapRef: React.MutableRefObject<Map<string, EnemyInstance>>;
+  children: React.ReactNode;
+}> = ({ enemyId, initialYaw, liveEnemyMapRef, children }) => {
+  const yawRef = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    const live = liveEnemyMapRef.current.get(enemyId);
+    if (live && yawRef.current) {
+      yawRef.current.rotation.y = live.yaw;
+    }
+  });
+
+  return (
+    <group ref={yawRef} rotation={[0, initialYaw, 0]}>
+      {children}
+    </group>
+  );
+};
 
 const RescuableTowerGroup: React.FC<{
   tower: PlacedTower;
@@ -157,10 +227,34 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
   rescueSelection,
   eligibleRescueTargetIds,
   suppressBoardTapRef,
+  simRef,
+  feelRef,
+  reducedShakeAndFlash = false,
   onSelectTower,
   onCaptureEnemy,
   onUpdateSpawnPoint,
 }) => {
+  const liveEnemyMapRef = useRef<Map<string, EnemyInstance>>(new Map());
+  useFrame(() => {
+    const map = liveEnemyMapRef.current;
+    map.clear();
+    const list = simRef?.current?.enemies;
+    if (list) {
+      for (let i = 0; i < list.length; i += 1) {
+        const en = list[i];
+        map.set(en.id, en);
+      }
+    }
+  });
+
+  const enemyById = useMemo(() => {
+    const map = new Map<string, EnemyInstance>();
+    for (let i = 0; i < enemies.length; i += 1) {
+      map.set(enemies[i].id, enemies[i]);
+    }
+    return map;
+  }, [enemies]);
+
   const shadowTex = useMemo(() => createContactShadowTexture(), []);
   const sharedProjGeo = useMemo(() => new THREE.SphereGeometry(0.1, 8, 8), []);
   const sharedArrowShaftGeo = useMemo(() => {
@@ -494,6 +588,8 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
                 starLevel={unit.starLevel}
                 formLevel={activeForms?.[def.id] ?? 1}
                 hitFlash={Boolean(tower.hitFlashTimer && tower.hitFlashTimer > 0)}
+                reducedShakeAndFlash={reducedShakeAndFlash}
+                feelRef={feelRef}
                 onSpawnPointUpdate={(pos) =>
                   onUpdateSpawnPoint(tower.slotId, pos)
                 }
@@ -517,9 +613,13 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
         const capturable = canCaptureEnemy(enemy, captureCharges);
 
         return (
-          <group
+          <LiveEnemyGroup
             key={enemy.id}
-            position={[enemy.x, enemy.y, enemy.z]}
+            enemyId={enemy.id}
+            initialX={enemy.x}
+            initialY={enemy.y}
+            initialZ={enemy.z}
+            liveEnemyMapRef={liveEnemyMapRef}
             onClick={(e) => {
               if (suppressBoardTapRef?.current || e.button !== 0 || e.delta > 12) return;
               if (capturable || recruitMode) {
@@ -675,7 +775,11 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
                 </group>
               )}
 
-            <group rotation={[0, enemy.yaw, 0]}>
+            <LiveEnemyYawGroup
+              enemyId={enemy.id}
+              initialYaw={enemy.yaw}
+              liveEnemyMapRef={liveEnemyMapRef}
+            >
               <UnitModel3D
                 archetype={enemy.archetype}
                 primaryColor={
@@ -708,6 +812,8 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
                 customGlb={customGlbs[enemy.characterDefId]}
                 scale={enemy.scale}
                 hitFlash={enemy.hitFlashTimer > 0}
+                reducedShakeAndFlash={reducedShakeAndFlash}
+                feelRef={feelRef}
                 showOutlines={enemies.length <= 28}
                 shieldReserveRatio={
                   enemy.kind === 'escudeco' && (enemy.shieldMaxHp ?? 0) > 0
@@ -722,7 +828,7 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
                       : enemy.abilityPhase === 'windup'
                 }
               />
-            </group>
+            </LiveEnemyYawGroup>
 
             {!enemy.fainting && (
               <Html
@@ -834,7 +940,7 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
                 </div>
               </Html>
             )}
-          </group>
+          </LiveEnemyGroup>
         );
       })}
 
@@ -1169,7 +1275,7 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
       {/* Active Projectiles (Guardians) */}
       {projectiles.map((proj) => {
         const isBolt = proj.kind === 'bolt';
-        const targetEnemy = enemies.find((e) => e.id === proj.targetEnemyId);
+        const targetEnemy = enemyById.get(proj.targetEnemyId);
         const tx = targetEnemy ? targetEnemy.x : proj.x;
         const tz = targetEnemy ? targetEnemy.z : proj.z;
         const yaw = Math.atan2(tx - proj.x, tz - proj.z);
@@ -1295,8 +1401,16 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
             </group>
           );
         }
-        const coreScale = isBolt ? [0.8, 0.8, 2.5] : proj.isSpecial ? [1.6, 1.6, 1.85] : [1.05, 1.05, 1.2];
-        const trailLen = proj.isSpecial ? 3.4 : isBolt ? 3.6 : 2.3;
+        const isSpores = proj.kind === 'spores';
+        const coreScale = isBolt
+          ? [0.92, 0.92, 2.8]
+          : isSpores
+            ? [1.85, 1.85, 2.1]
+            : proj.isSpecial
+              ? [1.75, 1.75, 2.0]
+              : [1.32, 1.32, 1.48];
+        const trailLen = proj.isSpecial ? 4.0 : isBolt ? 3.9 : 3.0;
+        const trailWidth = proj.isSpecial ? 0.72 : 0.64;
         return (
           <group
             key={proj.id}
@@ -1306,14 +1420,45 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
             <mesh geometry={sharedProjGeo} scale={coreScale as [number, number, number]}>
               <meshBasicMaterial color={proj.color} />
             </mesh>
-            <mesh geometry={sharedProjGeo} scale={proj.isSpecial ? 0.82 : 0.56}>
-              <meshBasicMaterial color="#ffffff" transparent opacity={0.85} depthWrite={false} />
+            <mesh geometry={sharedProjGeo} scale={proj.isSpecial ? 0.98 : 0.72}>
+              <meshBasicMaterial color="#ffffff" transparent opacity={0.9} depthWrite={false} />
             </mesh>
-            <mesh geometry={sharedProjGeo} position={[0, 0, -0.18]} scale={[0.52, 0.52, trailLen]}>
+            <mesh
+              geometry={sharedProjGeo}
+              scale={
+                isSpores
+                  ? [2.35, 2.35, 2.5]
+                  : proj.isSpecial
+                    ? [2.2, 2.2, 2.35]
+                    : [1.75, 1.75, 1.9]
+              }
+            >
+              <meshBasicMaterial
+                color={isSpores ? '#4ade80' : proj.color}
+                transparent
+                opacity={proj.isSpecial ? 0.32 : 0.22}
+                depthWrite={false}
+              />
+            </mesh>
+            {isSpores && (
+              <>
+                <mesh geometry={sharedProjGeo} position={[0.14, 0.08, -0.08]} scale={0.55}>
+                  <meshBasicMaterial color="#86efac" />
+                </mesh>
+                <mesh geometry={sharedProjGeo} position={[-0.14, -0.06, -0.1]} scale={0.5}>
+                  <meshBasicMaterial color="#fde047" />
+                </mesh>
+              </>
+            )}
+            <mesh
+              geometry={sharedProjGeo}
+              position={[0, 0, -0.22]}
+              scale={[trailWidth, trailWidth, trailLen]}
+            >
               <meshBasicMaterial
                 color={proj.color}
                 transparent
-                opacity={proj.isSpecial ? 0.52 : 0.36}
+                opacity={proj.isSpecial ? 0.64 : 0.48}
                 depthWrite={false}
               />
             </mesh>

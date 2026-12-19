@@ -78,6 +78,8 @@ export interface ProceduralRigParts {
   formLevel?: number;
 }
 
+export const INK_OUTLINE_COLOR = '#120B2E';
+
 const geometryCache = new Map<string, THREE.BufferGeometry>();
 const flatGeometryCache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 const outlineMatCache = new Map<string, THREE.MeshBasicMaterial>();
@@ -97,8 +99,9 @@ function getFlatShadedGeometry(source: THREE.BufferGeometry): THREE.BufferGeomet
 
 export function getGradientMap(): THREE.DataTexture {
   if (sharedGradientMap) return sharedGradientMap;
-  const bands = new Uint8Array([72, 138, 214, 255]);
-  const tex = new THREE.DataTexture(bands, 4, 1, THREE.RedFormat);
+  // 3 crisp cel-shading bands (shadow, midtone, highlight) with NearestFilter
+  const bands = new Uint8Array([84, 168, 255]);
+  const tex = new THREE.DataTexture(bands, 3, 1, THREE.RedFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
@@ -148,17 +151,34 @@ export function getCachedGeometry(
   return created;
 }
 
-function getOutlineMaterial(colorHex: string): THREE.MeshBasicMaterial {
+function getOutlineMaterial(colorHex = INK_OUTLINE_COLOR): THREE.MeshBasicMaterial {
   const key = colorHex.toLowerCase();
   const existing = outlineMatCache.get(key);
   if (existing) return existing;
   const mat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(colorHex),
     side: THREE.BackSide,
+    depthWrite: true,
   });
   mat.userData.sharedCached = true;
   outlineMatCache.set(key, mat);
   return mat;
+}
+
+function applyToonRimHook(mat: THREE.MeshToonMaterial): void {
+  mat.customProgramCacheKey = () => 'bibitopia-toon-rim-v2';
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      float bibiRim = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.75);
+      // Subtle purple-indigo shadow tint + crisp rim highlight
+      outgoingLight = max(outgoingLight, diffuseColor.rgb * vec3(0.14, 0.09, 0.28));
+      outgoingLight += diffuseColor.rgb * bibiRim * 0.32 + vec3(0.08, 0.09, 0.16) * bibiRim;
+      #include <opaque_fragment>
+      `,
+    );
+  };
 }
 
 export function toonMat(
@@ -173,21 +193,132 @@ export function toonMat(
     emissiveIntensity: emissiveHex ? emissiveIntensity : 0,
     gradientMap: getGradientMap(),
   });
-  mat.customProgramCacheKey = () => 'bibitopia-toon-rim-v1';
-  mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-      float bibiRim = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.75);
-      outgoingLight += diffuseColor.rgb * bibiRim * 0.34 + vec3(0.09, 0.10, 0.14) * bibiRim;
-      #include <opaque_fragment>
-      `,
-    );
-  };
+  applyToonRimHook(mat);
   if (flatShading) {
     mat.userData.flatShading = true;
   }
   return mat;
+}
+
+export function toToonMaterial(source: THREE.Material): THREE.Material {
+  if (source instanceof THREE.MeshToonMaterial) {
+    source.gradientMap = getGradientMap();
+    source.needsUpdate = true;
+    return source;
+  }
+  if (
+    source instanceof THREE.MeshStandardMaterial ||
+    source instanceof THREE.MeshPhongMaterial ||
+    source instanceof THREE.MeshLambertMaterial
+  ) {
+    if (source.transparent && source.opacity < 0.95) {
+      return source;
+    }
+    const mat = new THREE.MeshToonMaterial({
+      color: source.color.clone(),
+      emissive: source.emissive ? source.emissive.clone() : new THREE.Color(0x000000),
+      emissiveIntensity: source.emissiveIntensity ?? 0,
+      map: source.map ?? null,
+      side: source.side,
+      vertexColors: source.vertexColors,
+      gradientMap: getGradientMap(),
+    });
+    applyToonRimHook(mat);
+    return mat;
+  }
+  return source;
+}
+
+const OUTLINE_SKIP_NAME_RE =
+  /eye|pupil|iris|brow|mouth|spark|particle|swirl|glow|veil|string|fxring|drawnfacepatch/i;
+
+function shouldSkipAutoOutline(mesh: THREE.Mesh): boolean {
+  if (mesh.userData?.isToonOutline || mesh.userData?.skipOutline) return true;
+  if (mesh.name && OUTLINE_SKIP_NAME_RE.test(mesh.name)) return true;
+
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for (const mat of mats) {
+    if (!mat) continue;
+    if (mat.transparent && mat.opacity < 0.95) return true;
+    if (mat.depthWrite === false) return true;
+  }
+
+  if (!mesh.geometry.boundingSphere) {
+    mesh.geometry.computeBoundingSphere();
+  }
+  const radius = mesh.geometry.boundingSphere?.radius ?? 0;
+  if (radius > 0 && radius < 0.028) return true;
+
+  for (const mat of mats) {
+    if (
+      mat &&
+      'emissiveIntensity' in mat &&
+      typeof (mat as THREE.MeshToonMaterial).emissiveIntensity === 'number' &&
+      (mat as THREE.MeshToonMaterial).emissiveIntensity > 0.6 &&
+      radius < 0.065
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function addOutline(
+  mesh: THREE.Mesh,
+  thickness = 0.068,
+  colorHex = INK_OUTLINE_COLOR,
+  sourceGeometry?: THREE.BufferGeometry,
+  skipFilter = true,
+): THREE.Mesh | null {
+  if (!mesh.isMesh || !mesh.geometry) return null;
+  if (mesh.children.some((child) => child.userData?.isToonOutline)) return null;
+  if (skipFilter && shouldSkipAutoOutline(mesh)) return null;
+
+  const outline = new THREE.Mesh(
+    sourceGeometry ?? mesh.geometry,
+    getOutlineMaterial(colorHex),
+  );
+  outline.name = `${mesh.name || 'Part'}_Outline`;
+  outline.scale.setScalar(1 + Math.max(0.01, thickness));
+  outline.castShadow = false;
+  outline.receiveShadow = false;
+  outline.userData.isToonOutline = true;
+  mesh.add(outline);
+  return outline;
+}
+
+export function applyToonAndOutline(
+  root: THREE.Object3D,
+  options?: {
+    thickness?: number;
+    colorHex?: string;
+    convertMaterials?: boolean;
+  },
+): void {
+  const thickness = options?.thickness ?? 0.068;
+  const colorHex = options?.colorHex ?? INK_OUTLINE_COLOR;
+  const convertMaterials = options?.convertMaterials ?? true;
+
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh && !mesh.userData?.isToonOutline) {
+      meshes.push(mesh);
+    }
+  });
+
+  for (const mesh of meshes) {
+    if (convertMaterials && !OUTLINE_SKIP_NAME_RE.test(mesh.name || '')) {
+      if (Array.isArray(mesh.material)) {
+        mesh.material = mesh.material.map((m) => toToonMaterial(m));
+      } else if (mesh.material) {
+        mesh.material = toToonMaterial(mesh.material);
+      }
+      mesh.userData.baseMaterial = mesh.material;
+    }
+    addOutline(mesh, thickness, colorHex, undefined, true);
+  }
 }
 
 export function createToonPart(
@@ -224,15 +355,13 @@ export function createToonPart(
   }
 
   if (options?.outline !== false) {
-    const outline = new THREE.Mesh(
+    addOutline(
+      mesh,
+      0.068,
+      options?.outlineColor ?? INK_OUTLINE_COLOR,
       geometry,
-      getOutlineMaterial(options?.outlineColor ?? '#181426'),
+      false,
     );
-    outline.scale.setScalar(1.068);
-    outline.castShadow = false;
-    outline.receiveShadow = false;
-    outline.userData.isToonOutline = true;
-    mesh.add(outline);
   }
 
   return mesh;

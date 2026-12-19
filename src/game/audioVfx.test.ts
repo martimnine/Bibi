@@ -400,11 +400,19 @@ test('SoundEngine handles Brawl-style SFX, coin pickups, music modes, volume/mut
     engine.play('defeat');
     assert.ok(oscCount > beforeStings);
 
-    // Battle -> Boss music intensification
-    engine.setMusicMode('battle');
+    // Battle -> Boss music intensification + biome flavor
+    engine.setMusicMode('battle', 'snow');
     assert.equal(engine.getMusicMode(), 'battle');
+    assert.equal(engine.getMusicBiome(), 'icy');
     engine.setMusicMode('boss');
     assert.equal(engine.getMusicMode(), 'boss');
+    assert.equal(engine.getMusicBiome(), 'icy');
+    engine.setMusicMode('battle', 'forest');
+    assert.equal(engine.getMusicBiome(), 'forest');
+    engine.setMusicMode('battle', 'castle');
+    assert.equal(engine.getMusicBiome(), 'mystic');
+    engine.setMusicMode('battle', 'grassland');
+    assert.equal(engine.getMusicBiome(), 'sunny');
     engine.setMusicDucked(true);
     engine.setMusicDucked(false);
 

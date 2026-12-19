@@ -4,6 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { STAGES } from '../../../game/constants';
+import { CAMERA_SHAKE_DECAY_MS, type FeelRuntimeState } from '../../../game/feel';
 import type { GamepadCameraInput } from '../../../hooks/useGamepadController';
 import type { StageId } from '../../../types/game';
 import {
@@ -43,6 +44,8 @@ interface CameraRigProps {
   focusRequest?: CameraFocusRequest | null;
   suppressBoardTapRef: React.MutableRefObject<boolean>;
   gamepadCameraInputRef?: React.MutableRefObject<GamepadCameraInput>;
+  feelRef?: React.MutableRefObject<FeelRuntimeState>;
+  reducedShakeAndFlash?: boolean;
   trailerCameraPoseRef?: React.MutableRefObject<{
     position: [number, number, number];
     target: [number, number, number];
@@ -93,6 +96,8 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   focusRequest,
   suppressBoardTapRef,
   gamepadCameraInputRef,
+  feelRef,
+  reducedShakeAndFlash = false,
   trailerCameraPoseRef,
 }) => {
   const { camera, gl, events, invalidate } = useThree();
@@ -113,6 +118,7 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   const keysDownRef = useRef<Set<string>>(new Set());
   const raycasterRef = useRef(new THREE.Raycaster());
   const ndcVecRef = useRef(new THREE.Vector2());
+  const prevShakeOffsetRef = useRef(new THREE.Vector3());
 
   const scheduleClearTapSuppression = () => {
     if (tapSuppressTimerRef.current !== null) {
@@ -552,6 +558,15 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     }
 
     if (
+      prevShakeOffsetRef.current.x !== 0 ||
+      prevShakeOffsetRef.current.y !== 0 ||
+      prevShakeOffsetRef.current.z !== 0
+    ) {
+      state.camera.position.sub(prevShakeOffsetRef.current);
+      prevShakeOffsetRef.current.set(0, 0, 0);
+    }
+
+    if (
       lastAspectBucketRef.current !== aspectBucket ||
       lastResetRef.current !== cameraPresetNonce ||
       lastStageRef.current !== stageId
@@ -751,6 +766,29 @@ export const CameraRig: React.FC<CameraRigProps> = ({
         state.camera.position.z + dz,
       );
       controls.update();
+    }
+
+    const feel = feelRef?.current;
+    if (feel && feel.shakeAmplitude > 0) {
+      if (reducedShakeAndFlash) {
+        feel.shakeAmplitude = 0;
+      } else {
+        const dt = Math.min(delta, 0.05);
+        const decayTau = Math.max(0.03, CAMERA_SHAKE_DECAY_MS / 3000);
+        feel.shakeAmplitude *= Math.exp(-dt / decayTau);
+        const amp = feel.shakeAmplitude;
+        if (amp < 0.002) {
+          feel.shakeAmplitude = 0;
+        } else {
+          const t = state.clock.elapsedTime * 52 + feel.shakeSeed;
+          const sx = Math.sin(t * 1.13) * amp;
+          const sy = Math.cos(t * 1.71) * amp * 0.7;
+          const sz = Math.sin(t * 0.89 + 1.4) * amp;
+          prevShakeOffsetRef.current.set(sx, sy, sz);
+          state.camera.position.add(prevShakeOffsetRef.current);
+        }
+        if (isSoftwareGl) invalidate();
+      }
     }
   });
 

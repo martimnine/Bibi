@@ -1,5 +1,10 @@
 import { registerKenneyUiAudio } from './kenneyUiAudio';
-import { MusicSequencer, type MusicMode } from './musicSequencer';
+import {
+  MusicSequencer,
+  type MusicBiomeMood,
+  type MusicMode,
+} from './musicSequencer';
+import type { BiomeType } from '../types/game';
 import {
   synthesizeCaptureSound,
   synthesizeCoinPickupSound,
@@ -19,7 +24,7 @@ import {
 } from './soundPresets';
 
 export type { HitEffectiveness } from './soundPresets';
-export type { MusicMode } from './musicSequencer';
+export type { MusicBiomeMood, MusicMode } from './musicSequencer';
 
 const DEFAULT_MASTER_VOLUME = 0.72;
 const DEFAULT_SFX_VOLUME = 1.0;
@@ -154,15 +159,22 @@ export class SoundEngine {
     return this.music.getVolume();
   }
 
-  public setMusicMode(mode: MusicMode): void {
+  public setMusicMode(
+    mode: MusicMode,
+    biome?: BiomeType | MusicBiomeMood,
+  ): void {
     if (mode !== 'none' && !this.ctx && !this.muted) {
       this.attachUnlockListener();
     }
-    this.music.setMode(mode, this.ctx, this.masterGain);
+    this.music.setMode(mode, this.ctx, this.masterGain, biome);
   }
 
   public getMusicMode(): MusicMode {
     return this.music.getMode();
+  }
+
+  public getMusicBiome(): MusicBiomeMood {
+    return this.music.getBiome();
   }
 
   public setMusicDucked(ducked: boolean): void {

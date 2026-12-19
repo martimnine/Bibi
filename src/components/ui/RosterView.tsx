@@ -386,7 +386,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileInspectorOpen((prev) => !prev)}
-                className="lg:hidden w-full min-h-[40px] px-3 rounded-xl bg-[#24163D] border border-[#5B3A92] flex items-center justify-between text-xs font-display font-bold text-[#F3E9D2] cursor-pointer"
+                className="lg:hidden w-full min-h-[44px] px-3 rounded-xl bg-[#24163D] border border-[#5B3A92] flex items-center justify-between text-xs font-display font-bold text-[#F3E9D2] cursor-pointer"
               >
                 <span>
                   Criatura Selecionada:{' '}
@@ -628,7 +628,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                           type="button"
                           disabled={!canQuickEquip}
                           onClick={handleQuickEquip}
-                          className={`mx-1 mb-1 min-h-[28px] px-1.5 rounded-lg font-display font-extrabold text-[10px] uppercase tracking-wide flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                          className={`mx-1 mb-1 min-h-[44px] px-1.5 rounded-lg font-display font-extrabold text-[10px] uppercase tracking-wide flex items-center justify-center gap-1 cursor-pointer transition-colors ${
                             inActiveTeam
                               ? 'bg-[#F3E9D2] hover:bg-white text-[#30204E]'
                               : !canQuickEquip

@@ -95,10 +95,11 @@ function restoreRigRestPose(rig: ProceduralRigParts): void {
 
 function setDrawnFaceExpression(
   rig: ProceduralRigParts,
-  expr: 'normal' | 'blink' | 'attack' | 'faint',
+  expr: 'normal' | 'neutral' | 'blink' | 'attack' | 'pain' | 'victory' | 'faint',
 ): void {
   if (!rig.faceMesh || !rig.faceMaterials) return;
-  const mat = rig.faceMaterials[expr];
+  const resolved = expr === 'neutral' ? 'normal' : expr;
+  const mat = rig.faceMaterials[resolved] ?? rig.faceMaterials.normal;
   rig.faceMesh.userData.baseMaterial = mat;
   if (rig.faceMesh.material !== mat) {
     rig.faceMesh.material = mat;
@@ -111,6 +112,7 @@ function applyEyeBlinkAndExpression(
   state: UnitAnimState,
   localTime: number,
   progress: number,
+  hitRecoil = 0,
 ): void {
   if (state === 'Faint') {
     if (rig.eyeL) rig.eyeL.visible = false;
@@ -123,9 +125,21 @@ function applyEyeBlinkAndExpression(
   }
 
   let blinkScaleY = 1;
-  let expr: 'normal' | 'blink' | 'attack' | 'faint' = 'normal';
+  let expr: 'normal' | 'blink' | 'attack' | 'pain' | 'victory' | 'faint' = 'normal';
 
-  if (state === 'Idle' || state === 'Walk') {
+  if (hitRecoil > 0.12) {
+    blinkScaleY = 0.42;
+    expr = 'pain';
+  } else if (state === 'Evolve_Up') {
+    const pop = 1 + Math.sin(progress * Math.PI) * 0.24;
+    if (rig.eyeL) rig.eyeL.scale.multiplyScalar(pop);
+    if (rig.eyeR) rig.eyeR.scale.multiplyScalar(pop);
+    if (rig.mouth) {
+      rig.mouth.scale.y *= 1 + Math.sin(progress * Math.PI) * 1.1;
+    }
+    setDrawnFaceExpression(rig, progress > 0.2 ? 'victory' : 'attack');
+    return;
+  } else if (state === 'Idle' || state === 'Walk') {
     const cycle = (localTime % profile.blinkInterval) / profile.blinkInterval;
     if (cycle > 0.92) {
       const blinkP = (cycle - 0.92) / 0.08;
@@ -136,7 +150,7 @@ function applyEyeBlinkAndExpression(
     const strikeWin = Math.sin(progress * Math.PI);
     blinkScaleY = 1 - strikeWin * 0.28;
     expr = 'attack';
-  } else if (state === 'Attack_Special' || state === 'Evolve_Up') {
+  } else if (state === 'Attack_Special') {
     const pop = 1 + Math.sin(progress * Math.PI) * 0.24;
     if (rig.eyeL) rig.eyeL.scale.multiplyScalar(pop);
     if (rig.eyeR) rig.eyeR.scale.multiplyScalar(pop);
@@ -1599,5 +1613,5 @@ export function applyProceduralAnimation(
     applyHitRecoil(rig, hitRecoil);
   }
 
-  applyEyeBlinkAndExpression(rig, profile, state, localTime, progress);
+  applyEyeBlinkAndExpression(rig, profile, state, localTime, progress, hitRecoil);
 }

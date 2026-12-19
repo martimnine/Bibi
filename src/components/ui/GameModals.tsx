@@ -18,6 +18,7 @@ import {
   FieldStarIcon,
   FieldVictorySealIcon,
 } from './icons/FieldNotebookIcons';
+import { GameButton, StrokeText } from './kit';
 import type {
   ContractResolutionResult,
   GameStatus,
@@ -39,9 +40,15 @@ interface GameModalsProps {
   victoryReward?: StageVictoryRewardBreakdown | null;
   centelhasBalance?: number;
   muted: boolean;
+  masterVolume?: number;
+  musicVolume?: number;
+  sfxVolume?: number;
   mentorEnabled: boolean;
   gamepadEnabled?: boolean;
   onToggleMute: () => void;
+  onChangeMasterVolume?: (v: number) => void;
+  onChangeMusicVolume?: (v: number) => void;
+  onChangeSfxVolume?: (v: number) => void;
   onToggleMentor: () => void;
   onToggleGamepad?: () => void;
   onResetCamera: () => void;
@@ -68,9 +75,15 @@ export const GameModals: React.FC<GameModalsProps> = ({
   victoryReward,
   centelhasBalance,
   muted,
+  masterVolume = 0.72,
+  musicVolume = 0.34,
+  sfxVolume = 1,
   mentorEnabled,
   gamepadEnabled = true,
   onToggleMute,
+  onChangeMasterVolume,
+  onChangeMusicVolume,
+  onChangeSfxVolume,
   onToggleMentor,
   onToggleGamepad,
   onResetCamera,
@@ -89,20 +102,23 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
   return (
     <div
-      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] bg-[#1A1830]/82 overflow-y-auto overscroll-contain custom-scroll"
+      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] bg-[var(--bg-deep)]/90 overflow-y-auto overscroll-contain custom-scroll"
       role="dialog"
       aria-modal="true"
     >
-      <div className="btd-modal-bounce w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain custom-scroll p-5 sm:p-7 text-center space-y-4 rounded-3xl border-[2.5px] border-[#30204E] shadow-[6px_8px_0_#30204E] bg-[#F3E9D2] text-[#30204E] relative">
+      <div
+        className="btd-modal-bounce w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain custom-scroll p-5 sm:p-7 text-center space-y-4 rounded-[20px] border-[3px] border-[var(--ink)] bg-[var(--panel)] text-[var(--text)] font-kit-body relative"
+        style={{ boxShadow: '0 8px 0 var(--ink)' }}
+      >
         {status === 'paused' && (
           <>
             <div className="space-y-1">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5E5370]">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 BIBITOPIA TD · {stageLabel}
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#30204E]">
+              <StrokeText as="h2" className="text-2xl sm:text-3xl">
                 Partida Pausada
-              </h2>
+              </StrokeText>
             </div>
 
             <div className={`grid gap-2 ${onToggleGamepad ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
@@ -110,12 +126,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onToggleMute}
                 aria-label={muted ? 'Ativar som' : 'Silenciar som'}
-                className="min-h-[44px] px-2 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] border-2 border-[#30204E] text-[#30204E] text-xs font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                className="min-h-[54px] px-2 rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--bg-mid)] border-[3px] border-[var(--ink)] text-[var(--text)] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-transform active:translate-y-[2px]"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
               >
                 {muted ? (
-                  <VolumeX className="w-4 h-4 text-[#C81E4A]" />
+                  <VolumeX className="w-4 h-4 text-[var(--danger)]" />
                 ) : (
-                  <Volume2 className="w-4 h-4 text-[#5B3A92]" />
+                  <Volume2 className="w-4 h-4 text-[var(--success)]" />
                 )}
                 <span>{muted ? 'Mudo' : 'Som'}</span>
               </button>
@@ -127,9 +144,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   onResume();
                 }}
                 aria-label="Centralizar câmera"
-                className="min-h-[44px] px-2 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] border-2 border-[#30204E] text-[#30204E] text-xs font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                className="min-h-[54px] px-2 rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--bg-mid)] border-[3px] border-[var(--ink)] text-[var(--text)] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-transform active:translate-y-[2px]"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
               >
-                <LocateFixed className="w-4 h-4 text-[#5B3A92]" />
+                <LocateFixed className="w-4 h-4 text-[var(--secondary)]" />
                 <span>Câmera</span>
               </button>
 
@@ -137,12 +155,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onToggleMentor}
                 aria-label={mentorEnabled ? 'Desativar dicas' : 'Ativar dicas'}
-                className="min-h-[44px] px-2 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] border-2 border-[#30204E] text-[#30204E] text-xs font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                className="min-h-[54px] px-2 rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--bg-mid)] border-[3px] border-[var(--ink)] text-[var(--text)] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-transform active:translate-y-[2px]"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
               >
                 {mentorEnabled ? (
-                  <MessageSquare className="w-4 h-4 text-[#5B3A92]" />
+                  <MessageSquare className="w-4 h-4 text-[var(--primary)]" />
                 ) : (
-                  <MessageSquareOff className="w-4 h-4 text-[#5E5370]" />
+                  <MessageSquareOff className="w-4 h-4 text-[var(--text-muted)]" />
                 )}
                 <span>{mentorEnabled ? 'Dicas On' : 'Dicas Off'}</span>
               </button>
@@ -153,11 +172,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   onClick={onToggleGamepad}
                   aria-label="Suporte a Controle (PS4 / Gamepad)"
                   aria-pressed={gamepadEnabled}
-                  className="min-h-[44px] px-2 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] border-2 border-[#30204E] text-[#30204E] text-xs font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                  className="min-h-[54px] px-2 rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--bg-mid)] border-[3px] border-[var(--ink)] text-[var(--text)] text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-transform active:translate-y-[2px]"
+                  style={{ boxShadow: '0 4px 0 var(--ink)' }}
                 >
                   <Gamepad2
                     className={`w-4 h-4 ${
-                      gamepadEnabled ? 'text-[#5B3A92]' : 'text-[#5E5370]'
+                      gamepadEnabled ? 'text-[var(--secondary)]' : 'text-[var(--text-muted)]'
                     }`}
                   />
                   <span>{gamepadEnabled ? 'Controle On' : 'Controle Off'}</span>
@@ -165,40 +185,86 @@ export const GameModals: React.FC<GameModalsProps> = ({
               )}
             </div>
 
-            <div className="flex flex-col gap-2.5 pt-1">
-              <button
-                type="button"
+            {onChangeMasterVolume && onChangeMusicVolume && onChangeSfxVolume && (
+              <div
+                className="rounded-[12px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-3 space-y-2"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
+              >
+                <div className="flex items-center justify-between text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wide">
+                  <span>Mixer de Som</span>
+                  <span className="text-[10px] text-[var(--primary)]">
+                    {muted ? 'Mutado' : 'Ativo'}
+                  </span>
+                </div>
+                {[
+                  { label: 'Geral', value: masterVolume, onChange: onChangeMasterVolume },
+                  { label: 'Música', value: musicVolume, onChange: onChangeMusicVolume },
+                  { label: 'Efeitos', value: sfxVolume, onChange: onChangeSfxVolume },
+                ].map((row) => (
+                  <label
+                    key={row.label}
+                    className="flex items-center gap-2.5 text-xs font-bold text-[var(--text)] min-h-[28px]"
+                  >
+                    <span className="w-14 shrink-0">{row.label}</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(row.value * 100)}
+                      onChange={(e) => row.onChange(Number(e.target.value) / 100)}
+                      className="flex-1 accent-[var(--primary)] cursor-pointer"
+                      aria-label={`Volume ${row.label}`}
+                    />
+                    <span className="w-9 text-right tabular-nums text-[var(--primary)]">
+                      {Math.round(row.value * 100)}%
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-3 pt-1">
+              <GameButton
+                variant="primary"
+                size="lg"
+                styleVariant="sleek"
                 onClick={onResume}
-                className="w-full min-h-[48px] rounded-xl bg-[#5B3A92] hover:bg-[#30204E] text-[#F3E9D2] font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer border-2 border-[#30204E] shadow-[3px_4px_0_#30204E]"
+                icon={<Play className="w-4 h-4 fill-current" />}
+                className="w-full"
               >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Continuar</span>
-              </button>
-              <button
-                type="button"
+                Continuar
+              </GameButton>
+              <GameButton
+                variant="secondary"
+                size="md"
+                styleVariant="sleek"
                 onClick={onRestart}
-                className="w-full min-h-[44px] rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] text-[#30204E] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer border-2 border-[#30204E]"
+                icon={<RotateCcw className="w-4 h-4" />}
+                className="w-full"
               >
-                <RotateCcw className="w-4 h-4 text-[#5B3A92]" />
-                <span>Reiniciar Mapa</span>
-              </button>
-              <button
-                type="button"
+                Reiniciar Mapa
+              </GameButton>
+              <GameButton
+                variant="secondary"
+                size="md"
+                styleVariant="sleek"
                 onClick={onOpenStageSelector}
-                className="w-full min-h-[44px] rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] text-[#30204E] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer border-2 border-[#30204E]"
+                icon={<MapPin className="w-4 h-4" />}
+                className="w-full"
               >
-                <MapPin className="w-4 h-4 text-[#5B3A92]" />
-                <span>Trocar Fase</span>
-              </button>
+                Trocar Fase
+              </GameButton>
               {onReturnToMenu && (
-                <button
-                  type="button"
+                <GameButton
+                  variant="danger"
+                  size="md"
+                  styleVariant="sleek"
                   onClick={onReturnToMenu}
-                  className="w-full min-h-[44px] rounded-xl bg-[#E6D8B8] hover:bg-[#FAF2E3] text-[#30204E] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer border-2 border-[#30204E]"
+                  icon={<Home className="w-4 h-4" />}
+                  className="w-full"
                 >
-                  <Home className="w-4 h-4 text-[#5B3A92]" />
-                  <span>Voltar ao Menu Principal</span>
-                </button>
+                  Voltar ao Menu Principal
+                </GameButton>
               )}
             </div>
           </>
@@ -206,51 +272,66 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
         {status === 'victory' && (
           <>
-            <div className="space-y-1">
-              <div className="mx-auto w-9 h-9 rounded-full bg-[#E8A317]/20 border-2 border-[#30204E] flex items-center justify-center text-[#E8A317]">
-                <FieldVictorySealIcon className="w-5 h-5" />
+            <div className="space-y-1.5">
+              <div
+                className="mx-auto w-11 h-11 rounded-full bg-[var(--primary)] border-[3px] border-[var(--ink)] flex items-center justify-center text-[var(--ink)]"
+                style={{ boxShadow: '0 3px 0 var(--ink)' }}
+              >
+                <FieldVictorySealIcon className="w-6 h-6" />
               </div>
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5E5370]">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 FAROL PROTEGIDO · {stageLabel}
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#30204E]">
+              <StrokeText as="h2" className="text-2xl sm:text-3xl">
                 Rota Protegida!
-              </h2>
-              <p className="font-sans text-xs sm:text-sm text-[#5E5370]">
+              </StrokeText>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)]">
                 Você superou todas as {totalWaves} ondas e protegeu o Farol de Bibitopia.
               </p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-              <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] p-2.5">
-                <div className="font-mono-num text-lg font-bold text-[#30204E]">
+              <div
+                className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-2.5"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
+              >
+                <div className="font-kit-display text-xl text-[var(--success)] tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                   {lives}
                 </div>
-                <div className="font-mono text-[10px] uppercase text-[#5E5370]">
+                <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
                   Vidas
                 </div>
               </div>
-              <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] p-2.5">
-                <div className="font-mono-num text-lg font-bold text-[#C81E4A]">
+              <div
+                className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-2.5"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
+              >
+                <div className="font-kit-display text-xl text-[var(--danger)] tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                   {leakedCount}
                 </div>
-                <div className="font-mono text-[10px] uppercase text-[#5E5370]">
+                <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
                   Invadiram a Base
                 </div>
               </div>
-              <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] p-2.5">
-                <div className="font-mono-num text-lg font-bold text-[#E8A317]">
+              <div
+                className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-2.5"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
+              >
+                <div className="font-kit-display text-xl text-[var(--primary)] tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                   {gold}
                 </div>
-                <div className="font-mono text-[10px] uppercase text-[#5E5370]">
+                <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
                   Ouro
                 </div>
               </div>
-              <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] p-2.5">
-                <div className="font-mono-num text-lg font-bold text-[#5B3A92]">
+              <div
+                className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-2.5"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
+              >
+                <div className="font-kit-display text-xl text-[var(--secondary)] tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                   {capturedCount}
                 </div>
-                <div className="font-mono text-[10px] uppercase text-[#5E5370]">
+                <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
                   Capturas
                 </div>
               </div>
@@ -259,7 +340,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
             {victoryReward && (
               <div
                 data-testid="victory-centelhas-card"
-                className="rounded-2xl bg-[#FFFFFF] border-2 border-[#30204E] p-3 text-left space-y-2 shadow-[2px_3px_0_#30204E]"
+                className="rounded-[16px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-3.5 text-left space-y-2"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div
@@ -271,27 +353,27 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         key={starIdx}
                         className={`w-4 h-4 ${
                           starIdx <= victoryReward.starsEarned
-                            ? 'text-[#E8A317]'
-                            : 'text-[#D6CFC0]'
+                            ? 'text-[var(--primary)]'
+                            : 'text-[var(--text-muted)]/30'
                         }`}
                       />
                     ))}
-                    <span className="ml-1 font-mono text-[11px] font-bold text-[#30204E]">
+                    <span className="ml-1 font-kit-display text-xs text-[var(--text)]">
                       {victoryReward.starsEarned}/3★
                     </span>
                   </div>
-                  <div className="inline-flex items-center gap-1 font-mono-num text-sm font-extrabold text-[#9E6B09]">
-                    <FieldCentelhaIcon className="w-4 h-4 text-[#E8A317] shrink-0" />
+                  <div className="inline-flex items-center gap-1 font-kit-display text-sm text-[var(--primary)] tabular-nums">
+                    <FieldCentelhaIcon className="w-4 h-4 text-[var(--primary)] shrink-0" />
                     <span>+{victoryReward.totalCentelhasEarned} Centelhas</span>
                   </div>
                 </div>
 
                 {victoryReward.totalCentelhasEarned > 0 ? (
-                  <ul className="space-y-0.5 text-[11px] font-sans text-[#5E5370]">
+                  <ul className="space-y-0.5 text-xs text-[var(--text-muted)]">
                     {victoryReward.firstClearBonus > 0 && (
                       <li className="flex items-center justify-between">
                         <span>1ª vitória da fase</span>
-                        <span className="font-mono-num font-bold text-[#30204E]">
+                        <span className="font-kit-display text-[var(--text)] tabular-nums">
                           +{victoryReward.firstClearBonus}
                         </span>
                       </li>
@@ -301,7 +383,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         <span>
                           Estrelas novas ({victoryReward.newStarsCount}★)
                         </span>
-                        <span className="font-mono-num font-bold text-[#30204E]">
+                        <span className="font-kit-display text-[var(--text)] tabular-nums">
                           +{victoryReward.newStarsBonus}
                         </span>
                       </li>
@@ -309,21 +391,21 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     {victoryReward.bossFirstWinBonus > 0 && (
                       <li className="flex items-center justify-between">
                         <span>1ª vitória contra chefe</span>
-                        <span className="font-mono-num font-bold text-[#30204E]">
+                        <span className="font-kit-display text-[var(--text)] tabular-nums">
                           +{victoryReward.bossFirstWinBonus}
                         </span>
                       </li>
                     )}
                   </ul>
                 ) : (
-                  <p className="text-[11px] font-sans text-[#5E5370]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     Recompensas desta fase já foram resgatadas ao máximo (replay sem ganho extra).
                   </p>
                 )}
 
-                <div className="pt-1 border-t border-[#E5E0D5] flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-[#5E5370]">Saldo atual</span>
-                  <span className="font-bold text-[#30204E]">
+                <div className="pt-1.5 border-t-2 border-[var(--ink)] flex items-center justify-between text-xs">
+                  <span className="text-[var(--text-muted)] font-bold">Saldo atual</span>
+                  <span className="font-kit-display text-[var(--primary)] tabular-nums">
                     {centelhasBalance ?? victoryReward.nextBalance} Centelhas
                   </span>
                 </div>
@@ -332,74 +414,89 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
             {lastContractResult && (
               <div
-                className={`rounded-xl border-2 px-3 py-2 text-left text-xs ${
+                className={`rounded-[14px] border-[3px] bg-[var(--panel-dark)] px-3 py-2 text-left text-xs ${
                   lastContractResult.success
-                    ? 'bg-[#ECFDF5] border-[#065F46] text-[#065F46]'
-                    : 'bg-[#FFF1F2] border-[#9F1239] text-[#9F1239]'
+                    ? 'border-[var(--success)] text-[var(--text)]'
+                    : 'border-[var(--danger)] text-[var(--text)]'
                 }`}
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
               >
-                <div className="font-display font-bold">
+                <div
+                  className={`font-kit-display text-sm ${
+                    lastContractResult.success
+                      ? 'text-[var(--success)]'
+                      : 'text-[var(--danger)]'
+                  }`}
+                >
                   Contrato: {lastContractResult.contract.title}
                 </div>
-                <div className="font-sans text-[11px]">
+                <div className="text-xs text-[var(--text-muted)]">
                   {lastContractResult.summaryText}
                 </div>
               </div>
             )}
 
-            <div className="flex flex-col gap-2.5 pt-1">
+            <div className="flex flex-col gap-3 pt-1">
               {hasNextStage && (
-                <button
-                  type="button"
+                <GameButton
+                  variant="primary"
+                  size="lg"
+                  styleVariant="sleek"
                   onClick={onNextStage}
-                  className="w-full min-h-[48px] rounded-xl bg-[#5B3A92] hover:bg-[#30204E] text-[#F3E9D2] font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer border-2 border-[#30204E] shadow-[3px_4px_0_#30204E]"
+                  className="w-full"
                 >
-                  <span>Próxima Fase</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                  <span className="inline-flex items-center gap-2">
+                    <span>Próxima Fase</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </span>
+                </GameButton>
               )}
               {onOpenCamp && (
-                <button
-                  type="button"
+                <GameButton
+                  variant="secondary"
+                  size="md"
+                  styleVariant="sleek"
                   onClick={onOpenCamp}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] text-[#30204E] font-display font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer border-2 border-[#30204E]"
+                  icon={<FieldCentelhaIcon className="w-4 h-4" />}
+                  className="w-full"
                 >
-                  <FieldCentelhaIcon className="w-4 h-4 text-[#E8A317] shrink-0" />
-                  <span>Ir ao Acampamento</span>
-                </button>
+                  Ir ao Acampamento
+                </GameButton>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <GameButton
+                  variant={hasNextStage ? 'secondary' : 'primary'}
+                  size="md"
+                  styleVariant="sleek"
                   data-start="true"
                   onClick={onRestart}
-                  className={`w-full min-h-[44px] px-3 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer border-2 border-[#30204E] ${
-                    hasNextStage
-                      ? 'bg-[#FFFFFF] hover:bg-[#FAF2E3] text-[#30204E]'
-                      : 'bg-[#5B3A92] hover:bg-[#30204E] text-[#F3E9D2] shadow-[3px_4px_0_#30204E]'
-                  }`}
+                  icon={<RotateCcw className="w-4 h-4 shrink-0" />}
+                  className="w-full"
                 >
-                  <RotateCcw className="w-4 h-4 shrink-0" />
-                  <span>Jogar Novamente</span>
-                </button>
-                <button
-                  type="button"
+                  Jogar Novamente
+                </GameButton>
+                <GameButton
+                  variant="secondary"
+                  size="md"
+                  styleVariant="sleek"
                   onClick={onOpenStageSelector}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] text-[#30204E] font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer border-2 border-[#30204E]"
+                  icon={<MapPin className="w-4 h-4 shrink-0" />}
+                  className="w-full"
                 >
-                  <MapPin className="w-4 h-4 text-[#5B3A92] shrink-0" />
-                  <span>Escolher Outra Fase</span>
-                </button>
+                  Escolher Outra Fase
+                </GameButton>
               </div>
               {onReturnToMenu && (
-                <button
-                  type="button"
+                <GameButton
+                  variant="secondary"
+                  size="md"
+                  styleVariant="sleek"
                   onClick={onReturnToMenu}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#E6D8B8] hover:bg-[#FAF2E3] text-[#30204E] font-display font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer border-2 border-[#30204E]"
+                  icon={<Home className="w-4 h-4 shrink-0" />}
+                  className="w-full"
                 >
-                  <Home className="w-4 h-4 text-[#5B3A92] shrink-0" />
-                  <span>Voltar ao Menu Principal</span>
-                </button>
+                  Voltar ao Menu Principal
+                </GameButton>
               )}
             </div>
           </>
@@ -407,43 +504,55 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
         {status === 'gameover' && (
           <>
-            <div className="space-y-1">
-              <div className="mx-auto w-9 h-9 rounded-xl bg-[#C81E4A]/15 border-2 border-[#30204E] flex items-center justify-center text-[#C81E4A]">
-                <FieldDefeatSealIcon className="w-5 h-5" />
+            <div className="space-y-1.5">
+              <div
+                className="mx-auto w-11 h-11 rounded-[14px] bg-[var(--danger)] border-[3px] border-[var(--ink)] flex items-center justify-center text-[var(--text)]"
+                style={{ boxShadow: '0 3px 0 var(--ink)' }}
+              >
+                <FieldDefeatSealIcon className="w-6 h-6" />
               </div>
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5E5370]">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 FIM DA PARTIDA · {stageLabel}
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#30204E]">
+              <StrokeText as="h2" className="text-2xl sm:text-3xl">
                 Defesa Rompida
-              </h2>
-              <p className="font-sans text-xs sm:text-sm text-[#5E5370]">
+              </StrokeText>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)]">
                 O Farol perdeu todas as vidas na onda {waveReached} de {totalWaves}.
               </p>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] p-2.5">
-                <div className="font-mono-num text-lg font-bold text-[#30204E]">
+              <div
+                className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-2.5"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
+              >
+                <div className="font-kit-display text-xl text-[var(--text)] tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                   {waveReached}/{totalWaves}
                 </div>
-                <div className="font-mono text-[10px] uppercase text-[#5E5370]">
+                <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
                   Onda Alcançada
                 </div>
               </div>
-              <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] p-2.5">
-                <div className="font-mono-num text-lg font-bold text-[#C81E4A]">
+              <div
+                className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-2.5"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
+              >
+                <div className="font-kit-display text-xl text-[var(--danger)] tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                   {leakedCount}
                 </div>
-                <div className="font-mono text-[10px] uppercase text-[#5E5370]">
+                <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
                   Invadiram a Base
                 </div>
               </div>
-              <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] p-2.5">
-                <div className="font-mono-num text-lg font-bold text-[#5B3A92]">
+              <div
+                className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] p-2.5"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
+              >
+                <div className="font-kit-display text-xl text-[var(--secondary)] tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                   {capturedCount}
                 </div>
-                <div className="font-mono text-[10px] uppercase text-[#5E5370]">
+                <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
                   Capturados
                 </div>
               </div>
@@ -451,48 +560,61 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
             {lastContractResult && (
               <div
-                className={`rounded-xl border-2 px-3 py-2 text-left text-xs ${
+                className={`rounded-[14px] border-[3px] bg-[var(--panel-dark)] px-3 py-2 text-left text-xs ${
                   lastContractResult.success
-                    ? 'bg-[#ECFDF5] border-[#065F46] text-[#065F46]'
-                    : 'bg-[#FFF1F2] border-[#9F1239] text-[#9F1239]'
+                    ? 'border-[var(--success)] text-[var(--text)]'
+                    : 'border-[var(--danger)] text-[var(--text)]'
                 }`}
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
               >
-                <div className="font-display font-bold">
+                <div
+                  className={`font-kit-display text-sm ${
+                    lastContractResult.success
+                      ? 'text-[var(--success)]'
+                      : 'text-[var(--danger)]'
+                  }`}
+                >
                   Contrato: {lastContractResult.contract.title}
                 </div>
-                <div className="font-sans text-[11px]">
+                <div className="text-xs text-[var(--text-muted)]">
                   {lastContractResult.summaryText}
                 </div>
               </div>
             )}
 
-            <div className="flex flex-col gap-2.5 pt-1">
-              <button
-                type="button"
+            <div className="flex flex-col gap-3 pt-1">
+              <GameButton
+                variant="primary"
+                size="lg"
+                styleVariant="sleek"
                 data-start="true"
                 onClick={onRestart}
-                className="w-full min-h-[48px] rounded-xl bg-[#5B3A92] hover:bg-[#30204E] text-[#F3E9D2] font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer border-2 border-[#30204E] shadow-[3px_4px_0_#30204E]"
+                icon={<RotateCcw className="w-4 h-4" />}
+                className="w-full"
               >
-                <RotateCcw className="w-4 h-4" />
-                <span>Tentar Novamente</span>
-              </button>
-              <button
-                type="button"
+                Tentar Novamente
+              </GameButton>
+              <GameButton
+                variant="secondary"
+                size="md"
+                styleVariant="sleek"
                 onClick={onOpenStageSelector}
-                className="w-full min-h-[44px] rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] text-[#30204E] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer border-2 border-[#30204E]"
+                icon={<MapPin className="w-4 h-4" />}
+                className="w-full"
               >
-                <MapPin className="w-4 h-4 text-[#5B3A92]" />
-                <span>Trocar Fase</span>
-              </button>
+                Trocar Fase
+              </GameButton>
               {onReturnToMenu && (
-                <button
-                  type="button"
+                <GameButton
+                  variant="danger"
+                  size="md"
+                  styleVariant="sleek"
                   onClick={onReturnToMenu}
-                  className="w-full min-h-[44px] rounded-xl bg-[#E6D8B8] hover:bg-[#FAF2E3] text-[#30204E] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer border-2 border-[#30204E]"
+                  icon={<Home className="w-4 h-4" />}
+                  className="w-full"
                 >
-                  <Home className="w-4 h-4 text-[#5B3A92]" />
-                  <span>Voltar ao Menu Principal</span>
-                </button>
+                  Voltar ao Menu Principal
+                </GameButton>
               )}
             </div>
           </>

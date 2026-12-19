@@ -31,9 +31,9 @@ export const GradientRangeCircle: React.FC<{
           void main() {
             float r = length(vUv - vec2(0.5)) * 2.0;
             if (r > 1.0) discard;
-            float innerFill = 0.025 * (1.0 - smoothstep(0.68, 0.96, r));
-            float outerGrad = pow(smoothstep(0.74, 0.985, r), 1.9) * 0.22;
-            float thinRim = smoothstep(0.974, 0.99, r) * (1.0 - smoothstep(0.994, 1.0, r)) * 0.85;
+            float innerFill = 0.018 * (1.0 - smoothstep(0.68, 0.96, r));
+            float outerGrad = pow(smoothstep(0.74, 0.985, r), 1.9) * 0.13;
+            float thinRim = smoothstep(0.974, 0.99, r) * (1.0 - smoothstep(0.994, 1.0, r)) * 0.42;
             float alpha = (innerFill + outerGrad + thinRim) * uOpacity;
             gl_FragColor = vec4(uColor, alpha);
           }

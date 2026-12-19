@@ -27,6 +27,7 @@ import {
 } from './actions/contractActions';
 import {
   buildStepSimulationCallbacks,
+  clearRunPowerEvolutions,
   createMentorTriggerState,
 } from './actions/matchLifecycle';
 import { STAGE_ORDER, STAGES, isPetUnitCategory } from './constants';
@@ -52,6 +53,17 @@ import { createInitialSimState, stepSimulation } from './simulation';
 import { useMatchEffects } from './useMatchEffects';
 import { useSimSnapshotState } from './useSimSnapshotState';
 import { useUiSettingsState } from './useUiSettingsState';
+import {
+  CAMERA_SHAKE_BOSS_SLAM_AMP,
+  CAMERA_SHAKE_EXPLOSION_AMP,
+  CAMERA_SHAKE_LIFE_LOST_AMP,
+  HIT_STOP_HEAVY_DAMAGE_THRESHOLD,
+  createFeelRuntimeState,
+  spawnDamageNumber,
+  triggerCameraShake,
+  triggerHitStop,
+  type FeelRuntimeState,
+} from './feel';
 import type { CameraFocusRequest } from '../components/three/board/cameraMath';
 import type {
   GameStatus,
@@ -172,6 +184,9 @@ export function useGameController() {
 
   const mentorTriggeredRef = useRef(createMentorTriggerState(false));
   const spawnPointsRef = useRef<Record<string, [number, number, number]>>({});
+  const feelRef = useRef<FeelRuntimeState>(createFeelRuntimeState());
+  const reducedShakeAndFlashRef = useRef(ui.reducedShakeAndFlash);
+  reducedShakeAndFlashRef.current = ui.reducedShakeAndFlash;
 
   const saveSnapshot = useCallback(
     (params?: {
@@ -272,7 +287,7 @@ export function useGameController() {
     (targetStageId: StageId = stageId) => {
       soundEngine.playTap();
       const safeStageId = STAGES[targetStageId] ? targetStageId : DEFAULT_STAGE_ID;
-      const preservedUnits = simRef.current.ownedUnits.map((u) => ({ ...u }));
+      const preservedUnits = clearRunPowerEvolutions(simRef.current.ownedUnits);
       spawnPointsRef.current = {};
       simRef.current = createInitialSimState(safeStageId, preservedUnits, activeForms);
       mentorTriggeredRef.current = createMentorTriggerState(true);
@@ -317,7 +332,7 @@ export function useGameController() {
     (targetStageId: StageId, startPlaying = false) => {
       if (!STAGES[targetStageId]) return;
       soundEngine.playTap();
-      const preservedUnits = simRef.current.ownedUnits.map((u) => ({ ...u }));
+      const preservedUnits = clearRunPowerEvolutions(simRef.current.ownedUnits);
       spawnPointsRef.current = {};
       simRef.current = createInitialSimState(targetStageId, preservedUnits, activeForms);
       mentorTriggeredRef.current = createMentorTriggerState(false);
@@ -786,9 +801,10 @@ export function useGameController() {
   }, [stageId, sim.waveIndex, sim.waveActive, enemies]);
 
   useEffect(() => {
+    const stageBiome = STAGES[stageId]?.biome;
     if (status === 'victory' || status === 'gameover') {
       soundEngine.setMusicDucked(false);
-      soundEngine.setMusicMode('none');
+      soundEngine.setMusicMode('none', stageBiome);
       return;
     }
     if (
@@ -798,12 +814,12 @@ export function useGameController() {
       stageSelectorOpen
     ) {
       soundEngine.setMusicDucked(false);
-      soundEngine.setMusicMode('lobby');
+      soundEngine.setMusicMode('lobby', stageBiome);
       return;
     }
     soundEngine.setMusicDucked(status === 'paused');
-    soundEngine.setMusicMode(hasBossInWave ? 'boss' : 'battle');
-  }, [status, ui.activeTab, campOpen, stageSelectorOpen, hasBossInWave]);
+    soundEngine.setMusicMode(hasBossInWave ? 'boss' : 'battle', stageBiome);
+  }, [status, ui.activeTab, campOpen, stageSelectorOpen, hasBossInWave, stageId]);
 
   useEffect(() => {
     return () => {
@@ -1293,7 +1309,50 @@ export function useGameController() {
             xpUnlockedDuringStep = true;
             unlockedKeys.push(`${unit.instanceId}:${unit.starLevel}`);
           },
-          onGameOver: () => setStatus('gameover'),
+          onEnemyDamagedVisual: (info) => {
+            const now = performance.now();
+            spawnDamageNumber(feelRef.current, now, {
+              x: info.x,
+              y: info.y + 1.05 * info.scale,
+              z: info.z,
+              amount: info.amount,
+              isCrit: info.isCrit,
+            });
+            if (
+              info.isEliteOrBoss ||
+              info.isHeavy ||
+              (info.isCrit && info.amount >= HIT_STOP_HEAVY_DAMAGE_THRESHOLD)
+            ) {
+              triggerHitStop(feelRef.current, now);
+            }
+          },
+          onBossSlamVisual: () => {
+            triggerCameraShake(
+              feelRef.current,
+              CAMERA_SHAKE_BOSS_SLAM_AMP,
+              reducedShakeAndFlashRef.current,
+            );
+          },
+          onHeavyExplosionVisual: () => {
+            triggerCameraShake(
+              feelRef.current,
+              CAMERA_SHAKE_EXPLOSION_AMP,
+              reducedShakeAndFlashRef.current,
+            );
+          },
+          onDamageBaseVisual: () => {
+            triggerCameraShake(
+              feelRef.current,
+              CAMERA_SHAKE_LIFE_LOST_AMP,
+              reducedShakeAndFlashRef.current,
+            );
+          },
+          onGameOver: () => {
+            simRef.current.ownedUnits = clearRunPowerEvolutions(
+              simRef.current.ownedUnits,
+            );
+            setStatus('gameover');
+          },
           onVictory: (nextUnlockIndex) => {
             setStatus('victory');
             if (victoryAwardedThisRunRef.current) return;
@@ -1464,6 +1523,8 @@ export function useGameController() {
     specialTeamUnitIds,
     petTeamUnitIds,
     placedTowers,
+    simRef,
+    feelRef,
     unitHealthByInstanceId: sim.unitHealthByInstanceId,
     synergies,
     enemies,

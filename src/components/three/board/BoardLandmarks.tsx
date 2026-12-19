@@ -487,3 +487,299 @@ export const EntranceTunnelPortal: React.FC<{
     </group>
   );
 };
+
+/**
+ * Animated cascading waterfalls wherever a river/water tile touches the outer edge of the board.
+ */
+export const EdgeWaterfallOverlay: React.FC<{
+  layout: KenneyMapLayout;
+}> = ({ layout }) => {
+  const falls = useMemo(() => {
+    const list: Array<{ x: number; z: number; rotY: number }> = [];
+    const halfTile = layout.tileSize * 0.5;
+    for (const cell of layout.cells) {
+      if (cell.kind !== 'water') continue;
+      const [wx, wz] = gridCellToWorld(cell.col, cell.row, layout);
+      if (cell.row === 0) {
+        list.push({ x: wx, z: wz - halfTile - 0.02, rotY: Math.PI });
+      }
+      if (cell.row === layout.rows - 1) {
+        list.push({ x: wx, z: wz + halfTile + 0.02, rotY: 0 });
+      }
+      if (cell.col === 0) {
+        list.push({ x: wx - halfTile - 0.02, z: wz, rotY: -Math.PI / 2 });
+      }
+      if (cell.col === layout.cols - 1) {
+        list.push({ x: wx + halfTile + 0.02, z: wz, rotY: Math.PI / 2 });
+      }
+    }
+    return list;
+  }, [layout]);
+
+  const fallMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uTopColor: { value: new THREE.Color('#38bdf8') },
+          uFoamColor: { value: new THREE.Color('#f0fdff') },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uTopColor;
+          uniform vec3 uFoamColor;
+          varying vec2 vUv;
+          void main() {
+            float edge = smoothstep(0.0, 0.16, vUv.x) * (1.0 - smoothstep(0.84, 1.0, vUv.x));
+            float bottomFade = smoothstep(0.0, 0.28, vUv.y);
+            float streakA = smoothstep(0.42, 0.9, sin((vUv.y + uTime * 1.45) * 18.0 + vUv.x * 6.0));
+            float streakB = smoothstep(0.55, 0.95, sin((vUv.y + uTime * 2.05) * 26.0 - vUv.x * 8.0));
+            float lipFoam = smoothstep(0.84, 0.98, vUv.y) * 0.85;
+            float foam = clamp(streakA * 0.55 + streakB * 0.55 + lipFoam, 0.0, 1.0);
+            vec3 col = mix(uTopColor, uFoamColor, foam);
+            float alpha = edge * bottomFade * (0.62 + foam * 0.3);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+      }),
+    [],
+  );
+
+  useEffect(() => () => fallMaterial.dispose(), [fallMaterial]);
+
+  useFrame((_, delta) => {
+    fallMaterial.uniforms.uTime.value += Math.min(delta, 0.05);
+  });
+
+  if (falls.length === 0) return null;
+
+  const fallHeight = 1.55;
+  const fallWidth = layout.tileSize * 0.46;
+  const topY = layout.grassTopY - 0.04;
+
+  return (
+    <group>
+      {falls.map((f, idx) => (
+        <group
+          key={`waterfall-${idx}`}
+          position={[f.x, topY - fallHeight * 0.5, f.z]}
+          rotation={[0, f.rotY, 0]}
+        >
+          <mesh material={fallMaterial} renderOrder={4} raycast={() => null}>
+            <planeGeometry args={[fallWidth, fallHeight]} />
+          </mesh>
+          <mesh
+            position={[0, fallHeight * 0.5 - 0.03, 0.04]}
+            renderOrder={4}
+            raycast={() => null}
+          >
+            <boxGeometry args={[fallWidth * 0.95, 0.08, 0.1]} />
+            <meshBasicMaterial color="#e0f2fe" transparent opacity={0.85} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+};
+
+interface CritterSpot {
+  x: number;
+  y: number;
+  z: number;
+  rotY: number;
+  phase: number;
+}
+
+const GrazingCowMesh: React.FC<{ spot: CritterSpot }> = ({ spot }) => {
+  const headRef = useRef<THREE.Group>(null);
+  const bodyRef = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime() + spot.phase;
+    if (headRef.current) {
+      headRef.current.rotation.x = 0.25 + Math.sin(t * 1.9) * 0.28;
+    }
+    if (bodyRef.current) {
+      bodyRef.current.position.y = Math.abs(Math.sin(t * 0.8)) * 0.015;
+    }
+  });
+
+  return (
+    <group
+      ref={bodyRef}
+      position={[spot.x, spot.y, spot.z]}
+      rotation={[0, spot.rotY, 0]}
+    >
+      {/* Body */}
+      <mesh position={[0, 0.15, 0]} castShadow raycast={() => null}>
+        <boxGeometry args={[0.2, 0.15, 0.3]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.75} />
+      </mesh>
+      {/* Dark cow spots */}
+      <mesh position={[0.06, 0.18, -0.04]} raycast={() => null}>
+        <boxGeometry args={[0.1, 0.1, 0.11]} />
+        <meshStandardMaterial color="#1e1b2e" roughness={0.8} />
+      </mesh>
+      <mesh position={[-0.06, 0.16, 0.06]} raycast={() => null}>
+        <boxGeometry args={[0.1, 0.09, 0.09]} />
+        <meshStandardMaterial color="#1e1b2e" roughness={0.8} />
+      </mesh>
+      {/* Legs */}
+      {(
+        [
+          [-0.065, 0.04, 0.1],
+          [0.065, 0.04, 0.1],
+          [-0.065, 0.04, -0.1],
+          [0.065, 0.04, -0.1],
+        ] as const
+      ).map(([lx, ly, lz], i) => (
+        <mesh key={i} position={[lx, ly, lz]} raycast={() => null}>
+          <boxGeometry args={[0.045, 0.09, 0.045]} />
+          <meshStandardMaterial color="#334155" roughness={0.85} />
+        </mesh>
+      ))}
+      {/* Grazing Head */}
+      <group ref={headRef} position={[0, 0.19, 0.17]}>
+        <mesh raycast={() => null}>
+          <boxGeometry args={[0.13, 0.12, 0.12]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.75} />
+        </mesh>
+        <mesh position={[0, -0.025, 0.065]} raycast={() => null}>
+          <boxGeometry args={[0.1, 0.065, 0.035]} />
+          <meshStandardMaterial color="#fda4af" roughness={0.7} />
+        </mesh>
+        <mesh position={[-0.055, 0.075, -0.01]} raycast={() => null}>
+          <boxGeometry args={[0.028, 0.05, 0.028]} />
+          <meshStandardMaterial color="#fef3c7" roughness={0.6} />
+        </mesh>
+        <mesh position={[0.055, 0.075, -0.01]} raycast={() => null}>
+          <boxGeometry args={[0.028, 0.05, 0.028]} />
+          <meshStandardMaterial color="#fef3c7" roughness={0.6} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+const FlutteringCritterMesh: React.FC<{
+  spot: CritterSpot;
+  color: string;
+}> = ({ spot, color }) => {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!ref.current) return;
+    const t = clock.getElapsedTime() + spot.phase;
+    ref.current.position.set(
+      spot.x + Math.sin(t * 1.4) * 0.24,
+      spot.y + 0.32 + Math.sin(t * 3.1) * 0.09,
+      spot.z + Math.cos(t * 1.1) * 0.22,
+    );
+    ref.current.rotation.y = t * 1.4;
+  });
+
+  return (
+    <group ref={ref}>
+      <mesh raycast={() => null}>
+        <octahedronGeometry args={[0.055, 0]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.6}
+          roughness={0.35}
+        />
+      </mesh>
+    </group>
+  );
+};
+
+/**
+ * Ambient living biome critters (grazing cows, snow bunnies, butterflies) on outer decorative grass tiles.
+ */
+export const AmbientBiomeCritters: React.FC<{
+  layout: KenneyMapLayout;
+  biome: BiomeType;
+}> = ({ layout, biome }) => {
+  const spots = useMemo(() => {
+    const candidates: CritterSpot[] = [];
+    for (const cell of layout.cells) {
+      if (cell.kind !== 'blocked' || cell.propModel) continue;
+      const isOuter =
+        cell.col <= 1 ||
+        cell.col >= layout.cols - 2 ||
+        cell.row <= 1 ||
+        cell.row >= layout.rows - 2;
+      if (!isOuter) continue;
+      const [wx, wz] = gridCellToWorld(cell.col, cell.row, layout);
+      candidates.push({
+        x: wx,
+        y: layout.grassTopY,
+        z: wz,
+        rotY: ((cell.col * 37 + cell.row * 19) % 628) / 100,
+        phase: (cell.col + cell.row) * 1.37,
+      });
+    }
+    if (candidates.length === 0) {
+      for (const cell of layout.cells) {
+        if (cell.kind !== 'build' || cell.propModel) continue;
+        const isEdge =
+          cell.col === 0 ||
+          cell.col === layout.cols - 1 ||
+          cell.row === 0 ||
+          cell.row === layout.rows - 1;
+        if (!isEdge) continue;
+        const [wx, wz] = gridCellToWorld(cell.col, cell.row, layout);
+        const offsetX = cell.col === 0 ? -0.26 : cell.col === layout.cols - 1 ? 0.26 : 0;
+        const offsetZ = cell.row === 0 ? -0.26 : cell.row === layout.rows - 1 ? 0.26 : 0;
+        candidates.push({
+          x: wx + offsetX,
+          y: layout.grassTopY,
+          z: wz + offsetZ,
+          rotY: ((cell.col * 37 + cell.row * 19) % 628) / 100,
+          phase: (cell.col + cell.row) * 1.37,
+        });
+      }
+    }
+    if (candidates.length <= 2) return candidates;
+    return [candidates[0], candidates[Math.floor(candidates.length / 2)]];
+  }, [layout]);
+
+  if (spots.length === 0) return null;
+
+  const isCowBiome = biome === 'grassland' || biome === 'town';
+  const critterColor =
+    biome === 'snow'
+      ? '#bae6fd'
+      : biome === 'arid'
+        ? '#facc15'
+        : biome === 'coast'
+          ? '#fb7185'
+          : biome === 'graveyard' || biome === 'castle'
+            ? '#c084fc'
+            : '#fde047';
+
+  return (
+    <group>
+      {spots.map((spot, idx) =>
+        isCowBiome ? (
+          <GrazingCowMesh key={`cow-${idx}`} spot={spot} />
+        ) : (
+          <FlutteringCritterMesh
+            key={`critter-${idx}`}
+            spot={spot}
+            color={critterColor}
+          />
+        ),
+      )}
+    </group>
+  );
+};

@@ -4,6 +4,7 @@ import { CreatureImage } from '../../../game/creatureArt';
 import { computeTeamSynergyPreview } from '../../../game/rules/lobbyRules';
 import type { OwnedUnit } from '../../../types/game';
 import { FieldSynergyIcon } from '../icons/FieldNotebookIcons';
+import { Badge, GameButton, StrokeText } from '../kit';
 
 interface SynergiesModalProps {
   open: boolean;
@@ -43,7 +44,7 @@ export const SynergiesModal: React.FC<SynergiesModalProps> = ({
 
   return (
     <div
-      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#1A1830]/85 select-none"
+      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[var(--bg-deep)]/90 select-none"
       role="dialog"
       aria-modal="true"
       aria-label="Rotas de Sinergias"
@@ -51,37 +52,42 @@ export const SynergiesModal: React.FC<SynergiesModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="btd-modal-bounce w-full max-w-4xl max-h-[90dvh] flex flex-col bg-[#F6F4EF] text-[#30204E] rounded-2xl sm:rounded-3xl border-2 border-[#30204E] shadow-[5px_7px_0_#30204E] overflow-hidden">
-        <header className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 border-b-2 border-[#E5E0D5] bg-[#F3E9D2]">
+      <div
+        className="btd-modal-bounce w-full max-w-4xl max-h-[90dvh] flex flex-col bg-[var(--panel)] text-[var(--text)] font-kit-body rounded-[20px] border-[3px] border-[var(--ink)] overflow-hidden"
+        style={{ boxShadow: '0 8px 0 var(--ink)' }}
+      >
+        <header className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 border-b-[3px] border-[var(--ink)] bg-[var(--panel-dark)]">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#5B3A92] text-[#F3E9D2] border-2 border-[#30204E] shrink-0">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-[12px] bg-[var(--secondary)] text-[var(--ink)] border-[3px] border-[var(--ink)] shrink-0">
               <FieldSynergyIcon className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#5E5370] block">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                 SINERGIAS DE FACÇÃO • {activeRoutesCount}/4 ATIVAS NA EQUIPE
               </span>
-              <h2 className="font-display font-bold text-lg sm:text-xl text-[#30204E] leading-tight">
+              <StrokeText as="h2" className="text-lg sm:text-xl leading-tight">
                 Rotas & Bônus da Equipe Ativa
-              </h2>
+              </StrokeText>
             </div>
           </div>
 
-          <button
-            type="button"
+          <GameButton
+            variant="danger"
+            size="md"
+            styleVariant="sleek"
             onClick={onClose}
             aria-label="Fechar janela de sinergias"
-            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-[#FFFFFF] hover:bg-[#FAF2E3] text-[#30204E] border-2 border-[#30204E] shadow-[2px_2px_0_#30204E] cursor-pointer shrink-0"
+            className="!px-3 !min-w-[48px] shrink-0"
           >
             <X className="w-5 h-5" />
-          </button>
+          </GameButton>
         </header>
 
         <div className="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6 space-y-4">
-          <p className="text-xs sm:text-sm text-[#5E5370] bg-[#FFFFFF] rounded-xl border border-[#E5E0D5] px-3.5 py-2.5">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] bg-[var(--panel-dark)] rounded-[14px] border-[3px] border-[var(--ink)] px-3.5 py-2.5">
             Em combate, cada espécie distinta da mesma facção posicionada no tabuleiro ativa bônus automáticos com{' '}
-            <strong className="text-[#30204E]">2 unidades</strong> e fortalece com{' '}
-            <strong className="text-[#30204E]">3 ou mais unidades</strong>. Abaixo está a leitura em tempo real da sua equipe equipada.
+            <strong className="text-[var(--text)]">2 unidades</strong> e fortalece com{' '}
+            <strong className="text-[var(--text)]">3 ou mais unidades</strong>. Abaixo está a leitura em tempo real da sua equipe equipada.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -93,58 +99,56 @@ export const SynergiesModal: React.FC<SynergiesModalProps> = ({
               return (
                 <article
                   key={route.faction}
-                  className={`rounded-2xl border-2 p-3.5 sm:p-4 flex flex-col gap-3 ${
+                  className={`rounded-[16px] border-[3px] p-3.5 sm:p-4 flex flex-col gap-3 ${
                     activeSynergy.tier > 0
-                      ? 'bg-[#FFFFFF] border-[#30204E] shadow-[3px_4px_0_#30204E]'
-                      : 'bg-[#FAF8F4] border-[#D8D0C2]'
+                      ? 'bg-[var(--bg-mid)] border-[var(--primary)]'
+                      : 'bg-[var(--panel-dark)] border-[var(--ink)]'
                   }`}
+                  style={{ boxShadow: '0 4px 0 var(--ink)' }}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className="w-3.5 h-3.5 rounded-full border border-[#30204E] shrink-0"
+                        className="w-4 h-4 rounded-full border-2 border-[var(--ink)] shrink-0"
                         style={{ backgroundColor: route.color }}
                       />
-                      <h3 className="font-display font-bold text-base sm:text-lg text-[#30204E]">
+                      <h3
+                        className="font-kit-display text-base sm:text-lg text-[var(--text)]"
+                        style={{ textShadow: '0 1.5px 0 var(--ink)' }}
+                      >
                         {route.faction}
                       </h3>
                     </div>
 
-                    <span
-                      className={`font-mono-num text-xs px-2.5 py-1 rounded-full border font-semibold ${
-                        isTier3
-                          ? 'bg-[#E8A317] text-[#30204E] border-[#30204E]'
-                          : isTier2
-                            ? 'bg-[#5B3A92] text-[#F3E9D2] border-[#30204E]'
-                            : 'bg-[#EFECE4] text-[#5E5370] border-[#D8D0C2]'
-                      }`}
+                    <Badge
+                      tone={isTier3 ? 'primary' : isTier2 ? 'secondary' : 'dark'}
                     >
                       {activeSynergy.count} na equipe •{' '}
                       {activeSynergy.tier > 0 ? `Nível ${activeSynergy.tier}` : 'Inativa'}
-                    </span>
+                    </Badge>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div
-                      className={`rounded-xl px-2.5 py-2 border ${
+                      className={`rounded-[12px] px-2.5 py-2 border-2 ${
                         isTier2 || isTier3
-                          ? 'bg-[#F3E9D2] border-[#30204E] text-[#30204E] font-semibold'
-                          : 'bg-[#F6F4EF] border-[#E5E0D5] text-[#5E5370]'
+                          ? 'bg-[var(--panel)] border-[var(--secondary)] text-[var(--text)] font-bold'
+                          : 'bg-[var(--bg-deep)] border-[var(--ink)] text-[var(--text-muted)]'
                       }`}
                     >
-                      <span className="font-mono-num text-[10px] block uppercase opacity-80">
+                      <span className="text-[10px] font-bold block uppercase opacity-80">
                         2/3 na rota
                       </span>
                       <span>{route.tier2Desc}</span>
                     </div>
                     <div
-                      className={`rounded-xl px-2.5 py-2 border ${
+                      className={`rounded-[12px] px-2.5 py-2 border-2 ${
                         isTier3
-                          ? 'bg-[#F3E9D2] border-[#E8A317] text-[#30204E] font-semibold'
-                          : 'bg-[#F6F4EF] border-[#E5E0D5] text-[#5E5370]'
+                          ? 'bg-[var(--panel)] border-[var(--primary)] text-[var(--text)] font-bold'
+                          : 'bg-[var(--bg-deep)] border-[var(--ink)] text-[var(--text-muted)]'
                       }`}
                     >
-                      <span className="font-mono-num text-[10px] block uppercase opacity-80">
+                      <span className="text-[10px] font-bold block uppercase opacity-80">
                         3/3 na rota
                       </span>
                       <span>{route.tier3Desc}</span>
@@ -155,12 +159,12 @@ export const SynergiesModal: React.FC<SynergiesModalProps> = ({
                     {route.members.map(({ def, isOwned, isInActiveTeam }) => (
                       <div
                         key={def.id}
-                        className={`flex items-center gap-2 px-2 py-1.5 rounded-xl border text-xs ${
+                        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[12px] border-2 text-xs ${
                           isInActiveTeam
-                            ? 'bg-[#30204E] text-[#F3E9D2] border-[#30204E]'
+                            ? 'bg-[var(--panel)] text-[var(--text)] border-[var(--primary)]'
                             : isOwned
-                              ? 'bg-[#FFFFFF] text-[#30204E] border-[#C9C0B1]'
-                              : 'bg-[#EFECE4] text-[#7A728A] border-[#E5E0D5] opacity-75'
+                              ? 'bg-[var(--bg-deep)] text-[var(--text)] border-[var(--ink)]'
+                              : 'bg-[var(--bg-deep)] text-[var(--text-muted)] border-[var(--ink)] opacity-65'
                         }`}
                       >
                         <CreatureImage
@@ -170,10 +174,10 @@ export const SynergiesModal: React.FC<SynergiesModalProps> = ({
                           className="rounded-lg shrink-0"
                         />
                         <div className="min-w-0 leading-tight">
-                          <span className="font-semibold block">{def.name}</span>
+                          <span className="font-bold block">{def.name}</span>
                           <span
-                            className={`font-mono-num text-[10px] block ${
-                              isInActiveTeam ? 'text-[#B9A5E8]' : 'text-[#5E5370]'
+                            className={`text-[10px] font-bold block ${
+                              isInActiveTeam ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'
                             }`}
                           >
                             {isInActiveTeam
@@ -194,22 +198,24 @@ export const SynergiesModal: React.FC<SynergiesModalProps> = ({
           </div>
         </div>
 
-        <footer className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-4 py-3 sm:px-6 border-t-2 border-[#E5E0D5] bg-[#FFFFFF]">
-          <span className="text-xs text-[#5E5370]">
+        <footer className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-4 py-3 sm:px-6 border-t-[3px] border-[var(--ink)] bg-[var(--panel-dark)]">
+          <span className="text-xs text-[var(--text-muted)]">
             Troque os 6 titulares no Elenco para testar combinações antes da batalha.
           </span>
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <button
-              type="button"
+            <GameButton
+              variant="primary"
+              size="md"
+              styleVariant="sleek"
               onClick={() => {
                 onClose();
                 onOpenRoster();
               }}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#5B3A92] hover:bg-[#30204E] text-[#F3E9D2] border-2 border-[#30204E] font-display font-bold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer shadow-[2px_3px_0_#30204E]"
+              icon={<Users className="w-4 h-4 shrink-0" />}
+              className="w-full sm:w-auto"
             >
-              <Users className="w-4 h-4 shrink-0" />
-              <span>Ajustar no Elenco</span>
-            </button>
+              Ajustar no Elenco
+            </GameButton>
           </div>
         </footer>
       </div>

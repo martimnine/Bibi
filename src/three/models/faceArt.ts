@@ -1,13 +1,28 @@
 import * as THREE from 'three';
 import type { ModelArchetype } from '../../types/game';
 
-export type FaceExpression = 'normal' | 'blink' | 'attack' | 'faint';
+export type FaceExpression =
+  | 'normal'
+  | 'neutral'
+  | 'blink'
+  | 'attack'
+  | 'pain'
+  | 'victory'
+  | 'faint';
 
 export interface FaceMaterialSet {
   normal: THREE.MeshToonMaterial;
+  neutral: THREE.MeshToonMaterial;
   blink: THREE.MeshToonMaterial;
   attack: THREE.MeshToonMaterial;
+  pain: THREE.MeshToonMaterial;
+  victory: THREE.MeshToonMaterial;
   faint: THREE.MeshToonMaterial;
+}
+
+export interface DrawnFaceRig {
+  faceMesh?: THREE.Mesh;
+  faceMaterials?: FaceMaterialSet;
 }
 
 interface FaceStyleSpec {
@@ -569,11 +584,37 @@ function drawEye(
     return;
   }
 
+  if (expr === 'pain') {
+    // Expressive cartoon > < wince eyes with crisp light rim for dark faces
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const dir = sideSign < 0 ? 1 : -1; // left eye points right (>), right eye points left (<)
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = rx * 0.48;
+    ctx.beginPath();
+    ctx.moveTo(-dir * rx * 0.58, -ry * 0.46);
+    ctx.lineTo(dir * rx * 0.46, 0);
+    ctx.lineTo(-dir * rx * 0.58, ry * 0.46);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#181426';
+    ctx.lineWidth = rx * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(-dir * rx * 0.58, -ry * 0.46);
+    ctx.lineTo(dir * rx * 0.46, 0);
+    ctx.lineTo(-dir * rx * 0.58, ry * 0.46);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
   if (expr === 'blink') {
     ctx.save();
     ctx.translate(cx, cy + ry * 0.1);
     ctx.strokeStyle = '#181426';
-    ctx.lineWidth = Math.max(5, rx * 0.25);
+    ctx.lineWidth = Math.max(5.5, rx * 0.26);
     ctx.lineCap = 'round';
     ctx.beginPath();
     if (spec.eyeShape === 'fierce' || spec.eyeShape === 'sharp') {
@@ -588,8 +629,8 @@ function drawEye(
     return;
   }
 
-  const eyeScaleY = expr === 'attack' ? 0.86 : 1.0;
-  const erx = rx;
+  const eyeScaleY = expr === 'attack' ? 0.84 : expr === 'victory' ? 1.08 : 1.0;
+  const erx = rx * (expr === 'victory' ? 1.04 : 1.0);
   const ery = ry * eyeScaleY;
 
   ctx.save();
@@ -655,19 +696,37 @@ function drawEye(
   ctx.ellipse(irisX, irisY + irisR * 0.56, irisR * 0.48, irisR * 0.2, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Dual anime catchlights
-  drawStarSparkle(ctx, irisX - irisR * 0.36, irisY - irisR * 0.36, irisR * 0.28);
-  drawStarSparkle(ctx, irisX + irisR * 0.3, irisY + irisR * 0.3, irisR * 0.13);
+  // Dual anime catchlights (extra bright 4-point star sparkle on victory)
+  drawStarSparkle(ctx, irisX - irisR * 0.36, irisY - irisR * 0.36, irisR * 0.31);
+  drawStarSparkle(ctx, irisX + irisR * 0.3, irisY + irisR * 0.3, irisR * 0.15);
+  if (expr === 'victory') {
+    ctx.save();
+    ctx.translate(irisX + irisR * 0.34, irisY - irisR * 0.32);
+    ctx.fillStyle = '#fef08a';
+    const sr = irisR * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(0, -sr);
+    ctx.lineTo(sr * 0.28, -sr * 0.28);
+    ctx.lineTo(sr, 0);
+    ctx.lineTo(sr * 0.28, sr * 0.28);
+    ctx.lineTo(0, sr);
+    ctx.lineTo(-sr * 0.28, sr * 0.28);
+    ctx.lineTo(-sr, 0);
+    ctx.lineTo(-sr * 0.28, -sr * 0.28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   ctx.restore();
 
   // Crisp upper & lower eye outline
   ctx.strokeStyle = '#181426';
-  ctx.lineWidth = Math.max(4, erx * 0.16);
+  ctx.lineWidth = Math.max(4.5, erx * 0.17);
   ctx.stroke();
 
   // Thick upper lash line
-  ctx.lineWidth = Math.max(5.5, erx * 0.22);
+  ctx.lineWidth = Math.max(6.5, erx * 0.24);
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.arc(0, 0, erx * 0.96, Math.PI * 1.12, Math.PI * 1.88);
@@ -696,18 +755,38 @@ function drawEyebrow(
   spec: FaceStyleSpec,
   expr: FaceExpression,
 ): void {
-  const extraTilt = expr === 'attack' ? -0.24 : expr === 'faint' ? 0.22 : 0;
+  const extraTilt =
+    expr === 'attack'
+      ? -0.34
+      : expr === 'pain'
+        ? 0.34
+        : expr === 'victory'
+          ? 0.2
+          : expr === 'faint'
+            ? 0.24
+            : 0;
   const tilt = (spec.browTilt + extraTilt) * sideSign;
+  const liftY = expr === 'victory' ? -6 : expr === 'attack' ? 3 : 0;
 
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.translate(cx, cy + liftY);
   ctx.rotate(tilt);
-  ctx.strokeStyle = spec.browColor;
-  ctx.lineWidth = spec.eyeShape === 'fierce' ? 13 : 9.5;
-  ctx.lineCap = 'round';
+
+  // Sharp tapered Brawl Stars brow silhouette (thick inner edge -> crisp angled tip)
+  const halfW = width * 0.62;
+  const thickInner = spec.eyeShape === 'fierce' ? 8.5 : 6.8;
+  const thickOuter = 2.6;
+  ctx.fillStyle = spec.browColor;
+  ctx.strokeStyle = '#181426';
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(-width * 0.58, 3);
-  ctx.quadraticCurveTo(0, -10, width * 0.58, 3);
+  ctx.moveTo(-sideSign * halfW, 3 - thickInner * 0.6);
+  ctx.quadraticCurveTo(0, -11 - thickInner * 0.4, sideSign * halfW, 2 - thickOuter * 0.5);
+  ctx.lineTo(sideSign * halfW, 2 + thickOuter * 0.5);
+  ctx.quadraticCurveTo(0, -6 + thickInner * 0.45, -sideSign * halfW, 3 + thickInner * 0.65);
+  ctx.closePath();
+  ctx.fill();
   ctx.stroke();
   ctx.restore();
 }
@@ -881,6 +960,57 @@ function drawNoseAndMouth(
     return;
   }
 
+  if (expr === 'pain') {
+    // Clenched grimace / gritted teeth mouth
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#181426';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(-24, -8, 48, 20, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-22, 2);
+    ctx.lineTo(22, 2);
+    ctx.moveTo(-8, -7);
+    ctx.lineTo(-8, 11);
+    ctx.moveTo(8, -7);
+    ctx.lineTo(8, 11);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (expr === 'victory') {
+    // Wide joyful Brawl-style open D-grin with tongue
+    ctx.fillStyle = '#881337';
+    ctx.strokeStyle = '#181426';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(-30, -8);
+    ctx.quadraticCurveTo(0, -4, 30, -8);
+    ctx.quadraticCurveTo(26, 26, 0, 26);
+    ctx.quadraticCurveTo(-26, 26, -30, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.ellipse(0, 15, 16, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(-22, -7);
+    ctx.quadraticCurveTo(0, -3, 22, -7);
+    ctx.lineTo(18, 1);
+    ctx.quadraticCurveTo(0, 4, -18, 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
   if (expr === 'attack') {
     // Energetic open shout mouth with tongue + white tooth highlight
     ctx.fillStyle = '#881337';
@@ -1025,13 +1155,13 @@ function createFaceCanvasTexture(
     }
 
     if (spec.eyeShape === 'cyclops') {
-      drawEye(ctx, 128, 124, 64, 54, 1, spec, expr);
-      drawEyebrow(ctx, 128, 64, 98, 1, spec, expr);
+      drawEye(ctx, 128, 122, 72, 60, 1, spec, expr);
+      drawEyebrow(ctx, 128, 54, 112, 1, spec, expr);
     } else {
-      drawEye(ctx, 78, 108, 38, 41, -1, spec, expr);
-      drawEye(ctx, 178, 108, 38, 41, 1, spec, expr);
-      drawEyebrow(ctx, 78, 56, 56, -1, spec, expr);
-      drawEyebrow(ctx, 178, 56, 56, 1, spec, expr);
+      drawEye(ctx, 74, 106, 44, 48, -1, spec, expr);
+      drawEye(ctx, 182, 106, 44, 48, 1, spec, expr);
+      drawEyebrow(ctx, 74, 48, 64, -1, spec, expr);
+      drawEyebrow(ctx, 182, 48, 64, 1, spec, expr);
       drawCheeks(ctx, spec);
       drawNoseAndMouth(ctx, spec, expr);
     }
@@ -1066,10 +1196,14 @@ export function getFaceMaterialSet(
     return mat;
   };
 
+  const normalMat = makeMat('normal');
   const set: FaceMaterialSet = {
-    normal: makeMat('normal'),
+    normal: normalMat,
+    neutral: normalMat,
     blink: makeMat('blink'),
     attack: makeMat('attack'),
+    pain: makeMat('pain'),
+    victory: makeMat('victory'),
     faint: makeMat('faint'),
   };
   faceMatCache.set(archetype, set);

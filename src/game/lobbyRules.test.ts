@@ -145,37 +145,53 @@ test('ui settings persistence round-trips safely and rejects corrupted payloads'
 
   assert.deepEqual(loadUiSettings(mockStorage), {
     muted: false,
+    masterVolume: 0.72,
+    musicVolume: 0.34,
+    sfxVolume: 1,
     mentorEnabled: true,
     speedMultiplier: 1,
     autoWave: false,
     gamepadEnabled: true,
+    reducedShakeAndFlash: false,
   });
 
   persistUiSettings(
     {
       muted: true,
+      masterVolume: 0.5,
+      musicVolume: 0.25,
+      sfxVolume: 0.9,
       mentorEnabled: false,
       speedMultiplier: 2,
       autoWave: true,
       gamepadEnabled: false,
+      reducedShakeAndFlash: true,
     },
     mockStorage,
   );
 
   assert.deepEqual(loadUiSettings(mockStorage), {
     muted: true,
+    masterVolume: 0.5,
+    musicVolume: 0.25,
+    sfxVolume: 0.9,
     mentorEnabled: false,
     speedMultiplier: 2,
     autoWave: true,
     gamepadEnabled: false,
+    reducedShakeAndFlash: true,
   });
 
   store.set(UI_SETTINGS_STORAGE_KEY, '{corrupted-json');
   assert.deepEqual(loadUiSettings(mockStorage), {
     muted: false,
+    masterVolume: 0.72,
+    musicVolume: 0.34,
+    sfxVolume: 1,
     mentorEnabled: true,
     speedMultiplier: 1,
     autoWave: false,
     gamepadEnabled: true,
+    reducedShakeAndFlash: false,
   });
 });

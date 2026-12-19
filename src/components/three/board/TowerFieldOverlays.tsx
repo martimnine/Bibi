@@ -49,17 +49,6 @@ export const TowerFieldOverlays: React.FC<TowerFieldOverlaysProps> = ({
     tower.energy >= effectiveMaxEnergy &&
     (tower.specialCooldown ?? 0) <= 0;
   const evadeFlash = !tower.incapacitated && (tower.evadeFlashTimer ?? 0) > 0;
-  const isCamouflaged = !tower.incapacitated && (tower.camouflageTimer ?? 0) > 0;
-  const hasCatalystBuff = !tower.incapacitated && (tower.catalystBuffTimer ?? 0) > 0;
-  const hasImpulseBuff = !tower.incapacitated && (tower.impulseBuffTimer ?? 0) > 0;
-  const hasBreezeShield =
-    !tower.incapacitated &&
-    (tower.breezeDeflectTimer ?? 0) > 0 &&
-    (tower.breezeBlocksRemaining ?? 0) > 0;
-  const hasDewMist =
-    !tower.incapacitated &&
-    (tower.dewMistTimer ?? 0) > 0 &&
-    (tower.dewBlocksRemaining ?? 0) > 0;
   const isHatchShield =
     !tower.incapacitated &&
     (tower.hatchShieldTimer ?? 0) > 0 &&
@@ -204,31 +193,6 @@ export const TowerFieldOverlays: React.FC<TowerFieldOverlaysProps> = ({
               {evadeFlash && (
                 <span className="px-1 rounded bg-teal-300 text-[#201336] text-[8.5px] font-display font-bold border border-[#30204E] leading-tight animate-bounce">
                   Desvio!
-                </span>
-              )}
-              {isCamouflaged && (
-                <span className="px-1 rounded bg-indigo-500/90 text-white text-[8px] font-display font-bold border border-[#30204E] leading-tight">
-                  Camuflado
-                </span>
-              )}
-              {hasCatalystBuff && (
-                <span className="px-1 rounded bg-teal-400/90 text-[#201336] text-[8px] font-display font-bold border border-[#30204E] leading-tight">
-                  Catalisador
-                </span>
-              )}
-              {hasImpulseBuff && (
-                <span className="px-1 rounded bg-rose-400/95 text-[#201336] text-[8px] font-display font-bold border border-[#30204E] leading-tight">
-                  Impulso
-                </span>
-              )}
-              {hasBreezeShield && (
-                <span className="px-1 rounded bg-emerald-400/90 text-[#201336] text-[8px] font-display font-bold border border-[#30204E] leading-tight">
-                  Brisa
-                </span>
-              )}
-              {hasDewMist && (
-                <span className="px-1 rounded bg-sky-200/95 text-[#201336] text-[8px] font-display font-bold border border-[#30204E] leading-tight">
-                  Orvalho
                 </span>
               )}
               {hasCadenceDebuff && (

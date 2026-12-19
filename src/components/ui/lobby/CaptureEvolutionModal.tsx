@@ -14,6 +14,7 @@ import {
   FieldPromoteIcon,
   FieldStarIcon,
 } from '../icons/FieldNotebookIcons';
+import { Badge, BarFill, GameButton, StrokeText } from '../kit';
 
 interface CaptureEvolutionModalProps {
   open: boolean;
@@ -32,14 +33,14 @@ const StarPipsBadge: React.FC<{ stars: number; max?: number }> = ({
 }) => (
   <span
     aria-label={`${stars} de ${max} estrelas`}
-    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#30204E] border border-[#30204E] shrink-0"
+    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[var(--bg-deep)] border-2 border-[var(--ink)] shrink-0"
   >
     {Array.from({ length: max }, (_, idx) => {
       const filled = idx < stars;
       return (
         <FieldStarIcon
           key={idx}
-          className={`w-3 h-3 ${filled ? 'text-[#E8A317]' : 'text-[#B9A5E8]/30'}`}
+          className={`w-3 h-3 ${filled ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]/30'}`}
         />
       );
     })}
@@ -80,7 +81,7 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
 
   return (
     <div
-      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#201336]/85 select-none"
+      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[var(--bg-deep)]/90 select-none"
       role="dialog"
       aria-modal="true"
       aria-label="Captura e Promoção"
@@ -88,65 +89,79 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="btd-modal-bounce w-full max-w-4xl max-h-[92dvh] flex flex-col bg-[#F3E9D2] text-[#30204E] rounded-2xl sm:rounded-3xl border-[2.5px] border-[#30204E] shadow-[5px_7px_0_#201336] overflow-hidden">
+      <div
+        className="btd-modal-bounce w-full max-w-4xl max-h-[92dvh] flex flex-col bg-[var(--panel)] text-[var(--text)] font-kit-body rounded-[20px] border-[3px] border-[var(--ink)] overflow-hidden"
+        style={{ boxShadow: '0 8px 0 var(--ink)' }}
+      >
         {/* Brawl-style Header */}
-        <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5 bg-[#30204E] text-[#F3E9D2] border-b-2 border-[#30204E] shrink-0">
+        <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5 bg-[var(--panel-dark)] text-[var(--text)] border-b-[3px] border-[var(--ink)] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#5B3A92] text-[#E8A317] border-2 border-[#B9A5E8]/50 shrink-0">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-[12px] bg-[var(--primary)] text-[var(--ink)] border-[3px] border-[var(--ink)] shrink-0">
               <FieldCaptureSealIcon className="w-5 h-5" />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="font-display font-extrabold text-base sm:text-xl text-[#F3E9D2] leading-tight truncate">
+                <StrokeText as="h2" className="text-base sm:text-xl leading-tight truncate">
                   Captura & Promoção
-                </h2>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-[#5B3A92] text-[#B9A5E8] font-mono text-[10px] font-bold uppercase tracking-wider">
+                </StrokeText>
+                <Badge tone="secondary" className="hidden sm:inline-flex">
                   Evolução
-                </span>
+                </Badge>
               </div>
-              <p className="text-[11px] text-[#B9A5E8] truncate">
+              <p className="text-[11px] text-[var(--text-muted)] truncate">
                 Capture alvos enfraquecidos e promova aliados
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
+          <GameButton
+            variant="danger"
+            size="md"
+            styleVariant="sleek"
             onClick={onClose}
             aria-label="Fechar janela de captura e evoluções"
-            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-[#5B3A92] hover:bg-[#B9A5E8] hover:text-[#30204E] text-[#F3E9D2] border-2 border-[#B9A5E8]/40 cursor-pointer shrink-0 transition-colors"
+            className="!px-3 !min-w-[48px] shrink-0"
           >
             <X className="w-5 h-5" />
-          </button>
+          </GameButton>
         </header>
 
         <div className="flex-1 overflow-y-auto custom-scroll p-3.5 sm:p-5 space-y-4">
           {/* Compact 3-pill HUD strip */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] px-2.5 py-2 shadow-[2px_3px_0_#30204E] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-              <span className="font-mono text-[10px] font-bold uppercase text-[#5B3A92]">
+            <div
+              className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5"
+              style={{ boxShadow: '0 4px 0 var(--ink)' }}
+            >
+              <span className="text-[10px] font-bold uppercase text-[var(--secondary)]">
                 Cargas
               </span>
-              <span className="font-mono-num text-lg sm:text-xl font-extrabold text-[#30204E] inline-flex items-center gap-1">
-                <FieldCaptureSealIcon className="w-4 h-4 text-[#5B3A92]" />
+              <span className="font-kit-display text-lg sm:text-xl text-[var(--text)] inline-flex items-center gap-1 tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
+                <FieldCaptureSealIcon className="w-4 h-4 text-[var(--secondary)]" />
                 {overview.captureCharges}
               </span>
             </div>
 
-            <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] px-2.5 py-2 shadow-[2px_3px_0_#30204E] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-              <span className="font-mono text-[10px] font-bold uppercase text-[#5B3A92]">
+            <div
+              className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5"
+              style={{ boxShadow: '0 4px 0 var(--ink)' }}
+            >
+              <span className="text-[10px] font-bold uppercase text-[var(--success)]">
                 Espécies
               </span>
-              <span className="font-mono-num text-lg sm:text-xl font-extrabold text-[#30204E]">
+              <span className="font-kit-display text-lg sm:text-xl text-[var(--text)] tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                 {overview.capturedSpeciesCount}/{overview.totalCapturableSpecies}
               </span>
             </div>
 
-            <div className="rounded-xl bg-[#FFFFFF] border-2 border-[#30204E] px-2.5 py-2 shadow-[2px_3px_0_#30204E] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-              <span className="font-mono text-[10px] font-bold uppercase text-[#9E6B09]">
+            <div
+              className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5"
+              style={{ boxShadow: '0 4px 0 var(--ink)' }}
+            >
+              <span className="text-[10px] font-bold uppercase text-[var(--primary)]">
                 Ouro
               </span>
-              <span className="font-mono-num text-lg sm:text-xl font-extrabold text-[#30204E] inline-flex items-center gap-1">
+              <span className="font-kit-display text-lg sm:text-xl text-[var(--primary)] inline-flex items-center gap-1 tabular-nums" style={{ textShadow: '0 2px 0 var(--ink)' }}>
                 <FieldCoinIcon className="w-4 h-4 shrink-0" />
                 {gold}
               </span>
@@ -156,16 +171,16 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
           {/* Capturable species section */}
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display font-extrabold text-sm sm:text-base text-[#30204E] uppercase tracking-wide">
+              <StrokeText as="h3" strokeWidth={1.5} className="text-sm sm:text-base uppercase tracking-wide">
                 Alvos Capturáveis
-              </h3>
+              </StrokeText>
               <div className="flex items-center gap-1.5">
-                <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#30204E] text-[#F3E9D2]">
+                <Badge tone="danger">
                   HP ≤ {overview.hpThresholdPercent}%
-                </span>
-                <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#5B3A92] text-[#F3E9D2]">
+                </Badge>
+                <Badge tone="secondary">
                   MÁX {overview.maxCopiesPerSpecies}/ESPÉCIE
-                </span>
+                </Badge>
               </div>
             </div>
 
@@ -173,9 +188,10 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
               {overview.capturables.map(({ def, copiesOwned, maxCopies, highestStar }) => (
                 <article
                   key={def.id}
-                  className="rounded-2xl border-2 border-[#30204E] bg-[#FFFFFF] p-2.5 flex items-center gap-2.5 shadow-[2px_3px_0_#30204E]"
+                  className="rounded-[16px] border-[3px] border-[var(--ink)] bg-[var(--panel-dark)] p-2.5 flex items-center gap-2.5"
+                  style={{ boxShadow: '0 4px 0 var(--ink)' }}
                 >
-                  <div className="w-14 h-14 rounded-xl bg-[#F3E9D2] border-2 border-[#30204E] flex items-center justify-center shrink-0 overflow-hidden">
+                  <div className="w-14 h-14 rounded-[12px] bg-[var(--bg-deep)] border-2 border-[var(--ink)] flex items-center justify-center shrink-0 overflow-hidden">
                     <CreatureImage
                       characterId={def.id}
                       name={def.name}
@@ -184,19 +200,19 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-display font-extrabold text-sm text-[#30204E] truncate">
+                      <span className="font-kit-display text-sm text-[var(--text)] truncate" style={{ textShadow: '0 1.5px 0 var(--ink)' }}>
                         {def.name}
                       </span>
                       {highestStar > 0 && <StarPipsBadge stars={highestStar} />}
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F3E9D2] text-[#30204E]">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-deep)] text-[var(--text-muted)] border border-[var(--ink)] tabular-nums">
                         ATK {def.baseDamage}
                       </span>
-                      <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F3E9D2] text-[#30204E]">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-deep)] text-[var(--text-muted)] border border-[var(--ink)] tabular-nums">
                         ALC {def.range}
                       </span>
-                      <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#B9A5E8]/35 text-[#30204E] ml-auto">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--panel)] text-[var(--primary)] border border-[var(--ink)] ml-auto tabular-nums">
                         {copiesOwned}/{maxCopies}
                       </span>
                     </div>
@@ -209,16 +225,16 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
           {/* Real Star Promotion Section */}
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display font-extrabold text-sm sm:text-base text-[#30204E] uppercase tracking-wide">
+              <StrokeText as="h3" strokeWidth={1.5} className="text-sm sm:text-base uppercase tracking-wide">
                 Promover Unidade
-              </h3>
+              </StrokeText>
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF] border border-[#30204E] font-mono-num text-[10px] font-bold text-[#30204E]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--panel-dark)] border-2 border-[var(--ink)] text-[10px] font-bold text-[var(--text)] tabular-nums">
                   <StarPipsBadge stars={2} max={2} />
                   <FieldCoinIcon className="w-3 h-3" />
                   {PROMOTE_TIER2_COST}
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF] border border-[#30204E] font-mono-num text-[10px] font-bold text-[#30204E]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--panel-dark)] border-2 border-[var(--ink)] text-[10px] font-bold text-[var(--text)] tabular-nums">
                   <StarPipsBadge stars={3} max={3} />
                   <FieldCoinIcon className="w-3 h-3" />
                   {PROMOTE_TIER3_COST}
@@ -244,10 +260,11 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
                 return (
                   <div
                     key={unit.instanceId}
-                    className="rounded-2xl border-2 border-[#30204E] bg-[#FFFFFF] p-2.5 shadow-[2px_3px_0_#30204E] flex flex-col gap-2"
+                    className="rounded-[16px] border-[3px] border-[var(--ink)] bg-[var(--panel-dark)] p-3 flex flex-col gap-2.5"
+                    style={{ boxShadow: '0 4px 0 var(--ink)' }}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-12 h-12 rounded-xl bg-[#F3E9D2] border-2 border-[#30204E] flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="w-12 h-12 rounded-[12px] bg-[var(--bg-deep)] border-2 border-[var(--ink)] flex items-center justify-center shrink-0 overflow-hidden">
                         <CreatureImage
                           characterId={def.id}
                           name={def.name}
@@ -255,58 +272,58 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
                         />
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="font-display font-extrabold text-sm text-[#30204E] truncate">
+                          <span className="font-kit-display text-sm text-[var(--text)] truncate" style={{ textShadow: '0 1.5px 0 var(--ink)' }}>
                             {def.name}
                           </span>
                           <StarPipsBadge stars={unit.starLevel} />
                         </div>
 
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F3E9D2] text-[#30204E]">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-deep)] text-[var(--text-muted)] border border-[var(--ink)] tabular-nums">
                             ATK {def.baseDamage}
                           </span>
-                          <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F3E9D2] text-[#30204E]">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-deep)] text-[var(--text-muted)] border border-[var(--ink)] tabular-nums">
                             ALC {def.range}
                           </span>
-                          <span className="font-mono-num text-[10px] font-bold text-[#5B3A92] ml-auto">
+                          <span className="text-[10px] font-bold text-[var(--secondary)] ml-auto tabular-nums">
                             {isMaxStar ? 'MÁX' : `${unit.xp}/${unit.xpToNext} XP`}
                           </span>
                         </div>
 
-                        <div className="h-1.5 w-full rounded-full bg-[#F3E9D2] overflow-hidden border border-[#30204E]/20">
-                          <div
-                            className="h-full rounded-full bg-[#5B3A92] transition-all"
-                            style={{ width: `${xpPct}%` }}
-                          />
-                        </div>
+                        <BarFill
+                          value={xpPct}
+                          max={100}
+                          tone={isMaxStar ? 'success' : 'ally'}
+                          className="!h-3"
+                        />
                       </div>
                     </div>
 
                     {isMaxStar ? (
-                      <div className="min-h-[48px] px-3 rounded-xl bg-[#F3E9D2] border-2 border-[#30204E]/40 flex items-center justify-center gap-2 font-display font-extrabold text-xs text-[#30204E]">
+                      <div className="min-h-[48px] px-3 rounded-[12px] bg-[var(--bg-deep)] border-[3px] border-[var(--ink)] flex items-center justify-center gap-2 font-kit-display text-xs text-[var(--success)]">
                         <StarPipsBadge stars={3} />
                         <span>Nível Máximo</span>
                       </div>
                     ) : (
-                      <button
-                        type="button"
+                      <GameButton
+                        variant="primary"
+                        size="md"
+                        styleVariant="sleek"
                         disabled={!canAfford}
                         onClick={() => onPromoteUnit(unit.instanceId)}
-                        className={`w-full min-h-[48px] px-3 rounded-xl border-2 font-display font-extrabold text-sm inline-flex items-center justify-center gap-2 transition-transform ${
-                          canAfford
-                            ? 'bg-[#E8A317] hover:bg-[#F2B93B] text-[#30204E] border-[#30204E] cursor-pointer shadow-[2px_3px_0_#30204E] active:translate-x-[1px] active:translate-y-[1px]'
-                            : 'bg-[#E5E0D5] text-[#5E5370] border-[#30204E]/30 cursor-not-allowed'
-                        }`}
+                        icon={<FieldPromoteIcon className="w-4 h-4 shrink-0" />}
+                        className="w-full"
                       >
-                        <FieldPromoteIcon className="w-4 h-4 shrink-0" />
-                        <span>Promover</span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#30204E] text-[#F3E9D2] font-mono-num text-xs font-bold">
-                          <FieldCoinIcon className="w-3.5 h-3.5 shrink-0" />
-                          {cost}
+                        <span className="inline-flex items-center gap-2">
+                          <span>Promover</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--panel-dark)] text-[var(--primary)] border border-[var(--ink)] text-xs tabular-nums">
+                            <FieldCoinIcon className="w-3.5 h-3.5 shrink-0" />
+                            {cost}
+                          </span>
                         </span>
-                      </button>
+                      </GameButton>
                     )}
                   </div>
                 );
@@ -315,31 +332,35 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
           </section>
         </div>
 
-        <footer className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2.5 px-3.5 py-3 sm:px-6 border-t-2 border-[#30204E] bg-[#FFFFFF] shrink-0">
-          <button
-            type="button"
+        <footer className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2.5 px-3.5 py-3 sm:px-6 border-t-[3px] border-[var(--ink)] bg-[var(--panel-dark)] shrink-0">
+          <GameButton
+            variant="secondary"
+            size="md"
+            styleVariant="sleek"
             onClick={() => {
               onClose();
               onOpenRoster();
             }}
-            className="min-h-[48px] px-4 py-2 rounded-xl bg-[#F3E9D2] hover:bg-[#B9A5E8]/35 text-[#30204E] border-2 border-[#30204E] font-display font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-[2px_3px_0_#30204E] active:translate-x-[1px] active:translate-y-[1px] transition-transform"
+            icon={<Users className="w-4 h-4 shrink-0" />}
           >
-            <Users className="w-4 h-4 text-[#5B3A92] shrink-0" />
-            <span>Elenco</span>
-          </button>
+            Elenco
+          </GameButton>
 
-          <button
-            type="button"
+          <GameButton
+            variant="primary"
+            size="md"
+            styleVariant="sleek"
             onClick={() => {
               onClose();
               onOpenStageSelector();
             }}
-            className="min-h-[48px] px-4 py-2 rounded-xl bg-[#5B3A92] hover:bg-[#30204E] text-[#F3E9D2] border-2 border-[#30204E] font-display font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-[2px_3px_0_#30204E] active:translate-x-[1px] active:translate-y-[1px] transition-transform"
+            icon={<Map className="w-4 h-4 shrink-0" />}
           >
-            <Map className="w-4 h-4 shrink-0" />
-            <span>Capturar</span>
-            <ArrowUpRight className="w-4 h-4 shrink-0" />
-          </button>
+            <span className="inline-flex items-center gap-1.5">
+              <span>Capturar</span>
+              <ArrowUpRight className="w-4 h-4 shrink-0" />
+            </span>
+          </GameButton>
         </footer>
       </div>
     </div>

@@ -14,14 +14,7 @@ import {
   INITIAL_CENTELHAS,
   clampStageStars,
 } from './rules/stageRewardsRules';
-import {
-  CIPOALHO_CHARACTER_ID,
-  CIPOALHO_V2_EVOLUTION_ID,
-} from './data/cipoalhoV2Config';
-import {
-  LAMPARIM_CHARACTER_ID,
-  LAMPARIM_V2_EVOLUTION_ID,
-} from './data/lamparimV2Config';
+import { isRegisteredCampEvolutionId } from './data/campFormsConfig';
 import type { OwnedUnit, StageProgressRecord } from '../types/game';
 
 export const SAVE_STORAGE_KEY = 'monstrinhos_td_save_v1';
@@ -218,10 +211,7 @@ export function sanitizeSavedUnitCollection(
     const isValidEvoId =
       typeof rawUnit.evolvedPowerId === 'string' &&
       (charDef?.powerEvolution?.id === rawUnit.evolvedPowerId ||
-        (charId === CIPOALHO_CHARACTER_ID &&
-          rawUnit.evolvedPowerId === CIPOALHO_V2_EVOLUTION_ID) ||
-        (charId === LAMPARIM_CHARACTER_ID &&
-          rawUnit.evolvedPowerId === LAMPARIM_V2_EVOLUTION_ID));
+        isRegisteredCampEvolutionId(charId, rawUnit.evolvedPowerId));
     const evolvedPowerId = isValidEvoId ? (rawUnit.evolvedPowerId as string) : undefined;
 
     usedInstanceIds.add(instanceId);

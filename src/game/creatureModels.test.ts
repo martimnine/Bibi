@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as THREE from 'three';
+import {
+  getBundledCreatureGlbUrl,
+  hasBundledCreatureGlb,
+} from '../three/creatureGlbLoader';
 import { createCreatureModel } from '../three/models/creatureModels';
 import { createEnemyModel } from '../three/models/enemyModels';
 import { countModelTriangles } from '../three/models/modelUtils';
@@ -505,4 +511,8 @@ test('Cipoalho V3 (3★ Ápice) builds distinct 3D model, stays grounded <= 5000
     getThumbnailCacheKey('cipoalho', undefined, 2),
     getThumbnailCacheKey('cipoalho', undefined, 3),
   );
+});
+
+test('marulhinho uses original procedural 3D model by default', () => {
+  assert.strictEqual(hasBundledCreatureGlb('marulhinho'), false);
 });

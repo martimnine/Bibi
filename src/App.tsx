@@ -50,6 +50,12 @@ const CaptureChoiceModal = lazy(() =>
   })),
 );
 
+const KitShowcasePage = lazy(() =>
+  import('./components/ui/KitShowcasePage').then((m) => ({
+    default: m.KitShowcasePage,
+  })),
+);
+
 const CampModal = lazy(() =>
   import('./components/ui/lobby/CampModal').then((m) => ({
     default: m.CampModal,
@@ -104,14 +110,16 @@ export function App() {
     onResume: () => ctrl.setStatus('playing'),
   });
 
-  const { isTrailerMode, showTrailerHud } = useMemo(() => {
+  const { isTrailerMode, showTrailerHud, isKitShowcase } = useMemo(() => {
     if (typeof window === 'undefined') {
-      return { isTrailerMode: false, showTrailerHud: false };
+      return { isTrailerMode: false, showTrailerHud: false, isKitShowcase: false };
     }
     const params = new URLSearchParams(window.location.search);
     return {
       isTrailerMode: params.get('trailer') === '1',
       showTrailerHud: params.get('hud') === '1',
+      isKitShowcase:
+        window.location.pathname === '/kit' || params.get('kit') === '1',
     };
   }, []);
 
@@ -134,12 +142,21 @@ export function App() {
     ctrl.stageSelectorOpen ||
     Boolean(ctrl.pendingCaptureChoice);
 
+  if (isKitShowcase) {
+    return (
+      <Suspense fallback={null}>
+        <KitShowcasePage />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="relative w-screen h-[100dvh] overflow-hidden bg-[#2B1D47] text-[#F3E9D2] select-none">
       {!isTitle && (
         <Suspense fallback={<SceneLoadingFallback />}>
           <TacticalBoardScene
             stageId={ctrl.stageId}
+            maxUnlockedIndex={ctrl.maxUnlockedIndex}
             isSoftwareGl={ctrl.isSoftwareGl}
             isTitleMode={isTitle}
             isPaused={isBoardPaused}
@@ -176,6 +193,9 @@ export function App() {
             preserveDrawingBuffer={isTrailerMode}
             rescueSelection={ctrl.rescueSelection}
             eligibleRescueTargetIds={ctrl.eligibleRescueTargetIds}
+            simRef={ctrl.simRef}
+            feelRef={ctrl.feelRef}
+            reducedShakeAndFlash={ctrl.reducedShakeAndFlash}
             onSelectTower={ctrl.handleSelectTower}
             onPlaceTowerAt={ctrl.handlePlaceTowerAt}
             onExecuteRescueTo={ctrl.handleExecuteRescueTo}
@@ -201,11 +221,15 @@ export function App() {
           activeForms={ctrl.activeForms}
           isSoftwareGl={ctrl.isSoftwareGl}
           muted={ctrl.muted}
+          masterVolume={ctrl.masterVolume}
+          musicVolume={ctrl.musicVolume}
+          sfxVolume={ctrl.sfxVolume}
           mentorEnabled={ctrl.mentorEnabled}
           speedMultiplier={ctrl.speedMultiplier}
           autoWave={ctrl.autoWave}
           gamepadEnabled={ctrl.gamepadEnabled}
           gamepadConnected={gamepad.gamepadConnected}
+          reducedShakeAndFlash={ctrl.reducedShakeAndFlash}
           showStudio={showStudio}
           onStart={ctrl.handleStartGame}
           onOpenStageSelector={() => ctrl.setStageSelectorOpen(true)}
@@ -214,12 +238,18 @@ export function App() {
           onOpenCamp={() => ctrl.setCampOpen(true)}
           onPromoteUnit={ctrl.handlePromoteUnit}
           onToggleMute={ctrl.handleToggleMute}
+          onChangeMasterVolume={ctrl.setMasterVolume}
+          onChangeMusicVolume={ctrl.setMusicVolume}
+          onChangeSfxVolume={ctrl.setSfxVolume}
           onToggleMentor={() => ctrl.setMentorEnabled((prev) => !prev)}
           onToggleSpeed={() =>
             ctrl.setSpeedMultiplier((prev) => (prev === 1 ? 2 : 1))
           }
           onToggleAutoWave={() => ctrl.setAutoWave((prev) => !prev)}
           onToggleGamepad={() => ctrl.setGamepadEnabled((prev) => !prev)}
+          onToggleReducedShakeAndFlash={() =>
+            ctrl.setReducedShakeAndFlash((prev) => !prev)
+          }
         />
       )}
 
@@ -373,9 +403,15 @@ export function App() {
             victoryReward={ctrl.lastVictoryReward}
             centelhasBalance={ctrl.centelhas}
             muted={ctrl.muted}
+            masterVolume={ctrl.masterVolume}
+            musicVolume={ctrl.musicVolume}
+            sfxVolume={ctrl.sfxVolume}
             mentorEnabled={ctrl.mentorEnabled}
             gamepadEnabled={ctrl.gamepadEnabled}
             onToggleMute={ctrl.handleToggleMute}
+            onChangeMasterVolume={ctrl.setMasterVolume}
+            onChangeMusicVolume={ctrl.setMusicVolume}
+            onChangeSfxVolume={ctrl.setSfxVolume}
             onToggleMentor={() => ctrl.setMentorEnabled((prev) => !prev)}
             onToggleGamepad={() => ctrl.setGamepadEnabled((prev) => !prev)}
             onResetCamera={() => ctrl.setCameraPresetNonce((n) => n + 1)}

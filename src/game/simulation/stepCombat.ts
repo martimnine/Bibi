@@ -581,6 +581,31 @@ export function stepTowersAndProjectiles(
           { allowRelay: true, allowCocoonAccumulate: true },
         );
 
+        const isEliteOrBoss =
+          en.kind === 'boss' ||
+          en.kind === 'armored' ||
+          en.kind === 'escudeco' ||
+          en.kind === 'berranteiro' ||
+          en.kind === 'quebra_selo';
+        const isCrit = penumbrimBasicCrit || eff === 'super';
+        const isHeavy =
+          proj.isSpecial ||
+          penumbrimBasicCrit ||
+          totalDealtDamage >= 45 ||
+          proj.splashRadius > 0;
+        callbacks.onEnemyDamagedVisual?.({
+          enemyId: en.id,
+          x: en.x,
+          y: en.y,
+          z: en.z,
+          scale: en.scale,
+          amount: totalDealtDamage,
+          isCrit,
+          isHeavy,
+          isEliteOrBoss,
+          killed: en.hp <= 0,
+        });
+
         if (
           en.hp > 0 &&
           en.hp / en.maxHp <= 0.25 &&
@@ -623,6 +648,7 @@ export function stepTowersAndProjectiles(
       }
 
       if (proj.splashRadius > 0) {
+        callbacks.onHeavyExplosionVisual?.(target.x, target.z);
         for (const other of s.enemies) {
           if (other.id === target.id || other.fainting) continue;
           const sDist = Math.hypot(other.x - target.x, other.z - target.z);

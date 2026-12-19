@@ -31,6 +31,16 @@ export function createMentorTriggerState(firstMatch = false): MentorTriggerState
   };
 }
 
+export function clearRunPowerEvolutions(
+  ownedUnits: readonly OwnedUnit[],
+): OwnedUnit[] {
+  return ownedUnits.map((unit) => {
+    const cleanedUnit = { ...unit };
+    delete cleanedUnit.evolvedPowerId;
+    return cleanedUnit;
+  });
+}
+
 export function resetSimForStage(targetStageId: StageId): {
   sim: SimState;
   teamUnitIds: string[];
@@ -50,6 +60,10 @@ export function buildStepSimulationCallbacks(params: {
   triggers: MentorTriggerState;
   pushMentor: (msg: Omit<MentorMessage, 'id'>) => void;
   onXpUpgradeReady?: (unit: OwnedUnit) => void;
+  onEnemyDamagedVisual?: SimStepCallbacks['onEnemyDamagedVisual'];
+  onBossSlamVisual?: SimStepCallbacks['onBossSlamVisual'];
+  onHeavyExplosionVisual?: SimStepCallbacks['onHeavyExplosionVisual'];
+  onDamageBaseVisual?: () => void;
   onGameOver: () => void;
   onVictory: (nextUnlockIndex: number | null) => void;
 }): SimStepCallbacks {
@@ -58,6 +72,10 @@ export function buildStepSimulationCallbacks(params: {
     triggers,
     pushMentor,
     onXpUpgradeReady,
+    onEnemyDamagedVisual,
+    onBossSlamVisual,
+    onHeavyExplosionVisual,
+    onDamageBaseVisual,
     onGameOver,
     onVictory,
   } = params;
@@ -101,7 +119,13 @@ export function buildStepSimulationCallbacks(params: {
         });
       }
     },
-    onDamageBase: () => soundEngine.playDamageBase(),
+    onDamageBase: () => {
+      soundEngine.playDamageBase();
+      onDamageBaseVisual?.();
+    },
+    onBossSlamVisual,
+    onHeavyExplosionVisual,
+    onEnemyDamagedVisual,
     onCoinPickup: (amount) => soundEngine.playCoinPickup(amount),
     onLowHpCapturePrompt: (en) => {
       if (!triggers.lowHpCapture) {

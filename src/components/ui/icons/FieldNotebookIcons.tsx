@@ -501,9 +501,9 @@ export const FieldPlayCrestIcon: React.FC<FieldIconProps> = ({
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
     <path
       d="M6.5 4.2L19.5 12L6.5 19.8V4.2Z"
-      fill="#30204E"
-      stroke="#30204E"
-      strokeWidth={2}
+      fill="#FFFFFF"
+      stroke="#120B2E"
+      strokeWidth={2.2}
       strokeLinejoin="round"
     />
   </svg>

@@ -332,6 +332,7 @@ export function stepEnemyAttacksAndProjectiles(
             }
           }
           applyBiomeBossSlamEffect(s, enemy, aoeX, aoeZ, hitTowers);
+          callbacks.onBossSlamVisual?.(aoeX, aoeZ);
           pushParticleBurst(s, {
             idPrefix: 'pt-boss-slam',
             x: aoeX,

@@ -197,13 +197,15 @@ export function buildFloraCrest(ctx: ModelBuildContext): ModelBuildOutput {
     8,
   );
   const footL = createToonPart(bootGeo, bootMat, {
-    position: [0.088, 0, 0.015],
+    position: [0.095, 0, 0.015],
     rotation: [0, 0.12, 0],
+    scale: [1.18, 1.05, 1.18],
     outlineColor: pal.outline,
   });
   const footR = createToonPart(bootGeo, bootMat, {
-    position: [-0.088, 0, 0.015],
+    position: [-0.095, 0, 0.015],
     rotation: [0, -0.12, 0],
+    scale: [1.18, 1.05, 1.18],
     outlineColor: pal.outline,
   });
   body.add(footL, footR);
@@ -562,8 +564,8 @@ export function buildFloraCrest(ctx: ModelBuildContext): ModelBuildOutput {
     }
 
     arm.add(
-      createToonPart(makeBlob(0.046, 0.046, 0.046, 7, 6), tunicMat, {
-        position: [sign * 0.105, -0.13, 0.012],
+      createToonPart(makeBlob(0.062, 0.062, 0.062, 7, 6), tunicMat, {
+        position: [sign * 0.112, -0.135, 0.014],
         outlineColor: pal.outline,
       }),
     );
@@ -577,6 +579,7 @@ export function buildFloraCrest(ctx: ModelBuildContext): ModelBuildOutput {
   const headGroup = new THREE.Group();
   headGroup.name = 'HeadGroup';
   headGroup.position.set(0, 0.645, 0.01);
+  headGroup.scale.setScalar(1.08);
 
   const headSculpt = {
     cheekFullness: 0.16,
@@ -639,11 +642,11 @@ export function buildFloraCrest(ctx: ModelBuildContext): ModelBuildOutput {
 
   // Orelhas-folha expressivas em V com gavinha de cipó e ponta de pólen dourado
   const earLeafGeo = makeSculptedLeaf('flora_ear_sheet_v1', {
-    length: 0.305,
-    width: 0.126,
-    thickness: 0.022,
-    arch: 0.032,
-    cup: 0.018,
+    length: 0.36,
+    width: 0.155,
+    thickness: 0.024,
+    arch: 0.036,
+    cup: 0.02,
     widthSegs: 4,
     lengthSegs: 4,
   });
@@ -707,20 +710,20 @@ export function buildFloraCrest(ctx: ModelBuildContext): ModelBuildOutput {
   // Ponta central traseira da touca bem visível acima da nuca
   headGroup.add(
     createToonPart(earLeafGeo, hoodMat, {
-      position: [0, 0.19, -0.062],
+      position: [0, 0.195, -0.062],
       rotation: [-0.22, 0, 0],
-      scale: [0.8, 0.72, 1],
+      scale: [0.92, 0.88, 1],
       outlineColor: pal.outline,
     }),
   );
   if (!isV2) {
     // Brotos foliados secundários na coroa da touca (V1) com pontas de pólen dourado
     const crownBudGeo = makeSculptedLeaf('flora_crown_bud_v1', {
-      length: 0.135,
-      width: 0.062,
-      thickness: 0.016,
-      arch: 0.02,
-      cup: 0.01,
+      length: 0.17,
+      width: 0.078,
+      thickness: 0.018,
+      arch: 0.022,
+      cup: 0.012,
       widthSegs: 2,
       lengthSegs: 3,
     });

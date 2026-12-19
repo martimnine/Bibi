@@ -14,14 +14,18 @@ import {
   DefenseShield3D,
 } from './BoardEffects';
 import {
+  AmbientBiomeCritters,
+  EdgeWaterfallOverlay,
   EntranceTunnelPortal,
   GrassShimmerOverlay,
   WaterFlowOverlay,
 } from './BoardLandmarks';
 import { StylizedSkyDome } from './StylizedSkyDome';
+import { NeighboringArenas3D } from './NeighboringArenas3D';
 
 interface KenneyMapBoardProps {
   stageId: StageId;
+  maxUnlockedIndex?: number;
   isSoftwareGl: boolean;
   livesRatio: number;
   onGroundPointerMove: (e: ThreeEvent<PointerEvent>) => void;
@@ -126,6 +130,7 @@ const InstancedModelGroup: React.FC<{
 
 export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
   stageId,
+  maxUnlockedIndex = 0,
   isSoftwareGl,
   livesRatio,
   onGroundPointerMove,
@@ -284,6 +289,15 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
       {/* Stylized 3-Stop Sky Gradient, Drifting Clouds & Rim Accent */}
       <StylizedSkyDome biome={stage.biome} isSoftwareGl={isSoftwareGl} />
 
+      {/* Neighboring World Arenas & Wooden Bridges (unlocked vs dark silhouette) */}
+      <NeighboringArenas3D
+        stageId={stageId}
+        maxUnlockedIndex={maxUnlockedIndex}
+        boardW={boardW}
+        boardD={boardD}
+        isSoftwareGl={isSoftwareGl}
+      />
+
       {/* Tabletop Diorama Earth Base Plinth with Chunky Bibitopia Trim */}
       <mesh position={[0, -0.34, 0]} receiveShadow={!isSoftwareGl}>
         <boxGeometry args={[boardW + 0.56, 0.58, boardD + 0.56]} />
@@ -365,6 +379,12 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
 
       {/* Subtle Animated Water Flow along straight river segments */}
       <WaterFlowOverlay layout={layout} />
+
+      {/* Cascading Waterfalls where rivers touch the outer board edge */}
+      <EdgeWaterfallOverlay layout={layout} />
+
+      {/* Ambient Living Biome Critters (grazing cows, fireflies, etc.) */}
+      <AmbientBiomeCritters layout={layout} biome={stage.biome} />
 
       {/* Animated Flowing Path Direction Chevrons */}
       <AnimatedPathChevrons

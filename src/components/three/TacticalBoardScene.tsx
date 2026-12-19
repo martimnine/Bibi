@@ -23,6 +23,8 @@ import type {
   StageId,
 } from '../../types/game';
 import type { RescueSelectionState } from '../../game/useGameController';
+import type { FeelRuntimeState } from '../../game/feel';
+import type { SimState } from '../../game/simulation/types';
 import { SceneEnvironment } from './SceneEnvironment';
 import {
   BoardCellFeedback,
@@ -40,10 +42,15 @@ import type {
   GridCursorCoord,
 } from '../../hooks/useGamepadController';
 import { TowersAndEnemiesLayer } from './board/TowersAndEnemiesLayer';
+import {
+  DamageNumbersOverlay,
+  DamageNumbersProjector,
+} from './board/DamageNumbersLayer';
 import { WeatherEffects3D } from './board/WeatherEffects3D';
 
 export interface TacticalBoardSceneProps {
   stageId: StageId;
+  maxUnlockedIndex?: number;
   isSoftwareGl: boolean;
   isTitleMode: boolean;
   isPaused: boolean;
@@ -78,6 +85,9 @@ export interface TacticalBoardSceneProps {
   preserveDrawingBuffer?: boolean;
   rescueSelection?: RescueSelectionState | null;
   eligibleRescueTargetIds?: string[];
+  simRef?: React.MutableRefObject<SimState>;
+  feelRef?: React.MutableRefObject<FeelRuntimeState>;
+  reducedShakeAndFlash?: boolean;
   onSelectTower: (slotId: string) => void;
   onPlaceTowerAt: (x: number, z: number) => void;
   onExecuteRescueTo?: (x: number, z: number) => void;
@@ -99,6 +109,7 @@ const TOUCH_FEEDBACK_MS = 380;
 
 export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
   stageId,
+  maxUnlockedIndex = 0,
   isSoftwareGl,
   isTitleMode,
   isPaused,
@@ -130,6 +141,9 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
   preserveDrawingBuffer = false,
   rescueSelection,
   eligibleRescueTargetIds,
+  simRef,
+  feelRef,
+  reducedShakeAndFlash = false,
   onSelectTower,
   onPlaceTowerAt,
   onExecuteRescueTo,
@@ -142,6 +156,7 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
   const pulseNonceRef = useRef(0);
   const touchTimerRef = useRef<number | null>(null);
   const suppressBoardTapRef = useRef(false);
+  const damageNumberSlotRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const [hoverInteraction, setHoverInteraction] = useState<HoverCellState | null>(null);
   const [touchHighlight, setTouchHighlight] = useState<CellHighlightSpec | null>(null);
@@ -364,7 +379,14 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
           focusRequest={focusRequest}
           suppressBoardTapRef={suppressBoardTapRef}
           gamepadCameraInputRef={gamepadCameraInputRef}
+          feelRef={feelRef}
+          reducedShakeAndFlash={reducedShakeAndFlash}
           trailerCameraPoseRef={trailerCameraPoseRef}
+        />
+
+        <DamageNumbersProjector
+          feelRef={feelRef}
+          slotRefs={damageNumberSlotRefs}
         />
 
         <SimulationDriver
@@ -375,6 +397,7 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
 
         <KenneyMapBoard
           stageId={stageId}
+          maxUnlockedIndex={maxUnlockedIndex}
           isSoftwareGl={isSoftwareGl}
           livesRatio={livesRatio}
           onGroundPointerMove={handleGroundPointerMove}
@@ -453,11 +476,18 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
           rescueSelection={rescueSelection}
           eligibleRescueTargetIds={eligibleRescueTargetIds}
           suppressBoardTapRef={suppressBoardTapRef}
+          simRef={simRef}
+          feelRef={feelRef}
+          reducedShakeAndFlash={reducedShakeAndFlash}
           onSelectTower={onSelectTower}
           onCaptureEnemy={onCaptureEnemy}
           onUpdateSpawnPoint={onUpdateSpawnPoint}
         />
       </Canvas>
+
+      {!isTitleMode && (
+        <DamageNumbersOverlay slotRefs={damageNumberSlotRefs} />
+      )}
 
       <BoardCursorOverlay
         viewportRef={viewportRef}

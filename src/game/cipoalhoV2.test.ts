@@ -17,6 +17,7 @@ import {
   getEffectiveSpecialPowerInfo,
   isCipoalhoV2Active,
   tickGuardianTimers,
+  tryApplyRootToEnemy,
   tryCastCipoalhoV2Power,
 } from './rules';
 import { createInitialSimState } from './simulation/initState';
@@ -351,6 +352,64 @@ test('Casulo de Raízes bursts early on death, and bosses are NOT trapped with 1
   boss.cocoonAccumulatedDamage = 200; // 15% of 200 = 30 (< 3 * stats.damage = 78)
   stepEnemiesAndParticles(sim, 2.05, {});
   assert.strictEqual(500 - minion.hp, 30, 'Boss cocoon must burst 15% onto neighbors');
+});
+
+test('Integration: staggered V2 cocoons respect an active common enemy root immunity window', () => {
+  const firstUnit = makeCipoalhoUnit('u-cocoon-first', 2, CIPOALHO_V2_EVOLUTION_ID);
+  const secondUnit = makeCipoalhoUnit('u-cocoon-second', 2, CIPOALHO_V2_EVOLUTION_ID);
+  const firstTower = makeTower('slot-cocoon-first', firstUnit, 0, 0);
+  const secondTower = makeTower('slot-cocoon-second', secondUnit, 1, 0);
+  const sim = createInitialSimState(
+    'kenney-valley',
+    [firstUnit, secondUnit],
+    { cipoalho: 2 },
+  );
+  const commonScout = makeEnemy('shared-root-target', 0.5, 0, 5000, 'scout');
+  sim.placedTowers = [firstTower, secondTower];
+  sim.enemies = [commonScout];
+
+  // Hold the second tower's special until after the first cast and a partial root expiry.
+  secondTower.specialCooldown = 0.5;
+  stepTowersAndProjectiles(sim, 0, {});
+  assert.equal(commonScout.stunType, 'root');
+  assert.equal(commonScout.stunTimer, 2);
+  assert.equal(commonScout.rootImmunityTimer, 5.4);
+  assert.equal(firstTower.specialCooldown, 10);
+  assert.equal(secondTower.specialCooldown, 0.5);
+
+  stepEnemiesAndParticles(sim, 0.75, {});
+  const beforeSecondCast = {
+    stunTimer: commonScout.stunTimer ?? 0,
+    rootImmunityTimer: commonScout.rootImmunityTimer ?? 0,
+  };
+  assert.equal(beforeSecondCast.stunTimer, 1.25);
+  assert.equal(beforeSecondCast.rootImmunityTimer, 4.65);
+  assert.ok(beforeSecondCast.rootImmunityTimer > 0, 'Target is still immune before second cast');
+
+  // Guardian cooldowns have their own real simulation tick; then the tower step casts.
+  tickGuardianTimers(sim, 0.5);
+  stepTowersAndProjectiles(sim, 0, {});
+  const afterSecondCast = {
+    stunTimer: commonScout.stunTimer ?? 0,
+    rootImmunityTimer: commonScout.rootImmunityTimer ?? 0,
+  };
+  assert.equal(secondTower.specialCooldown, 10);
+  assert.deepEqual(afterSecondCast, { stunTimer: 1.25, rootImmunityTimer: 4.65 });
+
+  assert.deepEqual(afterSecondCast, beforeSecondCast);
+  assert.ok(
+    afterSecondCast.stunTimer < 2,
+    'The second Casulo must not refresh root while the target is immune',
+  );
+
+  // The canonical root API also rejects a new root while immunity is active.
+  const canonicalProbe = makeEnemy('canonical-root-probe', 0, 0);
+  canonicalProbe.stunType = 'root';
+  canonicalProbe.stunTimer = beforeSecondCast.stunTimer;
+  canonicalProbe.rootImmunityTimer = beforeSecondCast.rootImmunityTimer;
+  const canonicalResult = tryApplyRootToEnemy(canonicalProbe, 2);
+  assert.equal(canonicalResult.applied, false);
+  assert.equal(canonicalProbe.stunTimer, beforeSecondCast.stunTimer);
 });
 
 test('Old saves migrate without erasing progress and preserve V2 forms while evolvedPowerId is run-temporary', () => {

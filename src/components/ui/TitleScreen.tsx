@@ -4,6 +4,7 @@ import {
   computeLobbyShowcaseIds,
 } from '../../game/rules/lobbyRules';
 import type { GlbCustomAsset, OwnedUnit, StageId } from '../../types/game';
+import { Badge, BarFill, StrokeText } from './kit';
 import {
   FieldCaptureSealIcon,
   FieldCentelhaIcon,
@@ -65,11 +66,15 @@ interface TitleScreenProps {
   activeForms?: Record<string, number>;
   isSoftwareGl: boolean;
   muted: boolean;
+  masterVolume?: number;
+  musicVolume?: number;
+  sfxVolume?: number;
   mentorEnabled: boolean;
   speedMultiplier: 1 | 2;
   autoWave: boolean;
   gamepadEnabled?: boolean;
   gamepadConnected?: boolean;
+  reducedShakeAndFlash?: boolean;
   showStudio?: boolean;
   onStart: () => void;
   onOpenStageSelector: () => void;
@@ -78,10 +83,14 @@ interface TitleScreenProps {
   onOpenCamp: () => void;
   onPromoteUnit: (instanceId: string) => void;
   onToggleMute: () => void;
+  onChangeMasterVolume?: (volume: number) => void;
+  onChangeMusicVolume?: (volume: number) => void;
+  onChangeSfxVolume?: (volume: number) => void;
   onToggleMentor: () => void;
   onToggleSpeed: () => void;
   onToggleAutoWave: () => void;
   onToggleGamepad?: () => void;
+  onToggleReducedShakeAndFlash?: () => void;
 }
 
 const BrandMascotMark: React.FC = () => (
@@ -95,21 +104,21 @@ const BrandMascotMark: React.FC = () => (
   >
     <path
       d="M 68 30 C 67 18, 76 10, 88 12"
-      stroke="#30204E"
+      stroke="var(--ink)"
       strokeWidth="6"
       strokeLinecap="round"
     />
     <path
       d="M 88 17 C 94 19, 95 27, 88 30 C 81 27, 82 19, 88 17 Z"
-      fill="#E8A317"
-      stroke="#30204E"
+      fill="var(--primary)"
+      stroke="var(--ink)"
       strokeWidth="4.5"
       strokeLinejoin="round"
     />
     <path
       d="M 68 30 C 90 30, 108 48, 107 70 C 106 90, 92 104, 72 108 C 62 110, 54 116, 46 112 C 50 105, 47 99, 42 92 C 36 82, 37 66, 44 50 C 50 37, 58 30, 68 30 Z"
-      fill="#5B3A92"
-      stroke="#30204E"
+      fill="var(--panel)"
+      stroke="var(--ink)"
       strokeWidth="5.5"
       strokeLinejoin="round"
     />
@@ -118,21 +127,21 @@ const BrandMascotMark: React.FC = () => (
       cy="64"
       rx="7"
       ry="8.6"
-      fill="#F3E9D2"
-      stroke="#30204E"
+      fill="var(--text)"
+      stroke="var(--ink)"
       strokeWidth="3.5"
     />
-    <circle cx="62" cy="65" r="3.5" fill="#30204E" />
+    <circle cx="62" cy="65" r="3.5" fill="var(--ink)" />
     <ellipse
       cx="83"
       cy="63"
       rx="8"
       ry="9.6"
-      fill="#F3E9D2"
-      stroke="#30204E"
+      fill="var(--text)"
+      stroke="var(--ink)"
       strokeWidth="3.5"
     />
-    <circle cx="85" cy="64" r="3.9" fill="#30204E" />
+    <circle cx="85" cy="64" r="3.9" fill="var(--ink)" />
   </svg>
 );
 
@@ -149,11 +158,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   activeForms,
   isSoftwareGl,
   muted,
+  masterVolume,
+  musicVolume,
+  sfxVolume,
   mentorEnabled,
   speedMultiplier,
   autoWave,
   gamepadEnabled = true,
   gamepadConnected = false,
+  reducedShakeAndFlash = false,
   showStudio = true,
   onStart,
   onOpenStageSelector,
@@ -162,10 +175,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenCamp,
   onPromoteUnit,
   onToggleMute,
+  onChangeMasterVolume,
+  onChangeMusicVolume,
+  onChangeSfxVolume,
   onToggleMentor,
   onToggleSpeed,
   onToggleAutoWave,
   onToggleGamepad,
+  onToggleReducedShakeAndFlash,
 }) => {
   const [synergiesOpen, setSynergiesOpen] = useState(false);
   const [captureModalOpen, setCaptureModalOpen] = useState(false);
@@ -194,7 +211,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const progressPercent = Math.max(4, Math.round(metrics.unlockedRatio * 100));
 
   return (
-    <div className="fixed inset-0 z-[35] w-full h-[100dvh] overflow-hidden flex flex-col justify-between bg-[#30204E] text-[#F3E9D2] select-none pointer-events-auto">
+    <div className="fixed inset-0 z-[35] w-full h-[100dvh] overflow-hidden flex flex-col justify-between bg-[var(--bg-deep)] text-[var(--text)] font-kit-body select-none pointer-events-auto">
 
       {/* Official Home Background Artwork (Mobile 9:16 & Desktop 16:9, No Battle Map) */}
       <picture
@@ -231,20 +248,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         className="absolute inset-0 pointer-events-none z-20"
         aria-hidden="true"
       >
-        <span className="lobby-mote-1 absolute top-[39%] left-[28%] w-2 h-2 rounded-full bg-[#E8A317] border border-[#30204E]" />
-        <span className="lobby-mote-2 absolute top-[45%] left-[72%] w-1.5 h-1.5 rounded-full bg-[#F3E9D2] border border-[#30204E]" />
-        <span className="lobby-mote-3 absolute top-[55%] left-[51%] w-2 h-2 rounded-full bg-[#E8A317] border border-[#30204E]" />
+        <span className="lobby-mote-1 absolute top-[39%] left-[28%] w-2 h-2 rounded-full bg-[var(--primary)] border border-[var(--ink)]" />
+        <span className="lobby-mote-2 absolute top-[45%] left-[72%] w-1.5 h-1.5 rounded-full bg-[var(--text)] border border-[var(--ink)]" />
+        <span className="lobby-mote-3 absolute top-[55%] left-[51%] w-2 h-2 rounded-full bg-[var(--primary)] border border-[var(--ink)]" />
       </div>
 
-      {/* Handcrafted Field-Notebook Ink Border Frame */}
+      {/* Cartoon Ink Border Frame */}
       <div
-        className="absolute inset-2 sm:inset-3 rounded-xl border border-dashed border-[#30204E]/35 pointer-events-none z-20"
+        className="absolute inset-2 sm:inset-3 rounded-[16px] border-2 border-[var(--ink)]/40 pointer-events-none z-20"
         aria-hidden="true"
       >
-        <span className="absolute -top-0.5 -left-0.5 w-3.5 h-3.5 border-t-2 border-l-2 border-[#30204E] rounded-tl-sm" />
-        <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 border-t-2 border-r-2 border-[#30204E] rounded-tr-sm" />
-        <span className="absolute -bottom-0.5 -left-0.5 w-3.5 h-3.5 border-b-2 border-l-2 border-[#30204E] rounded-bl-sm" />
-        <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 border-b-2 border-r-2 border-[#30204E] rounded-br-sm" />
+        <span className="absolute -top-0.5 -left-0.5 w-3.5 h-3.5 border-t-[3px] border-l-[3px] border-[var(--ink)] rounded-tl-sm" />
+        <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 border-t-[3px] border-r-[3px] border-[var(--ink)] rounded-tr-sm" />
+        <span className="absolute -bottom-0.5 -left-0.5 w-3.5 h-3.5 border-b-[3px] border-l-[3px] border-[var(--ink)] rounded-bl-sm" />
+        <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 border-b-[3px] border-r-[3px] border-[var(--ink)] rounded-br-sm" />
       </div>
 
       {/* Unified Responsive Top Status Bar (Single Instance for Mobile & Desktop) */}
@@ -255,33 +272,37 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           data-start="true"
           onClick={onStart}
           aria-label="Bibitopia TD — Entrar direto na fase selecionada"
-          className="btd-lobby-pill justify-self-start md:order-1 hud-pill-cream inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#F3E9D2] hover:bg-[#FAF2E3] text-[#30204E] border-2 border-[#30204E] cursor-pointer transition-colors shrink-0 min-h-[44px] sm:min-h-[52px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+          className="btd-lobby-brand-btn btd-lobby-pill justify-self-start md:order-1 inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-[14px] bg-[var(--panel)] hover:bg-[var(--bg-mid)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] shrink-0 min-h-[48px] sm:min-h-[52px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+          style={{ boxShadow: '0 4px 0 var(--ink)' }}
         >
           <BrandMascotMark />
           <div className="flex items-center gap-1.5 whitespace-nowrap">
-            <span className="font-display font-extrabold text-xl sm:text-2xl text-[#30204E] leading-none">
+            <StrokeText as="span" className="text-xl sm:text-2xl">
               Bibitopia
-            </span>
-            <span className="font-mono text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-sm bg-[#5B3A92] text-[#F3E9D2] border border-[#30204E]">
-              TD
-            </span>
+            </StrokeText>
+            <Badge tone="primary">TD</Badge>
           </div>
         </button>
 
         {/* 2. Crônicas & Settings Triggers (Top-Right on Mobile Row 1 & Far-Right on Desktop) */}
-        <div className="col-start-2 justify-self-end md:col-start-auto md:order-4 flex items-center gap-1.5 shrink-0">
+        <div className="btd-lobby-actions col-start-2 justify-self-end md:col-start-auto md:order-4 flex items-center gap-2 shrink-0">
           <button
             type="button"
             data-testid="lobby-lore-btn"
             onClick={() => setLoreOpen(true)}
             aria-label="Abrir Crônicas de Altaluz"
             title="Crônicas de Altaluz"
-            className="btd-lobby-pill hud-pill-dark inline-flex items-center justify-center gap-1.5 h-11 sm:h-12 px-2.5 sm:px-3.5 shrink-0 rounded-xl bg-[#30204E] text-[#F3E9D2] border-2 border-[#E8A317]/80 hover:bg-[#5B3A92] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+            className="btd-lobby-pill inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[48px] h-12 px-3 sm:px-3.5 shrink-0 rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--panel)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            style={{ boxShadow: '0 4px 0 var(--ink)' }}
           >
-            <FieldCodexTomeIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="btd-lobby-sublabel hidden xl:inline font-display font-bold text-xs text-[#F3E9D2]">
+            <FieldCodexTomeIcon className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--primary)] shrink-0" />
+            <StrokeText
+              as="span"
+              strokeWidth={1.5}
+              className="btd-lobby-sublabel hidden xl:inline text-xs"
+            >
               Crônicas
-            </span>
+            </StrokeText>
           </button>
 
           <button
@@ -289,7 +310,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             data-testid="lobby-settings-btn"
             onClick={() => setSettingsOpen(true)}
             aria-label="Configurações"
-            className="btd-lobby-settings-btn hud-pill-dark inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-[#30204E] text-[#F3E9D2] border-2 border-[#B9A5E8] hover:bg-[#5B3A92] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+            className="btd-lobby-settings-btn inline-flex items-center justify-center min-w-[48px] min-h-[48px] w-12 h-12 shrink-0 rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--panel)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            style={{ boxShadow: '0 4px 0 var(--ink)' }}
           >
             <FieldSettingsGearIcon className="w-5 h-5" />
           </button>
@@ -300,43 +322,41 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           type="button"
           onClick={onOpenStageSelector}
           aria-label={`Capítulo ${chapterPad} ${metrics.chapterTitle}, Fase ${stagePad} de ${metrics.totalStages}`}
-          className="btd-lobby-stage-btn btd-lobby-pill col-span-2 md:col-span-1 md:order-2 hud-pill-dark flex items-center justify-between md:justify-start gap-2.5 sm:gap-3 px-3 sm:px-4 py-2 rounded-xl bg-[#30204E] hover:bg-[#3E2B63] text-[#F3E9D2] border-2 border-[#B9A5E8] cursor-pointer transition-colors min-w-0 min-h-[46px] sm:min-h-[52px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+          className="btd-lobby-stage-btn btd-lobby-pill col-span-2 md:col-span-1 md:order-2 flex items-center justify-between md:justify-start gap-2.5 sm:gap-3 px-3 sm:px-4 py-2 rounded-[14px] bg-[var(--panel-dark)] hover:bg-[var(--panel)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] min-w-0 min-h-[48px] sm:min-h-[52px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+          style={{ boxShadow: '0 4px 0 var(--ink)' }}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-[#3E2B63] border border-[#B9A5E8]/40">
-              <FieldMapScrollIcon className="w-4 h-4" />
+            <span className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-[10px] bg-[var(--panel)] border-2 border-[var(--ink)]">
+              <FieldMapScrollIcon className="w-4 h-4 text-[var(--secondary)]" />
             </span>
             <div className="flex flex-col gap-1 text-left min-w-0">
               <div className="flex items-center gap-2 whitespace-nowrap">
-                <span className="font-label text-xs font-bold text-[#F3E9D2] truncate">
+                <span className="font-kit-display text-xs sm:text-sm text-[var(--text)] truncate" style={{ textShadow: '0 1.5px 0 var(--ink)' }}>
                   Cap. {chapterPad} · {metrics.chapterTitle}
                 </span>
-                <span className="hidden md:inline font-mono text-[11px] font-semibold text-[#B9A5E8] tabular-nums">
+                <span className="hidden md:inline font-kit-display text-[11px] text-[var(--primary)] tabular-nums">
                   FASE {stagePad}/{metrics.totalStages}
                 </span>
               </div>
-              <div
-                className="btd-lobby-sublabel w-36 sm:w-44 h-1.5 rounded-sm bg-[#3E2B63] overflow-hidden border border-[#B9A5E8]/40"
-                aria-hidden="true"
-              >
-                <div
-                  className="h-full bg-[#E8A317] transition-all"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
+              <BarFill
+                value={progressPercent}
+                max={100}
+                tone="primary"
+                className="btd-lobby-sublabel w-36 sm:w-44 !h-3"
+              />
             </div>
           </div>
 
-          <span className="md:hidden font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#3E2B63] text-[#B9A5E8] border border-[#B9A5E8]/40 tabular-nums whitespace-nowrap shrink-0">
+          <Badge tone="secondary" className="md:hidden shrink-0">
             FASE {stagePad}/{metrics.totalStages}
-          </span>
-          <span className="hidden xl:inline font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/40 whitespace-nowrap shrink-0">
+          </Badge>
+          <Badge tone="dark" className="hidden xl:inline-flex shrink-0">
             {metrics.totalChapters} CAPÍTULOS
-          </span>
+          </Badge>
         </button>
 
         {/* 4. Live Resources Cluster */}
-        <div className="btd-lobby-resources col-span-2 grid grid-cols-3 md:flex md:items-center md:order-3 md:ml-auto gap-1.5 sm:gap-2 min-w-0">
+        <div className="btd-lobby-resources col-span-2 grid grid-cols-3 md:flex md:items-center md:order-3 md:ml-auto gap-2 min-w-0">
 
           {/* Centelhas / Acampamento */}
           <button
@@ -344,16 +364,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onOpenCamp}
             data-testid="lobby-centelhas-pill"
             aria-label={`${centelhas} Centelhas permanentes. Abrir Acampamento`}
-            className="btd-lobby-pill hud-pill-cream flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl bg-[#F3E9D2] hover:bg-[#FAF2E3] text-[#30204E] border-2 border-[#30204E] cursor-pointer text-left min-h-[44px] sm:min-h-[52px] min-w-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+            className="btd-lobby-pill flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-full bg-[var(--panel-dark)] hover:bg-[var(--panel)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer text-left min-h-[48px] sm:min-h-[52px] min-w-0 transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            style={{ boxShadow: '0 4px 0 var(--ink)' }}
           >
-            <span className="inline-flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-[#E8A317]/25 border border-[#E8A317]">
-              <FieldCentelhaIcon className="w-3.5 h-3.5 text-[#E8A317]" />
+            <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-[var(--primary)] border-2 border-[var(--ink)]">
+              <FieldCentelhaIcon className="w-3.5 h-3.5 text-[var(--ink)]" />
             </span>
-            <div className="flex flex-col leading-tight min-w-0">
-              <span className="font-mono text-xs sm:text-sm font-bold text-[#30204E] tabular-nums whitespace-nowrap truncate">
+            <div className="flex flex-col leading-none min-w-0">
+              <span
+                className="font-kit-display text-sm sm:text-base text-[var(--text)] tabular-nums whitespace-nowrap truncate"
+                style={{ textShadow: '0 2px 0 var(--ink)' }}
+              >
                 {centelhas}
               </span>
-              <span className="btd-lobby-sublabel font-mono text-[9px] font-semibold text-[#5E5370] whitespace-nowrap truncate">
+              <span className="btd-lobby-sublabel font-kit-body text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap truncate">
                 CENTELHAS
               </span>
             </div>
@@ -365,16 +389,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={() => setCaptureModalOpen(true)}
             data-testid="lobby-captures-pill"
             aria-label={`${metrics.captureCharges} cargas disponíveis`}
-            className="btd-lobby-pill hud-pill-cream flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl bg-[#F3E9D2] hover:bg-[#FAF2E3] text-[#30204E] border-2 border-[#30204E] cursor-pointer text-left min-h-[44px] sm:min-h-[52px] min-w-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+            className="btd-lobby-pill flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-full bg-[var(--panel-dark)] hover:bg-[var(--panel)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer text-left min-h-[48px] sm:min-h-[52px] min-w-0 transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            style={{ boxShadow: '0 4px 0 var(--ink)' }}
           >
-            <span className="inline-flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-[#5B3A92]/15 border border-[#5B3A92]/40">
-              <FieldCaptureSealIcon className="w-3.5 h-3.5 text-[#5B3A92]" />
+            <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-[var(--secondary)] border-2 border-[var(--ink)]">
+              <FieldCaptureSealIcon className="w-3.5 h-3.5 text-[var(--ink)]" />
             </span>
-            <div className="flex flex-col leading-tight min-w-0">
-              <span className="font-mono text-xs sm:text-sm font-bold text-[#30204E] tabular-nums whitespace-nowrap truncate">
+            <div className="flex flex-col leading-none min-w-0">
+              <span
+                className="font-kit-display text-sm sm:text-base text-[var(--text)] tabular-nums whitespace-nowrap truncate"
+                style={{ textShadow: '0 2px 0 var(--ink)' }}
+              >
                 {metrics.captureCharges}C · {metrics.capturedUnitsCount}
               </span>
-              <span className="btd-lobby-sublabel font-mono text-[9px] font-semibold text-[#5E5370] whitespace-nowrap truncate">
+              <span className="btd-lobby-sublabel font-kit-body text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap truncate">
                 CARGAS
               </span>
             </div>
@@ -386,16 +414,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onOpenRoster}
             data-testid="lobby-roster-pill"
             aria-label={`Elenco: ${metrics.ownedSpeciesCount} de ${metrics.totalRosterSpecies} espécies`}
-            className="btd-lobby-pill hud-pill-cream flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl bg-[#F3E9D2] hover:bg-[#FAF2E3] text-[#30204E] border-2 border-[#30204E] cursor-pointer text-left min-h-[44px] sm:min-h-[52px] min-w-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+            className="btd-lobby-pill flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-full bg-[var(--panel-dark)] hover:bg-[var(--panel)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer text-left min-h-[48px] sm:min-h-[52px] min-w-0 transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            style={{ boxShadow: '0 4px 0 var(--ink)' }}
           >
-            <span className="inline-flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-[#5B3A92]/15 border border-[#5B3A92]/40">
-              <FieldStarIcon className="w-3.5 h-3.5 text-[#5B3A92]" />
+            <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-[var(--success)] border-2 border-[var(--ink)]">
+              <FieldStarIcon className="w-3.5 h-3.5 text-[var(--ink)]" />
             </span>
-            <div className="flex flex-col leading-tight min-w-0">
-              <span className="font-mono text-xs sm:text-sm font-bold text-[#30204E] tabular-nums whitespace-nowrap truncate">
+            <div className="flex flex-col leading-none min-w-0">
+              <span
+                className="font-kit-display text-sm sm:text-base text-[var(--text)] tabular-nums whitespace-nowrap truncate"
+                style={{ textShadow: '0 2px 0 var(--ink)' }}
+              >
                 {metrics.ownedSpeciesCount}/{metrics.totalRosterSpecies}
               </span>
-              <span className="btd-lobby-sublabel font-mono text-[9px] font-semibold text-[#5E5370] whitespace-nowrap">
+              <span className="btd-lobby-sublabel font-kit-body text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap">
                 ELENCO
               </span>
             </div>
@@ -409,18 +441,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Unified Responsive Bottom 5-Item Dock Bar (Single Instance, Safe-Area Respected) */}
       <footer className="btd-lobby-footer relative z-30 pl-[max(0.625rem,env(safe-area-inset-left,0px))] pr-[max(0.625rem,env(safe-area-inset-right,0px))] sm:pl-[max(1.5rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.5rem,env(safe-area-inset-right,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] md:pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
         <nav aria-label="Menu principal do lobby" className="max-w-4xl mx-auto">
-          <div className="dock-shell grid grid-cols-5 items-end gap-1 sm:gap-3 px-1.5 sm:px-4 py-2 sm:py-3 rounded-2xl bg-[#30204E] border-2 border-[#B9A5E8]">
+          <div
+            className="dock-shell grid grid-cols-5 items-end gap-2 sm:gap-3 px-2 sm:px-4 py-2.5 sm:py-3 rounded-[20px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)]"
+            style={{ boxShadow: '0 6px 0 var(--ink)' }}
+          >
             {/* 1. Elenco */}
             <button
               type="button"
               data-open-roster="true"
               onClick={onOpenRoster}
-              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-1 sm:px-2 rounded-[12px] bg-[var(--panel)] hover:bg-[var(--bg-mid)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              style={{ boxShadow: '0 4px 0 var(--ink)' }}
             >
-              <FieldRosterCrestIcon className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
-              <span className="font-hud font-bold text-[11px] sm:text-sm text-[#F3E9D2] leading-tight whitespace-nowrap">
+              <FieldRosterCrestIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--secondary)] shrink-0" />
+              <StrokeText as="span" strokeWidth={1.5} className="text-[11px] sm:text-sm leading-tight whitespace-nowrap">
                 Elenco
-              </span>
+              </StrokeText>
             </button>
 
             {/* 2. Captura & ★ */}
@@ -428,34 +464,39 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               data-testid="dock-capture-btn"
               onClick={() => setCaptureModalOpen(true)}
-              className="dock-btn relative min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="dock-btn relative min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-1 sm:px-2 rounded-[12px] bg-[var(--panel)] hover:bg-[var(--bg-mid)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              style={{ boxShadow: '0 4px 0 var(--ink)' }}
             >
               {metrics.captureCharges > 0 && (
-                <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E8A317] text-[#30204E] border border-[#30204E] font-mono-num text-[10px] font-extrabold flex items-center justify-center shadow-[0_2px_0_#201336]">
+                <Badge tone="primary" className="absolute -top-2 -right-1 z-10 !px-1.5">
                   {metrics.captureCharges}
-                </span>
+                </Badge>
               )}
-              <FieldCaptureSealIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#E8A317] shrink-0" />
-              <span className="font-hud font-bold text-[11px] sm:text-sm text-[#F3E9D2] leading-tight whitespace-nowrap">
-                <span className="sm:hidden">Captura</span>
-                <span className="hidden sm:inline">Captura</span>
-              </span>
+              <FieldCaptureSealIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--primary)] shrink-0" />
+              <StrokeText as="span" strokeWidth={1.5} className="text-[11px] sm:text-sm leading-tight whitespace-nowrap">
+                Captura
+              </StrokeText>
             </button>
 
-            {/* 3. Jogar (Featured Center Button) */}
+            {/* 3. Jogar (Featured Center Button - Sleek Primary) */}
             <button
               type="button"
               data-open-stages="true"
               data-testid="dock-play-btn"
               onClick={onOpenStageSelector}
-              className="dock-play-btn lobby-play-breathe -mt-5 sm:-mt-8 min-h-[70px] sm:min-h-[96px] flex flex-col items-center justify-center gap-1 py-1.5 sm:py-3 px-1 sm:px-3 rounded-xl bg-[#F3E9D2] hover:bg-[#FAF2E3] text-[#30204E] border-2 border-[#E8A317] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="dock-play-btn lobby-play-breathe relative -mt-5 sm:-mt-8 min-h-[72px] sm:min-h-[96px] flex flex-col items-center justify-center gap-1 py-2 sm:py-3 px-1.5 sm:px-3 rounded-[14px] bg-[var(--primary)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer overflow-hidden transition-transform active:translate-y-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text)]"
+              style={{ boxShadow: '0 6px 0 var(--primary-shadow), 0 9px 0 var(--ink)' }}
             >
-              <span className="btd-lobby-play-circle inline-flex items-center justify-center w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#E8A317] text-[#30204E] border-2 border-[#30204E]">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-1 top-0.5 rounded-t-[10px] bg-white/18 h-[32%]"
+              />
+              <span className="btd-lobby-play-circle relative z-10 inline-flex items-center justify-center w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[var(--panel-dark)] text-[var(--primary)] border-[3px] border-[var(--ink)]">
                 <FieldPlayCrestIcon className="w-4 h-4 sm:w-6 sm:h-6 ml-0.5" />
               </span>
-              <span className="font-display font-extrabold text-sm sm:text-xl text-[#30204E] leading-none whitespace-nowrap">
+              <StrokeText as="span" strokeWidth={2} className="relative z-10 text-sm sm:text-xl leading-none whitespace-nowrap">
                 Jogar
-              </span>
+              </StrokeText>
             </button>
 
             {/* 4. Sinergias */}
@@ -463,12 +504,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               data-testid="dock-synergies-btn"
               onClick={() => setSynergiesOpen(true)}
-              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-1 sm:px-2 rounded-[12px] bg-[var(--panel)] hover:bg-[var(--bg-mid)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              style={{ boxShadow: '0 4px 0 var(--ink)' }}
             >
-              <FieldSynergyIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#B9A5E8] shrink-0" />
-              <span className="font-hud font-bold text-[11px] sm:text-sm text-[#F3E9D2] leading-tight whitespace-nowrap">
+              <FieldSynergyIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--text-muted)] shrink-0" />
+              <StrokeText as="span" strokeWidth={1.5} className="text-[11px] sm:text-sm leading-tight whitespace-nowrap">
                 Sinergias
-              </span>
+              </StrokeText>
             </button>
 
             {/* 5. Estúdio .GLB */}
@@ -477,16 +519,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 type="button"
                 data-testid="dock-studio-btn"
                 onClick={onOpenStudio}
-                className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+                className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-1 sm:px-2 rounded-[12px] bg-[var(--panel)] hover:bg-[var(--bg-mid)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                style={{ boxShadow: '0 4px 0 var(--ink)' }}
               >
                 <FieldStudioModelIcon
-                  className="w-5 h-5 sm:w-6 sm:h-6 text-[#B9A5E8] shrink-0"
+                  className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--text-muted)] shrink-0"
                   aria-hidden="true"
                 />
-                <span className="font-hud font-bold text-[11px] sm:text-sm text-[#F3E9D2] leading-tight whitespace-nowrap">
+                <StrokeText as="span" strokeWidth={1.5} className="text-[11px] sm:text-sm leading-tight whitespace-nowrap">
                   <span className="sm:hidden">.GLB</span>
                   <span className="hidden sm:inline">Estúdio .GLB</span>
-                </span>
+                </StrokeText>
               </button>
             )}
           </div>
@@ -527,11 +570,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <SettingsModal
             open={settingsOpen}
             muted={muted}
+            masterVolume={masterVolume}
+            musicVolume={musicVolume}
+            sfxVolume={sfxVolume}
             mentorEnabled={mentorEnabled}
             speedMultiplier={speedMultiplier}
             autoWave={autoWave}
             gamepadEnabled={gamepadEnabled}
             gamepadConnected={gamepadConnected}
+            reducedShakeAndFlash={reducedShakeAndFlash}
             isSoftwareGl={isSoftwareGl}
             stageNumber={metrics.stageNumber}
             stageName={
@@ -543,10 +590,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             totalStages={metrics.totalStages}
             ownedInstanceCount={metrics.ownedInstanceCount}
             onToggleMute={onToggleMute}
+            onChangeMasterVolume={onChangeMasterVolume}
+            onChangeMusicVolume={onChangeMusicVolume}
+            onChangeSfxVolume={onChangeSfxVolume}
             onToggleMentor={onToggleMentor}
             onToggleSpeed={onToggleSpeed}
             onToggleAutoWave={onToggleAutoWave}
             onToggleGamepad={onToggleGamepad ?? (() => {})}
+            onToggleReducedShakeAndFlash={onToggleReducedShakeAndFlash}
             onClose={() => setSettingsOpen(false)}
           />
         </Suspense>

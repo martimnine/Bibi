@@ -1,4 +1,31 @@
+import type { BiomeType } from '../types/game';
+
 export type MusicMode = 'none' | 'lobby' | 'battle' | 'boss';
+export type MusicBiomeMood = 'sunny' | 'icy' | 'forest' | 'mystic';
+
+export function resolveMusicBiome(
+  biome?: BiomeType | MusicBiomeMood,
+): MusicBiomeMood {
+  switch (biome) {
+    case 'sunny':
+    case 'grassland':
+    case 'town':
+    case 'arid':
+      return 'sunny';
+    case 'icy':
+    case 'snow':
+    case 'coast':
+      return 'icy';
+    case 'forest':
+      return 'forest';
+    case 'mystic':
+    case 'graveyard':
+    case 'castle':
+      return 'mystic';
+    default:
+      return 'sunny';
+  }
+}
 
 interface SequencerStep {
   bass?: number;
@@ -9,6 +36,22 @@ interface SequencerStep {
   kick?: boolean;
   snare?: boolean;
   hat?: boolean;
+}
+
+interface BiomeProfile {
+  battleBpm: number;
+  bossBpm: number;
+  bassType: OscillatorType;
+  bassFilterFreq: number;
+  leadType: OscillatorType;
+  leadShimmer?: boolean;
+  leadFilterFreq: number;
+  padType: OscillatorType;
+  padGain: number;
+  padDurMult: number;
+  arpType: OscillatorType;
+  arpFilterFreq: number;
+  pattern: readonly SequencerStep[];
 }
 
 // MIDI note -> Hz
@@ -58,51 +101,233 @@ const LOBBY_PATTERN: readonly SequencerStep[] = [
   { kick: true, hat: true },
 ];
 
-// Battle: 132 BPM, Boss: 148 BPM, 32-step driving D Dorian / minor groove
-const BATTLE_BPM = 132;
-const BOSS_BPM = 148;
-const BATTLE_PATTERN: readonly SequencerStep[] = [
-  // Bar 1 (Dm -> Bb)
-  { bass: 38, lead: 62, leadDur: 0.14, arp: 74, kick: true, hat: true },
+// Sunny (grassland, town, arid): warm bright marimba/brass major/mixolydian feel
+const SUNNY_PATTERN: readonly SequencerStep[] = [
+  // Bar 1 (Fmaj7 -> C/E)
+  { bass: 41, lead: 69, leadDur: 0.14, chord: [57, 60, 64], arp: 77, kick: true, hat: true },
   { hat: true },
-  { bass: 50, arp: 77, hat: true },
-  { lead: 65, leadDur: 0.12, hat: true },
-  { bass: 38, snare: true, arp: 81, kick: true, hat: true },
+  { bass: 53, arp: 81, hat: true },
+  { lead: 72, leadDur: 0.12, hat: true },
+  { bass: 41, snare: true, lead: 74, leadDur: 0.14, arp: 84, kick: true, hat: true },
   { hat: true },
-  { bass: 50, lead: 69, leadDur: 0.14, arp: 77, hat: true },
+  { bass: 53, lead: 72, leadDur: 0.12, arp: 81, hat: true },
   { kick: true, hat: true },
 
-  { bass: 46, lead: 67, leadDur: 0.14, arp: 74, kick: true, hat: true },
+  { bass: 40, lead: 76, leadDur: 0.16, chord: [55, 60, 64], arp: 79, kick: true, hat: true },
+  { hat: true },
+  { bass: 52, arp: 84, hat: true },
+  { lead: 72, leadDur: 0.12, hat: true },
+  { bass: 40, snare: true, lead: 74, leadDur: 0.18, arp: 88, hat: true },
+  { hat: true },
+  { bass: 48, arp: 84, hat: true },
+  { kick: true, hat: true },
+
+  // Bar 2 (Dm7 -> Eb/Bb Mixolydian lift -> C7)
+  { bass: 38, lead: 69, leadDur: 0.14, chord: [53, 57, 60], arp: 77, kick: true, hat: true },
+  { hat: true },
+  { bass: 50, arp: 81, hat: true },
+  { lead: 74, leadDur: 0.12, hat: true },
+  { bass: 38, snare: true, arp: 86, kick: true, hat: true },
+  { hat: true },
+  { bass: 50, lead: 72, leadDur: 0.14, arp: 81, hat: true },
+  { kick: true, hat: true },
+
+  { bass: 46, lead: 70, leadDur: 0.14, chord: [58, 62, 65], arp: 82, kick: true, hat: true },
+  { hat: true },
+  { bass: 48, arp: 84, hat: true },
+  { lead: 72, leadDur: 0.12, hat: true },
+  { bass: 48, snare: true, lead: 76, leadDur: 0.18, arp: 88, hat: true },
+  { hat: true },
+  { bass: 55, lead: 79, leadDur: 0.14, arp: 84, kick: true, hat: true },
+  { snare: true, hat: true },
+];
+
+// Icy (snow, coast): crystalline celesta / bell shimmer + crisp winter progression
+const ICY_PATTERN: readonly SequencerStep[] = [
+  // Bar 1 (Em9 -> Cmaj7#11)
+  { bass: 40, lead: 76, leadDur: 0.2, chord: [59, 64, 66], arp: 88, kick: true, hat: true },
+  { hat: true },
+  { bass: 52, arp: 91, hat: true },
+  { lead: 79, leadDur: 0.18, hat: true },
+  { bass: 40, snare: true, arp: 95, kick: true, hat: true },
+  { hat: true },
+  { bass: 52, lead: 83, leadDur: 0.22, arp: 91, hat: true },
+  { kick: true, hat: true },
+
+  { bass: 36, lead: 78, leadDur: 0.2, chord: [55, 60, 66], arp: 84, kick: true, hat: true },
+  { hat: true },
+  { bass: 48, arp: 88, hat: true },
+  { lead: 79, leadDur: 0.16, hat: true },
+  { bass: 36, snare: true, lead: 83, leadDur: 0.24, arp: 91, hat: true },
+  { hat: true },
+  { bass: 48, arp: 88, hat: true },
+  { kick: true, hat: true },
+
+  // Bar 2 (Am9 -> B7sus4)
+  { bass: 45, lead: 81, leadDur: 0.2, chord: [57, 60, 64], arp: 88, kick: true, hat: true },
+  { hat: true },
+  { bass: 57, arp: 93, hat: true },
+  { lead: 79, leadDur: 0.16, hat: true },
+  { bass: 45, snare: true, arp: 96, kick: true, hat: true },
+  { hat: true },
+  { bass: 52, lead: 76, leadDur: 0.18, arp: 91, hat: true },
+  { kick: true, hat: true },
+
+  { bass: 47, lead: 78, leadDur: 0.2, chord: [59, 64, 66], arp: 88, kick: true, hat: true },
+  { hat: true },
+  { bass: 59, arp: 90, hat: true },
+  { lead: 79, leadDur: 0.16, hat: true },
+  { bass: 47, snare: true, lead: 83, leadDur: 0.22, arp: 95, hat: true },
+  { hat: true },
+  { bass: 54, lead: 78, leadDur: 0.18, arp: 90, kick: true, hat: true },
+  { snare: true, hat: true },
+];
+
+// Forest: wooden marimba + lush flute-like sine/triangle pad
+const FOREST_PATTERN: readonly SequencerStep[] = [
+  // Bar 1 (Gm7 -> Fmaj7)
+  { bass: 43, lead: 74, leadDur: 0.24, chord: [58, 62, 65], arp: 79, kick: true, hat: true },
+  { hat: true },
+  { bass: 55, arp: 82, hat: true },
+  { lead: 77, leadDur: 0.2, hat: true },
+  { bass: 43, snare: true, arp: 86, kick: true, hat: true },
+  { hat: true },
+  { bass: 55, lead: 79, leadDur: 0.22, arp: 82, hat: true },
+  { kick: true, hat: true },
+
+  { bass: 41, lead: 76, leadDur: 0.24, chord: [57, 60, 64], arp: 77, kick: true, hat: true },
+  { hat: true },
+  { bass: 53, arp: 81, hat: true },
+  { lead: 74, leadDur: 0.18, hat: true },
+  { bass: 41, snare: true, lead: 72, leadDur: 0.26, arp: 84, hat: true },
+  { hat: true },
+  { bass: 53, arp: 81, hat: true },
+  { kick: true, hat: true },
+
+  // Bar 2 (Ebmaj7 -> D7sus4)
+  { bass: 39, lead: 74, leadDur: 0.24, chord: [55, 58, 62], arp: 79, kick: true, hat: true },
+  { hat: true },
+  { bass: 51, arp: 82, hat: true },
+  { lead: 77, leadDur: 0.18, hat: true },
+  { bass: 39, snare: true, arp: 86, kick: true, hat: true },
+  { hat: true },
+  { bass: 51, lead: 75, leadDur: 0.2, arp: 82, hat: true },
+  { kick: true, hat: true },
+
+  { bass: 38, lead: 74, leadDur: 0.22, chord: [57, 60, 62], arp: 79, kick: true, hat: true },
+  { hat: true },
+  { bass: 50, arp: 81, hat: true },
+  { lead: 72, leadDur: 0.18, hat: true },
+  { bass: 38, snare: true, lead: 69, leadDur: 0.26, arp: 84, hat: true },
+  { hat: true },
+  { bass: 45, lead: 74, leadDur: 0.18, arp: 81, kick: true, hat: true },
+  { snare: true, hat: true },
+];
+
+// Mystic (graveyard, castle): darker minor synth-strings + tense percussion
+const MYSTIC_PATTERN: readonly SequencerStep[] = [
+  // Bar 1 (Dm -> Bb)
+  { bass: 38, lead: 62, leadDur: 0.18, chord: [53, 57, 62], arp: 74, kick: true, hat: true },
+  { hat: true },
+  { bass: 50, arp: 77, hat: true },
+  { lead: 65, leadDur: 0.14, hat: true },
+  { bass: 38, snare: true, arp: 81, kick: true, hat: true },
+  { hat: true },
+  { bass: 50, lead: 69, leadDur: 0.18, arp: 77, hat: true },
+  { kick: true, hat: true },
+
+  { bass: 46, lead: 67, leadDur: 0.18, chord: [58, 62, 65], arp: 74, kick: true, hat: true },
   { hat: true },
   { bass: 58, arp: 77, hat: true },
-  { lead: 65, leadDur: 0.12, hat: true },
-  { bass: 46, snare: true, lead: 69, leadDur: 0.18, arp: 82, hat: true },
+  { lead: 65, leadDur: 0.14, hat: true },
+  { bass: 46, snare: true, lead: 69, leadDur: 0.2, arp: 82, hat: true },
   { hat: true },
   { bass: 53, arp: 77, hat: true },
   { kick: true, hat: true },
 
   // Bar 2 (C -> A7)
-  { bass: 48, lead: 72, leadDur: 0.14, arp: 76, kick: true, hat: true },
+  { bass: 48, lead: 72, leadDur: 0.18, chord: [55, 60, 64], arp: 76, kick: true, hat: true },
   { hat: true },
   { bass: 60, arp: 79, hat: true },
-  { lead: 69, leadDur: 0.12, hat: true },
+  { lead: 69, leadDur: 0.14, hat: true },
   { bass: 48, snare: true, arp: 84, kick: true, hat: true },
   { hat: true },
-  { bass: 55, lead: 67, leadDur: 0.14, arp: 79, hat: true },
+  { bass: 55, lead: 67, leadDur: 0.16, arp: 79, hat: true },
   { kick: true, hat: true },
 
-  { bass: 45, lead: 69, leadDur: 0.14, arp: 76, kick: true, hat: true },
+  { bass: 45, lead: 69, leadDur: 0.18, chord: [57, 61, 64], arp: 76, kick: true, hat: true },
   { hat: true },
   { bass: 57, arp: 81, hat: true },
-  { lead: 67, leadDur: 0.12, hat: true },
-  { bass: 45, snare: true, lead: 64, leadDur: 0.18, arp: 85, hat: true },
+  { lead: 67, leadDur: 0.14, hat: true },
+  { bass: 45, snare: true, lead: 64, leadDur: 0.2, arp: 85, hat: true },
   { hat: true },
-  { bass: 52, lead: 62, leadDur: 0.14, arp: 81, kick: true, hat: true },
+  { bass: 52, lead: 62, leadDur: 0.16, arp: 81, kick: true, hat: true },
   { snare: true, hat: true },
 ];
 
+const BIOME_PROFILES: Record<MusicBiomeMood, BiomeProfile> = {
+  sunny: {
+    battleBpm: 128,
+    bossBpm: 146,
+    bassType: 'triangle',
+    bassFilterFreq: 560,
+    leadType: 'triangle',
+    leadFilterFreq: 2400,
+    padType: 'sawtooth',
+    padGain: 0.032,
+    padDurMult: 3.5,
+    arpType: 'triangle',
+    arpFilterFreq: 3200,
+    pattern: SUNNY_PATTERN,
+  },
+  icy: {
+    battleBpm: 126,
+    bossBpm: 144,
+    bassType: 'triangle',
+    bassFilterFreq: 480,
+    leadType: 'sine',
+    leadShimmer: true,
+    leadFilterFreq: 4200,
+    padType: 'sine',
+    padGain: 0.038,
+    padDurMult: 4.5,
+    arpType: 'sine',
+    arpFilterFreq: 4600,
+    pattern: ICY_PATTERN,
+  },
+  forest: {
+    battleBpm: 124,
+    bossBpm: 142,
+    bassType: 'triangle',
+    bassFilterFreq: 440,
+    leadType: 'sine',
+    leadFilterFreq: 2100,
+    padType: 'triangle',
+    padGain: 0.04,
+    padDurMult: 5.0,
+    arpType: 'triangle',
+    arpFilterFreq: 2600,
+    pattern: FOREST_PATTERN,
+  },
+  mystic: {
+    battleBpm: 134,
+    bossBpm: 150,
+    bassType: 'sawtooth',
+    bassFilterFreq: 520,
+    leadType: 'square',
+    leadFilterFreq: 1850,
+    padType: 'sawtooth',
+    padGain: 0.03,
+    padDurMult: 4.5,
+    arpType: 'triangle',
+    arpFilterFreq: 3200,
+    pattern: MYSTIC_PATTERN,
+  },
+};
+
 export class MusicSequencer {
   private mode: MusicMode = 'none';
+  private biome: MusicBiomeMood = 'sunny';
   private volume = 0.34;
   private ducked = false;
   private muted = false;
@@ -115,6 +340,10 @@ export class MusicSequencer {
 
   public getMode(): MusicMode {
     return this.mode;
+  }
+
+  public getBiome(): MusicBiomeMood {
+    return this.biome;
   }
 
   public getVolume(): number {
@@ -146,9 +375,14 @@ export class MusicSequencer {
     mode: MusicMode,
     ctx: AudioContext | null,
     destination: AudioNode | null,
+    biome?: BiomeType | MusicBiomeMood,
   ): void {
     const prevMode = this.mode;
+    const prevBiome = this.biome;
     this.mode = mode;
+    if (biome !== undefined) {
+      this.biome = resolveMusicBiome(biome);
+    }
 
     if (mode === 'none') {
       this.stopTimer();
@@ -163,10 +397,11 @@ export class MusicSequencer {
     this.ensureGainNode(ctx, destination);
     this.applyGain(ctx);
 
-    // Keep phase when transitioning between battle and boss so it feels seamless
+    // Keep phase when transitioning between battle and boss in the same biome
     const switchingIntensity =
-      (prevMode === 'battle' && mode === 'boss') ||
-      (prevMode === 'boss' && mode === 'battle');
+      prevBiome === this.biome &&
+      ((prevMode === 'battle' && mode === 'boss') ||
+        (prevMode === 'boss' && mode === 'battle'));
     if (!switchingIntensity) {
       this.stepIndex = 0;
       this.nextStepTime = ctx.currentTime + 0.05;
@@ -249,12 +484,13 @@ export class MusicSequencer {
     if (ctx.state === 'suspended') return;
 
     const lookahead = 0.16;
+    const profile = BIOME_PROFILES[this.biome];
     const bpm =
       this.mode === 'lobby'
         ? LOBBY_BPM
         : this.mode === 'boss'
-          ? BOSS_BPM
-          : BATTLE_BPM;
+          ? profile.bossBpm
+          : profile.battleBpm;
     const stepDur = 60 / bpm / 4;
 
     if (this.nextStepTime < ctx.currentTime - 0.25) {
@@ -262,9 +498,9 @@ export class MusicSequencer {
     }
 
     while (this.nextStepTime < ctx.currentTime + lookahead) {
-      const pattern = this.mode === 'lobby' ? LOBBY_PATTERN : BATTLE_PATTERN;
+      const pattern = this.mode === 'lobby' ? LOBBY_PATTERN : profile.pattern;
       const step = pattern[this.stepIndex % pattern.length];
-      this.scheduleStep(ctx, step, this.nextStepTime, stepDur);
+      this.scheduleStep(ctx, step, this.nextStepTime, stepDur, profile);
       this.nextStepTime += stepDur;
       this.stepIndex = (this.stepIndex + 1) % pattern.length;
     }
@@ -275,6 +511,7 @@ export class MusicSequencer {
     step: SequencerStep,
     when: number,
     stepDur: number,
+    profile: BiomeProfile,
   ): void {
     const out = this.musicGain;
     if (!out) return;
@@ -288,9 +525,13 @@ export class MusicSequencer {
         freq: midiToHz(step.bass),
         when,
         dur: stepDur * (isLobby ? 1.5 : 1.15),
-        type: isLobby ? 'triangle' : 'sawtooth',
+        type: isLobby ? 'triangle' : profile.bassType,
         gain: isBoss ? 0.22 : isLobby ? 0.18 : 0.19,
-        filterFreq: isBoss ? 640 : isLobby ? 420 : 480,
+        filterFreq: isBoss
+          ? profile.bassFilterFreq + 160
+          : isLobby
+            ? 420
+            : profile.bassFilterFreq,
       });
     }
 
@@ -300,22 +541,45 @@ export class MusicSequencer {
         freq: midiToHz(step.lead),
         when,
         dur: step.leadDur ?? stepDur * 1.4,
-        type: isLobby ? 'triangle' : 'square',
-        gain: isLobby ? 0.14 : isBoss ? 0.11 : 0.1,
-        filterFreq: isLobby ? 2200 : 1850,
+        type: isLobby ? 'triangle' : profile.leadType,
+        gain: isLobby ? 0.14 : isBoss ? 0.115 : 0.105,
+        filterFreq: isLobby ? 2200 : profile.leadFilterFreq,
       });
+      if (!isLobby && profile.leadShimmer) {
+        this.triggerTone(ctx, out, {
+          freq: midiToHz(step.lead + 12),
+          when,
+          dur: (step.leadDur ?? stepDur * 1.4) * 0.75,
+          type: 'sine',
+          gain: isBoss ? 0.048 : 0.036,
+          filterFreq: 5200,
+        });
+      }
     }
 
-    // Lobby chord pad
-    if (isLobby && step.chord) {
-      for (const note of step.chord) {
-        this.triggerTone(ctx, out, {
-          freq: midiToHz(note),
-          when,
-          dur: stepDur * 4.5,
-          type: 'sine',
-          gain: 0.045,
-        });
+    // Chord pad (lobby uses sine pad; battle/boss uses biome pad)
+    if (step.chord) {
+      if (isLobby) {
+        for (const note of step.chord) {
+          this.triggerTone(ctx, out, {
+            freq: midiToHz(note),
+            when,
+            dur: stepDur * 4.5,
+            type: 'sine',
+            gain: 0.045,
+          });
+        }
+      } else {
+        for (const note of step.chord) {
+          this.triggerTone(ctx, out, {
+            freq: midiToHz(note),
+            when,
+            dur: stepDur * profile.padDurMult,
+            type: profile.padType,
+            gain: profile.padGain * (isBoss ? 1.15 : 1),
+            filterFreq: profile.padType === 'sawtooth' ? 1400 : undefined,
+          });
+        }
       }
     }
 
@@ -325,9 +589,9 @@ export class MusicSequencer {
         freq: midiToHz(step.arp),
         when,
         dur: stepDur * 0.85,
-        type: 'triangle',
+        type: profile.arpType,
         gain: 0.095,
-        filterFreq: 3200,
+        filterFreq: profile.arpFilterFreq,
       });
     }
 

@@ -7,9 +7,10 @@ import {
   matchClipRole,
   parseGlbArrayBuffer,
 } from '../../three/glbManager';
-import { setOutlinesVisible } from '../../three/models/modelUtils';
+import { applyToonAndOutline, setOutlinesVisible } from '../../three/models/modelUtils';
 import { applyProceduralAnimation } from '../../three/models/rigAnimations';
 import { buildProceduralModel } from '../../three/proceduralModels';
+import type { FeelRuntimeState } from '../../game/feel';
 import type {
   GlbCustomAsset,
   ModelArchetype,
@@ -31,6 +32,8 @@ export interface UnitModel3DProps {
   formLevel?: number;
   scale?: number;
   hitFlash?: boolean;
+  reducedShakeAndFlash?: boolean;
+  feelRef?: React.MutableRefObject<FeelRuntimeState>;
   showOutlines?: boolean;
   showSpawnGizmo?: boolean;
   silhouetteMode?: boolean;
@@ -53,7 +56,7 @@ function getSilhouetteMat(): THREE.MeshBasicMaterial {
 
 function getHitFlashMat(): THREE.MeshBasicMaterial {
   if (!_sharedFlashMat) {
-    _sharedFlashMat = new THREE.MeshBasicMaterial({ color: '#fff1f2' });
+    _sharedFlashMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     _sharedFlashMat.userData.sharedCached = true;
   }
   return _sharedFlashMat;
@@ -107,6 +110,8 @@ export const UnitModel3D: React.FC<UnitModel3DProps> = ({
   formLevel = 1,
   scale = 1,
   hitFlash = false,
+  reducedShakeAndFlash = false,
+  feelRef,
   showOutlines = true,
   showSpawnGizmo = false,
   silhouetteMode = false,
@@ -164,6 +169,7 @@ export const UnitModel3D: React.FC<UnitModel3DProps> = ({
       .then((parsed) => {
         if (cancelled) return;
         const cloned = cloneParsedGlbScene(parsed);
+        applyToonAndOutline(cloned.scene);
         localScene = cloned.scene;
         localMixer = new THREE.AnimationMixer(cloned.scene);
         setGlbInstance({
@@ -240,6 +246,8 @@ export const UnitModel3D: React.FC<UnitModel3DProps> = ({
     invalidate();
   }, [animNonce, animState, invalidate]);
 
+  const effectiveHitFlash = hitFlash && !reducedShakeAndFlash;
+
   useEffect(() => {
     if (hitFlash) {
       hitRecoilRef.current = 1;
@@ -250,7 +258,7 @@ export const UnitModel3D: React.FC<UnitModel3DProps> = ({
   useLayoutEffect(() => {
     const activeRoot = glbInstance ? glbInstance.scene : proceduralRig.root;
     setOutlinesVisible(activeRoot, showOutlines && !silhouetteMode);
-    applyMaterialMode(activeRoot, silhouetteMode, hitFlash);
+    applyMaterialMode(activeRoot, silhouetteMode, effectiveHitFlash);
 
     if (!glbInstance) {
       const staticPulse =
@@ -288,7 +296,7 @@ export const UnitModel3D: React.FC<UnitModel3DProps> = ({
     forcedProgress,
     attackSpeed,
     starLevel,
-    hitFlash,
+    effectiveHitFlash,
     showOutlines,
     silhouetteMode,
     shieldReserveRatio,
@@ -316,6 +324,10 @@ export const UnitModel3D: React.FC<UnitModel3DProps> = ({
   };
 
   useFrame((_, delta) => {
+    if (feelRef?.current && performance.now() < feelRef.current.hitStopUntilMs) {
+      return;
+    }
+
     const safeDelta = Math.min(0.05, delta);
     clockRef.current += safeDelta;
 

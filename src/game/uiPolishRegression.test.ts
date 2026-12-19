@@ -95,6 +95,14 @@ test('CampModal keeps all hooks before early null return and renders closed/open
     }),
   );
   assert.ok(openHtml.includes('Acampamento e Evolução de Poderes'));
+  assert.match(
+    openHtml,
+    /<button[^>]*aria-label="Selecionar Guardião Cipoalho"[^>]*aria-pressed="true"/,
+  );
+  assert.match(
+    openHtml,
+    /<button[^>]*aria-label="Selecionar Guardião Lamparim"[^>]*aria-pressed="false"/,
+  );
   assert.ok(openHtml.includes('alt="Forma 3★"'));
   assert.ok(openHtml.includes('Tiquim'));
   assert.equal(openHtml.includes('tiquim-cap'), false);
