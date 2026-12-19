@@ -155,6 +155,23 @@ export const GameHud: React.FC<GameHudProps> = ({
 }) => {
   const stageWaves = STAGES[stageId].waves;
   const allWavesStarted = waveIndex >= stageWaves.length && !waveActive;
+  const currentWave =
+    stageWaves[Math.min(waveIndex, stageWaves.length - 1)];
+  const waveHasBoss = Boolean(
+    currentWave?.groups.some((g) => g.kind === 'boss'),
+  );
+  const [waveBannerVisible, setWaveBannerVisible] = React.useState(false);
+  const prevWaveActiveBannerRef = React.useRef(waveActive);
+
+  React.useEffect(() => {
+    if (waveActive && !prevWaveActiveBannerRef.current) {
+      setWaveBannerVisible(true);
+      const t = window.setTimeout(() => setWaveBannerVisible(false), 2400);
+      prevWaveActiveBannerRef.current = waveActive;
+      return () => window.clearTimeout(t);
+    }
+    prevWaveActiveBannerRef.current = waveActive;
+  }, [waveActive, waveIndex]);
   const upgradeReadyUnitIds = Array.from(
     new Set([
       ...xpReadyUnits.map((u) => u.instanceId),
@@ -235,12 +252,12 @@ export const GameHud: React.FC<GameHudProps> = ({
           onStartWave();
         }}
         aria-label={`Iniciar Onda ${Math.min(waveIndex + 1, stageWaves.length)}`}
-        className={`min-h-[46px] ${
+        className={`btd-btn-purple min-h-[46px] ${
           compact ? 'flex-1 px-3' : 'w-full px-3 btd-landscape-aside-wave-btn'
-        } rounded-xl bg-[#5B3A92] hover:bg-[#30204E] disabled:bg-white/10 disabled:text-white/40 text-[#F3E9D2] font-display text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer border-2 border-[#F3E9D2] shadow-[2px_3px_0_#201336] active:translate-y-[1px]`}
+        } rounded-xl text-[#F3E9D2] font-display text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45`}
       >
-        <Play className="w-4 h-4 fill-current shrink-0" />
-        <span className="whitespace-nowrap font-bold">
+        <Play className="w-4 h-4 fill-current shrink-0 text-[#E8A317]" />
+        <span className="btd-title-stroke-sm whitespace-nowrap font-extrabold">
           Iniciar Onda {Math.min(waveIndex + 1, stageWaves.length)}
         </span>
       </button>
@@ -282,6 +299,36 @@ export const GameHud: React.FC<GameHudProps> = ({
           enabled={mentorEnabled}
           onDismiss={onDismissMentor}
         />
+
+        {/* Clearer Wave & Boss Banner (non-blocking) */}
+        {(waveBannerVisible || bossTelegraphing) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="btd-banner-in pointer-events-none self-center flex flex-col items-center gap-1 mt-0.5"
+          >
+            <div
+              className={`px-4 py-1.5 rounded-2xl border-2 shadow-[0_5px_0_#201336,0_10px_20px_rgba(20,11,36,0.45)] flex items-center gap-2 ${
+                bossTelegraphing || (waveBannerVisible && waveHasBoss)
+                  ? 'bg-gradient-to-b from-[#7F1D1D] to-[#4C0519] border-[#E8A317] text-[#F6F4EF]'
+                  : 'bg-gradient-to-b from-[#5B3A92] to-[#30204E] border-[#E8A317] text-[#F6F4EF]'
+              }`}
+            >
+              <span className="font-mono-num btd-num-stroke text-xs sm:text-sm font-extrabold px-2 py-0.5 rounded-lg bg-[#E8A317] text-[#30204E] border border-[#201336]">
+                {bossTelegraphing
+                  ? 'ALERTA CHEFE'
+                  : `ONDA ${Math.min(waveIndex + 1, stageWaves.length)}/${stageWaves.length}`}
+              </span>
+              <span className="btd-title-stroke-sm font-display text-sm sm:text-base text-[#F6F4EF] tracking-wide">
+                {bossTelegraphing
+                  ? 'Bordão preparando Abalo!'
+                  : waveHasBoss
+                    ? `Chefe na Trilha · ${currentWave?.title ?? 'Avanço Final'}`
+                    : currentWave?.title ?? 'Onda Iniciada!'}
+              </span>
+            </div>
+          </div>
+        )}
 
         {lastContractResult && (
           <div

@@ -86,6 +86,7 @@ export interface SimStepCallbacks {
     allyUnitId: string,
   ) => void;
   onDamageBase?: () => void;
+  onCoinPickup?: (amount: number) => void;
   onVictory?: (nextUnlockIndex: number | null) => void;
   onGameOver?: () => void;
   onLowHpCapturePrompt?: (enemy: EnemyInstance) => void;

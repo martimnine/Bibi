@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { detectSoftwareGl } from '../three/softwareGl';
 import {
@@ -776,6 +776,41 @@ export function useGameController() {
     onFocusSelectedTower: handleFocusTower,
   });
 
+  const hasBossInWave = useMemo(() => {
+    const wave = STAGES[stageId]?.waves[sim.waveIndex];
+    const waveHasBoss = Boolean(
+      wave?.isBossWave || wave?.groups.some((g) => g.kind === 'boss'),
+    );
+    const activeBossOnField = enemies.some((e) => e.kind === 'boss');
+    return activeBossOnField || (sim.waveActive && waveHasBoss);
+  }, [stageId, sim.waveIndex, sim.waveActive, enemies]);
+
+  useEffect(() => {
+    if (status === 'victory' || status === 'gameover') {
+      soundEngine.setMusicDucked(false);
+      soundEngine.setMusicMode('none');
+      return;
+    }
+    if (
+      status === 'title' ||
+      ui.activeTab !== 'play' ||
+      campOpen ||
+      stageSelectorOpen
+    ) {
+      soundEngine.setMusicDucked(false);
+      soundEngine.setMusicMode('lobby');
+      return;
+    }
+    soundEngine.setMusicDucked(status === 'paused');
+    soundEngine.setMusicMode(hasBossInWave ? 'boss' : 'battle');
+  }, [status, ui.activeTab, campOpen, stageSelectorOpen, hasBossInWave]);
+
+  useEffect(() => {
+    return () => {
+      soundEngine.setMusicMode('none');
+    };
+  }, []);
+
   const handleCaptureEnemy = useCallback(
     (enemyId: string) => {
       const res = captureEnemyAction(simRef.current, enemyId, recruitMode);
@@ -1236,6 +1271,12 @@ export function useGameController() {
     [simRef, pushMentor, saveSnapshot, syncUiFromSim],
   );
 
+  const handleDismissCaptureChoice = useCallback(() => {
+    if (!simRef.current.pendingCaptureChoice) return;
+    simRef.current.pendingCaptureChoice = null;
+    syncUiFromSim(true);
+  }, [simRef, syncUiFromSim]);
+
   const handleStepSimulation = useCallback(
     (dt: number) => {
       if (status !== 'playing') return;
@@ -1469,6 +1510,7 @@ export function useGameController() {
     handleDismissContractResult,
     handleCaptureEnemy,
     handleResolveCaptureChoice,
+    handleDismissCaptureChoice,
     handleActivateGravityCall,
     handleStartRescueFlow,
     handleSelectRescueTarget,

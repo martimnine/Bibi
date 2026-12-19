@@ -13,7 +13,12 @@ import {
   BridgeCurrentZone3D,
   DefenseShield3D,
 } from './BoardEffects';
-import { EntranceTunnelPortal, WaterFlowOverlay } from './BoardLandmarks';
+import {
+  EntranceTunnelPortal,
+  GrassShimmerOverlay,
+  WaterFlowOverlay,
+} from './BoardLandmarks';
+import { StylizedSkyDome } from './StylizedSkyDome';
 
 interface KenneyMapBoardProps {
   stageId: StageId;
@@ -179,13 +184,13 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
           ? rotYRad + (nextUnit(prng) - 0.5) * Math.PI * 2
           : rotYRad;
         const brightness = organic
-          ? 0.92 + nextUnit(prng) * 0.14
-          : 0.95 + nextUnit(prng) * 0.1;
-        const warmth = organic ? (nextUnit(prng) - 0.5) * 0.08 : 0;
+          ? 0.96 + nextUnit(prng) * 0.16
+          : 0.96 + nextUnit(prng) * 0.1;
+        const warmth = organic ? (nextUnit(prng) - 0.45) * 0.1 : 0;
         const tint: [number, number, number] = [
-          THREE.MathUtils.clamp(brightness + warmth, 0.85, 1.12),
-          THREE.MathUtils.clamp(brightness + warmth * 0.35, 0.85, 1.12),
-          THREE.MathUtils.clamp(brightness - warmth, 0.85, 1.12),
+          THREE.MathUtils.clamp(brightness + warmth, 0.88, 1.16),
+          THREE.MathUtils.clamp(brightness + warmth * 0.4, 0.88, 1.16),
+          THREE.MathUtils.clamp(brightness - warmth, 0.86, 1.14),
         ];
 
         pushItem(cell.propModel, {
@@ -276,15 +281,55 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
 
   return (
     <group>
-      {/* Tabletop Diorama Earth Base Plinth */}
-      <mesh position={[0, -0.28, 0]} receiveShadow={!isSoftwareGl}>
-        <boxGeometry args={[boardW + 0.36, 0.56, boardD + 0.36]} />
-        <meshStandardMaterial color={plinthColors.base} roughness={0.86} />
+      {/* Stylized 3-Stop Sky Gradient, Drifting Clouds & Rim Accent */}
+      <StylizedSkyDome biome={stage.biome} isSoftwareGl={isSoftwareGl} />
+
+      {/* Tabletop Diorama Earth Base Plinth with Chunky Bibitopia Trim */}
+      <mesh position={[0, -0.34, 0]} receiveShadow={!isSoftwareGl}>
+        <boxGeometry args={[boardW + 0.56, 0.58, boardD + 0.56]} />
+        <meshStandardMaterial color="#30204E" roughness={0.78} />
       </mesh>
-      <mesh position={[0, 0.005, 0]} receiveShadow={!isSoftwareGl}>
-        <boxGeometry args={[boardW + 0.2, 0.04, boardD + 0.2]} />
-        <meshStandardMaterial color={plinthColors.rim} roughness={0.7} />
+      <mesh position={[0, -0.14, 0]} receiveShadow={!isSoftwareGl}>
+        <boxGeometry args={[boardW + 0.42, 0.24, boardD + 0.42]} />
+        <meshStandardMaterial color={plinthColors.base} roughness={0.8} />
       </mesh>
+      <mesh position={[0, 0.006, 0]} receiveShadow={!isSoftwareGl}>
+        <boxGeometry args={[boardW + 0.24, 0.055, boardD + 0.24]} />
+        <meshStandardMaterial color={plinthColors.rim} roughness={0.62} />
+      </mesh>
+      {/* Subtle Gold Accent Bevel Rim */}
+      <mesh position={[0, -0.025, 0]} raycast={() => null}>
+        <boxGeometry args={[boardW + 0.28, 0.022, boardD + 0.28]} />
+        <meshStandardMaterial color="#E8A317" roughness={0.38} metalness={0.2} />
+      </mesh>
+
+      {/* Chunky Bibitopia Corner Bollards framing the Diorama */}
+      {(
+        [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ] as const
+      ).map(([sx, sz], idx) => (
+        <group
+          key={`corner-bollard-${idx}`}
+          position={[sx * (boardW * 0.5 + 0.16), 0.02, sz * (boardD * 0.5 + 0.16)]}
+        >
+          <mesh position={[0, 0.06, 0]} castShadow={!isSoftwareGl} receiveShadow={!isSoftwareGl} raycast={() => null}>
+            <boxGeometry args={[0.24, 0.12, 0.24]} />
+            <meshStandardMaterial color="#30204E" roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 0.16, 0]} castShadow={!isSoftwareGl} raycast={() => null}>
+            <boxGeometry args={[0.18, 0.1, 0.18]} />
+            <meshStandardMaterial color="#5B3A92" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.23, 0]} castShadow={!isSoftwareGl} raycast={() => null}>
+            <boxGeometry args={[0.21, 0.05, 0.21]} />
+            <meshStandardMaterial color="#E8A317" roughness={0.35} metalness={0.22} />
+          </mesh>
+        </group>
+      ))}
 
       {/* Raycast Floor Plane aligned to top of grass tiles */}
       <mesh
@@ -314,6 +359,9 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
             />
           );
         })}
+
+      {/* Wind-Swept Grass & Biome Ground Shimmer */}
+      <GrassShimmerOverlay layout={layout} biome={stage.biome} />
 
       {/* Subtle Animated Water Flow along straight river segments */}
       <WaterFlowOverlay layout={layout} />

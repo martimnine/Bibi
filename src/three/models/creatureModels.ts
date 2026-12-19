@@ -154,6 +154,13 @@ export function createCreatureModel(
     body.add(spawnPoint);
   }
 
+  // Stylized Brawl Stars / Fortnite heroic chibi proportions:
+  // chunkier torso/stance and bigger expressive head without altering triangle counts or grounding.
+  body.scale.set(1.06, 0.98, 1.06);
+  if (res.head) {
+    res.head.scale.multiplyScalar(1.12);
+  }
+
   return {
     ...res,
     mesh: res.mesh || body,

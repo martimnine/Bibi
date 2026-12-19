@@ -703,7 +703,7 @@ function drawEyebrow(
   ctx.translate(cx, cy);
   ctx.rotate(tilt);
   ctx.strokeStyle = spec.browColor;
-  ctx.lineWidth = spec.eyeShape === 'fierce' ? 11 : 8;
+  ctx.lineWidth = spec.eyeShape === 'fierce' ? 13 : 9.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(-width * 0.58, 3);
@@ -1025,13 +1025,13 @@ function createFaceCanvasTexture(
     }
 
     if (spec.eyeShape === 'cyclops') {
-      drawEye(ctx, 128, 124, 58, 50, 1, spec, expr);
-      drawEyebrow(ctx, 128, 66, 94, 1, spec, expr);
+      drawEye(ctx, 128, 124, 64, 54, 1, spec, expr);
+      drawEyebrow(ctx, 128, 64, 98, 1, spec, expr);
     } else {
-      drawEye(ctx, 78, 108, 33, 36, -1, spec, expr);
-      drawEye(ctx, 178, 108, 33, 36, 1, spec, expr);
-      drawEyebrow(ctx, 78, 58, 52, -1, spec, expr);
-      drawEyebrow(ctx, 178, 58, 52, 1, spec, expr);
+      drawEye(ctx, 78, 108, 38, 41, -1, spec, expr);
+      drawEye(ctx, 178, 108, 38, 41, 1, spec, expr);
+      drawEyebrow(ctx, 78, 56, 56, -1, spec, expr);
+      drawEyebrow(ctx, 178, 56, 56, 1, spec, expr);
       drawCheeks(ctx, spec);
       drawNoseAndMouth(ctx, spec, expr);
     }

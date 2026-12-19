@@ -81,11 +81,11 @@ function getVisualSpecForKind(kind: ParticleBurst['kind']): {
         texKey: 'magic',
         additive: true,
         hasGroundRing: true,
-        baseScale: 0.72,
-        maxScaleBonus: 0.65,
-        maxOpacity: 0.86,
-        riseHeight: 0.55,
-        spinRate: 1.1,
+        baseScale: 0.84,
+        maxScaleBonus: 0.78,
+        maxOpacity: 0.92,
+        riseHeight: 0.62,
+        spinRate: 1.35,
       };
     case 'vine':
     case 'special':
@@ -93,11 +93,11 @@ function getVisualSpecForKind(kind: ParticleBurst['kind']): {
         texKey: 'circle',
         additive: kind === 'special',
         hasGroundRing: true,
-        baseScale: 0.62,
-        maxScaleBonus: 0.68,
-        maxOpacity: 0.76,
-        riseHeight: 0.25,
-        spinRate: 0.6,
+        baseScale: 0.74,
+        maxScaleBonus: 0.82,
+        maxOpacity: 0.88,
+        riseHeight: 0.32,
+        spinRate: 0.85,
       };
     case 'heal':
       return {
@@ -125,24 +125,24 @@ function getVisualSpecForKind(kind: ParticleBurst['kind']): {
       return {
         texKey: 'smoke',
         additive: false,
-        hasGroundRing: false,
-        baseScale: 0.58,
-        maxScaleBonus: 0.62,
-        maxOpacity: 0.58,
-        riseHeight: 0.42,
-        spinRate: 0.35,
+        hasGroundRing: true,
+        baseScale: 0.78,
+        maxScaleBonus: 0.88,
+        maxOpacity: 0.82,
+        riseHeight: 0.52,
+        spinRate: 0.9,
       };
     case 'hit':
     default:
       return {
         texKey: 'flare',
         additive: true,
-        hasGroundRing: false,
-        baseScale: 0.56,
-        maxScaleBonus: 0.38,
-        maxOpacity: 0.82,
-        riseHeight: 0.22,
-        spinRate: 0.25,
+        hasGroundRing: true,
+        baseScale: 0.72,
+        maxScaleBonus: 0.52,
+        maxOpacity: 0.94,
+        riseHeight: 0.28,
+        spinRate: 1.4,
       };
   }
 }

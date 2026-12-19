@@ -75,6 +75,9 @@ export function awardEnemyKill(
   callbacks: SimStepCallbacks,
 ): void {
   s.gold += enemy.rewardGold;
+  if (enemy.rewardGold > 0) {
+    callbacks.onCoinPickup?.(enemy.rewardGold);
+  }
   if (
     (!s.activeContract || s.activeContract.resolved) &&
     s.placedTowers.some((t) => t.characterId === PACTARIO_ID)

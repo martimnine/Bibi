@@ -93,77 +93,79 @@
 }
 
 .hud-pill-cream {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(48, 32, 78, 0.04) 100%);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(48, 32, 78, 0.08) 100%);
   box-shadow:
-    0 3px 0 #30204E,
-    0 6px 12px rgba(24, 14, 44, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -1px 0 rgba(48, 32, 78, 0.14);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+    0 4px 0 #30204E,
+    0 7px 14px rgba(24, 14, 44, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(48, 32, 78, 0.16);
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease;
 }
 
 .hud-pill-cream:active {
-  transform: translateY(2px);
+  transform: translateY(3px);
   box-shadow:
     0 1px 0 #30204E,
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .hud-pill-dark {
-  background-image: linear-gradient(180deg, rgba(185, 165, 232, 0.1) 0%, rgba(28, 17, 48, 0.22) 100%);
+  background-image: linear-gradient(180deg, rgba(185, 165, 232, 0.2) 0%, rgba(91, 58, 146, 0.08) 48%, rgba(28, 17, 48, 0.34) 100%);
   box-shadow:
-    0 3px 0 #1C1130,
-    0 6px 14px rgba(20, 11, 36, 0.32),
-    inset 0 1px 0 rgba(185, 165, 232, 0.28),
-    inset 0 -1px 0 rgba(28, 17, 48, 0.45);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+    0 4px 0 #1C1130,
+    0 7px 16px rgba(20, 11, 36, 0.36),
+    inset 0 2px 0 rgba(185, 165, 232, 0.34),
+    inset 0 -2px 0 rgba(28, 17, 48, 0.5);
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease;
 }
 
 .hud-pill-dark:active {
-  transform: translateY(2px);
+  transform: translateY(3px);
   box-shadow:
     0 1px 0 #1C1130,
     inset 0 1px 0 rgba(185, 165, 232, 0.16);
 }
 
 .dock-shell {
-  border-radius: 1.125rem;
-  background-image: linear-gradient(180deg, rgba(91, 58, 146, 0.22) 0%, rgba(28, 17, 48, 0.28) 100%);
+  border-radius: 1.25rem;
+  background-image: linear-gradient(180deg, rgba(91, 58, 146, 0.28) 0%, rgba(28, 17, 48, 0.36) 100%);
   box-shadow:
     0 6px 0 #1C1130,
-    0 12px 24px rgba(20, 11, 36, 0.45),
-    inset 0 1px 0 rgba(185, 165, 232, 0.34),
-    inset 0 -2px 0 rgba(28, 17, 48, 0.55);
+    0 14px 28px rgba(20, 11, 36, 0.5),
+    inset 0 2px 0 rgba(185, 165, 232, 0.38),
+    inset 0 -2px 0 rgba(28, 17, 48, 0.6);
 }
 
 .dock-btn {
-  border-radius: 0.75rem;
-  background-image: linear-gradient(180deg, rgba(185, 165, 232, 0.08) 0%, rgba(28, 17, 48, 0.18) 100%);
+  border-radius: 0.875rem;
+  background-image: linear-gradient(180deg, rgba(185, 165, 232, 0.18) 0%, rgba(91, 58, 146, 0.06) 46%, rgba(28, 17, 48, 0.26) 100%);
   box-shadow:
-    0 3px 0 #1C1130,
-    inset 0 1px 0 rgba(185, 165, 232, 0.24),
-    inset 0 -1px 0 rgba(28, 17, 48, 0.4);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease;
+    0 4px 0 #1C1130,
+    inset 0 2px 0 rgba(185, 165, 232, 0.3),
+    inset 0 -1px 0 rgba(28, 17, 48, 0.45);
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease, border-color 140ms ease;
 }
 
 .dock-btn:active {
-  transform: translateY(2px);
+  transform: translateY(3px);
   box-shadow:
     0 1px 0 #1C1130,
     inset 0 1px 0 rgba(185, 165, 232, 0.12);
 }
 
 .dock-play-btn {
-  border-radius: 0.875rem;
+  border-radius: 1rem;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.15) 45%, rgba(232, 163, 23, 0.12) 100%);
   box-shadow:
-    0 5px 0 #30204E,
-    0 10px 20px rgba(20, 11, 36, 0.42),
+    0 6px 0 #30204E,
+    0 12px 24px rgba(20, 11, 36, 0.46),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
     inset 0 0 0 2px #E8A317;
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease;
 }
 
 .dock-play-btn:active {
-  transform: translateY(2px);
+  transform: translateY(4px);
   box-shadow:
     0 1px 0 #30204E,
     inset 0 0 0 2px #E8A317;
@@ -263,6 +265,131 @@ button.btd-hud-pill:active {
     -1px  1px 0 #201336,
      1px  1px 0 #201336,
      0    2px 0 #201336;
+}
+
+/* Chunky Brawl-style display outline + drop shadow for titles & numbers on dark/colored surfaces */
+.btd-title-stroke {
+  font-weight: 900;
+  text-shadow:
+    -1.5px -1.5px 0 #201336,
+     1.5px -1.5px 0 #201336,
+    -1.5px  1.5px 0 #201336,
+     1.5px  1.5px 0 #201336,
+     0     -1.5px 0 #201336,
+     0      1.5px 0 #201336,
+    -1.5px  0     0 #201336,
+     1.5px  0     0 #201336,
+     0      3px   0 #201336,
+     0      5px   10px rgba(18, 10, 34, 0.48);
+}
+
+.btd-title-stroke-sm {
+  font-weight: 900;
+  text-shadow:
+    -1px -1px 0 #201336,
+     1px -1px 0 #201336,
+    -1px  1px 0 #201336,
+     1px  1px 0 #201336,
+     0    2px 0 #201336,
+     0    3px 6px rgba(18, 10, 34, 0.4);
+}
+
+.btd-num-stroke {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-shadow:
+    -1px -1px 0 #201336,
+     1px -1px 0 #201336,
+    -1px  1px 0 #201336,
+     1px  1px 0 #201336,
+     0    2px 0 #201336;
+}
+
+/* Glossy 3D Arcade Buttons */
+.btd-btn-gold {
+  background-color: #E8A317;
+  background-image: linear-gradient(180deg, rgba(255, 245, 200, 0.52) 0%, rgba(255, 255, 255, 0.14) 44%, rgba(158, 103, 5, 0.22) 100%);
+  color: #30204E;
+  border: 2px solid #30204E;
+  box-shadow:
+    0 4px 0 #30204E,
+    0 8px 16px rgba(20, 11, 36, 0.32),
+    inset 0 2px 0 rgba(255, 255, 255, 0.75);
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 120ms ease;
+}
+
+.btd-btn-gold:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #30204E,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btd-btn-purple {
+  background-color: #5B3A92;
+  background-image: linear-gradient(180deg, rgba(215, 198, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(28, 17, 48, 0.34) 100%);
+  color: #F6F4EF;
+  border: 2px solid #30204E;
+  box-shadow:
+    0 4px 0 #201336,
+    0 8px 16px rgba(20, 11, 36, 0.34),
+    inset 0 2px 0 rgba(185, 165, 232, 0.42);
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 120ms ease;
+}
+
+.btd-btn-purple:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #201336,
+    inset 0 1px 0 rgba(185, 165, 232, 0.2);
+}
+
+.btd-btn-cream {
+  background-color: #F6F4EF;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.2) 48%, rgba(48, 32, 78, 0.07) 100%);
+  color: #30204E;
+  border: 2px solid #30204E;
+  box-shadow:
+    0 4px 0 #30204E,
+    0 6px 12px rgba(24, 14, 44, 0.2),
+    inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 120ms ease;
+}
+
+.btd-btn-cream:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #30204E,
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+@media (hover: hover) {
+  .btd-btn-gold:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow:
+      0 5px 0 #30204E,
+      0 10px 18px rgba(20, 11, 36, 0.36),
+      inset 0 2px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .btd-btn-purple:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background-color: #6946A6;
+    box-shadow:
+      0 5px 0 #201336,
+      0 10px 18px rgba(20, 11, 36, 0.38),
+      inset 0 2px 0 rgba(215, 198, 255, 0.5);
+  }
+
+  .btd-btn-cream:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background-color: #FFFFFF;
+    box-shadow:
+      0 5px 0 #30204E,
+      0 8px 14px rgba(24, 14, 44, 0.24),
+      inset 0 2px 0 #FFFFFF;
+  }
 }
 
 * {
@@ -386,7 +513,14 @@ button.btd-hud-pill:active {
   .lobby-mote-3,
   .lobby-play-breathe,
   .btd-flash-gold,
-  .btd-flash-rose {
+  .btd-flash-rose,
+  .btd-pop-gold,
+  .btd-pop-rose,
+  .btd-pop-violet,
+  .btd-modal-bounce,
+  .btd-backdrop-fade,
+  .btd-popover-pop,
+  .btd-banner-in {
     animation: none !important;
   }
 
@@ -394,27 +528,110 @@ button.btd-hud-pill:active {
   .hud-pill-dark,
   .dock-btn,
   .dock-play-btn,
-  .btd-hud-pill {
+  .btd-hud-pill,
+  .btd-btn-gold,
+  .btd-btn-purple,
+  .btd-btn-cream {
     transition: none !important;
   }
 }
 
+@keyframes btdModalBounceIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(14px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.025) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes btdBackdropFadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes btdPopoverPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(-6px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.02) translateY(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes btdBannerSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.88);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.btd-modal-bounce {
+  animation: btdModalBounceIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.btd-backdrop-fade {
+  animation: btdBackdropFadeIn 180ms ease-out both;
+}
+
+.btd-popover-pop {
+  animation: btdPopoverPop 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.btd-banner-in {
+  animation: btdBannerSlideIn 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 @keyframes btdFlashGold {
-  0% { transform: scale(1.12); filter: brightness(1.4); }
+  0% { transform: scale(1.22) translateY(-2px); filter: brightness(1.35); }
+  65% { transform: scale(0.96); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 
 @keyframes btdFlashRose {
-  0% { transform: scale(1.12); filter: brightness(1.4); }
+  0% { transform: scale(1.22) translateY(-2px); filter: brightness(1.35); }
+  65% { transform: scale(0.96); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 
-.btd-flash-gold {
-  animation: btdFlashGold 350ms ease-out;
+@keyframes btdPopViolet {
+  0% { transform: scale(1.22) translateY(-2px); filter: brightness(1.3); }
+  65% { transform: scale(0.96); }
+  100% { transform: scale(1); filter: brightness(1); }
 }
 
-.btd-flash-rose {
-  animation: btdFlashRose 350ms ease-out;
+.btd-flash-gold,
+.btd-pop-gold {
+  animation: btdFlashGold 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btd-flash-rose,
+.btd-pop-rose {
+  animation: btdFlashRose 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btd-pop-violet {
+  animation: btdPopViolet 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes btdSpriteBob {

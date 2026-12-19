@@ -326,7 +326,7 @@ export const UnitModel3D: React.FC<UnitModel3DProps> = ({
       );
     }
     if (hitRecoilRef.current > 0) {
-      hitRecoilRef.current = Math.max(0, hitRecoilRef.current - safeDelta * 4.5);
+      hitRecoilRef.current = Math.max(0, hitRecoilRef.current - safeDelta * 3.8);
     }
 
     if (glbInstance) {

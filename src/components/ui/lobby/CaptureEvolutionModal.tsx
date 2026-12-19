@@ -80,7 +80,7 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#201336]/85 select-none"
+      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#201336]/85 select-none"
       role="dialog"
       aria-modal="true"
       aria-label="Captura e Promoção"
@@ -88,7 +88,7 @@ export const CaptureEvolutionModal: React.FC<CaptureEvolutionModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[92dvh] flex flex-col bg-[#F3E9D2] text-[#30204E] rounded-2xl sm:rounded-3xl border-[2.5px] border-[#30204E] shadow-[5px_7px_0_#201336] overflow-hidden">
+      <div className="btd-modal-bounce w-full max-w-4xl max-h-[92dvh] flex flex-col bg-[#F3E9D2] text-[#30204E] rounded-2xl sm:rounded-3xl border-[2.5px] border-[#30204E] shadow-[5px_7px_0_#201336] overflow-hidden">
         {/* Brawl-style Header */}
         <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5 bg-[#30204E] text-[#F3E9D2] border-b-2 border-[#30204E] shrink-0">
           <div className="flex items-center gap-3 min-w-0">

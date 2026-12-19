@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
-import { X, Sparkles, Check, ArrowRight, Shield, Zap } from 'lucide-react';
-import { FieldCentelhaIcon, FieldStarIcon } from '../icons/FieldNotebookIcons';
+import { X, Check } from 'lucide-react';
+import {
+  FieldCentelhaIcon,
+  FieldCodexTomeIcon,
+  FieldShieldIcon,
+  FieldStarIcon,
+} from '../icons/FieldNotebookIcons';
 import { getCharacterDef } from '../../../game/rules';
 import { useCreatureFormPreview } from '../../../three/creatureThumbnailRenderer';
 import type { OwnedUnit } from '../../../types/game';
+import { LoreCodexContent } from './LoreCodexModal';
 
 interface CampModalProps {
   open: boolean;
@@ -27,6 +33,7 @@ export const CampModal: React.FC<CampModalProps> = ({
   onClose,
 }) => {
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>('cipoalho');
+  const [activeSection, setActiveSection] = useState<'camp' | 'lore'>('camp');
   const [confirmTarget, setConfirmTarget] = useState<{
     characterId: string;
     starLevel: number;
@@ -68,12 +75,12 @@ export const CampModal: React.FC<CampModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#1A1830]/85 overflow-y-auto overscroll-contain custom-scroll"
+      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#1A1830]/85 overflow-y-auto overscroll-contain custom-scroll"
       role="dialog"
       aria-modal="true"
       aria-label="Acampamento de Bibitopia"
     >
-      <div className="w-full max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain custom-scroll rounded-3xl border-[2.5px] border-[#30204E] shadow-[8px_10px_0_#30204E] bg-[#F3E9D2] text-[#30204E] flex flex-col relative">
+      <div className="btd-modal-bounce w-full max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain custom-scroll rounded-3xl border-[2.5px] border-[#30204E] shadow-[8px_10px_0_#30204E] bg-[#F3E9D2] text-[#30204E] flex flex-col relative">
         {/* Top Header Banner */}
         <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b-2 border-[#30204E]/15 bg-[#EFE3CC]">
           <div className="flex items-center gap-3">
@@ -106,19 +113,51 @@ export const CampModal: React.FC<CampModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Fechar acampamento"
-              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl bg-[#30204E] text-[#F3E9D2] hover:bg-[#5B3A92] border-2 border-[#30204E] flex items-center justify-center cursor-pointer transition-colors"
+              className="btd-btn-purple min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
+        {/* Section Tabs: Formas & Poderes | Crônicas de Altaluz */}
+        <div className="flex items-center gap-2 px-5 sm:px-8 py-2.5 border-b border-[#30204E]/15 bg-[#E7D8BD]/70 shrink-0" role="tablist" aria-label="Abas do Acampamento">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'camp'}
+            onClick={() => setActiveSection('camp')}
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer ${
+              activeSection === 'camp' ? 'btd-btn-purple' : 'btd-btn-cream'
+            }`}
+          >
+            <FieldCentelhaIcon className="w-4 h-4 shrink-0" />
+            <span>Formas & Poderes</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'lore'}
+            onClick={() => setActiveSection('lore')}
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer ${
+              activeSection === 'lore' ? 'btd-btn-purple' : 'btd-btn-cream'
+            }`}
+          >
+            <FieldCodexTomeIcon className="w-4 h-4 shrink-0" />
+            <span>Crônicas de Altaluz</span>
+          </button>
+        </div>
+
         {/* Modal Body Content */}
         <div className="p-5 sm:p-8 space-y-6 overflow-y-auto overscroll-contain custom-scroll">
+          {activeSection === 'lore' ? (
+            <LoreCodexContent />
+          ) : (
+            <>
           {/* Elenco Overview Section */}
           <section className="space-y-3">
             <h3 className="font-display text-lg font-bold text-[#30204E] flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#5B3A92]" />
+              <FieldShieldIcon className="w-4 h-4 text-[#5B3A92]" />
               <span>Elenco Atual e Guardiões</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -232,7 +271,7 @@ export const CampModal: React.FC<CampModalProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-display text-lg font-bold text-[#30204E] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#E8A317]" />
+                  <FieldCentelhaIcon className="w-4 h-4 shrink-0" />
                   <span>
                     Árvore de Formas do{' '}
                     {selectedCharacterId === 'lamparim' ? 'Lamparim' : 'Cipoalho'}
@@ -473,6 +512,8 @@ export const CampModal: React.FC<CampModalProps> = ({
               </div>
             </div>
           </section>
+            </>
+          )}
         </div>
 
         {/* Footer actions */}

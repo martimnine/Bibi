@@ -211,6 +211,25 @@ async function loadRawModelGeometry(modelSpec: string): Promise<THREE.BufferGeom
   return promise;
 }
 
+function applyStylizedToonPatch(mat: THREE.MeshStandardMaterial): void {
+  mat.customProgramCacheKey = () => 'bibitopia-stylized-toon-v1';
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <tonemapping_fragment>',
+      `
+      vec3 stylizedViewDir = normalize(vViewPosition);
+      float stylizedFresnel = pow(1.0 - clamp(dot(normal, stylizedViewDir), 0.0, 1.0), 2.8);
+      float stylizedUpMask = smoothstep(-0.15, 0.75, normal.y);
+      outgoingLight += vec3(0.96, 0.98, 1.0) * stylizedFresnel * stylizedUpMask * 0.22;
+
+      float stylizedLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+      outgoingLight = max(vec3(0.0), mix(vec3(stylizedLuma), outgoingLight, 1.2));
+      #include <tonemapping_fragment>
+      `,
+    );
+  };
+}
+
 function acquireNamespaceMaterial(
   namespace: string,
   textureUrl: string,
@@ -232,21 +251,23 @@ function acquireNamespaceMaterial(
   if (!textureUrl) {
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.85,
-      metalness: 0.0,
-      envMapIntensity: 0.32,
+      roughness: 0.74,
+      metalness: 0.02,
+      envMapIntensity: 0.54,
       side: THREE.DoubleSide,
     });
+    applyStylizedToonPatch(mat);
     targetSlot.material = mat;
     targetSlot.ready = Promise.resolve(mat);
     return targetSlot.ready;
   }
 
   const mat = new THREE.MeshStandardMaterial({
-    roughness: 0.88,
+    roughness: 0.74,
     metalness: 0.02,
-    envMapIntensity: 0.32,
+    envMapIntensity: 0.54,
   });
+  applyStylizedToonPatch(mat);
   targetSlot.material = mat;
 
   const textureLoader = new THREE.TextureLoader();

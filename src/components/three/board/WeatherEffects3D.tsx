@@ -8,7 +8,7 @@ export interface WeatherEffects3DProps {
   isSoftwareGl?: boolean;
 }
 
-type WeatherKind = 'rain' | 'snow' | 'sand' | 'mist';
+type WeatherKind = 'rain' | 'snow' | 'sand' | 'mist' | 'pollen';
 
 interface WeatherConfig {
   color: string;
@@ -78,6 +78,18 @@ const WEATHER_CONFIGS: Record<WeatherKind, WeatherConfig> = {
     swayFreq: 0.85,
     streak: false,
   },
+  pollen: {
+    color: '#fef08a',
+    size: 0.24,
+    opacity: 0.58,
+    blending: THREE.AdditiveBlending,
+    vx: 0.36,
+    vy: 0.28,
+    vz: 0.18,
+    swayAmp: 0.55,
+    swayFreq: 1.05,
+    streak: false,
+  },
 };
 
 function resolveWeatherKind(biome: BiomeType): WeatherKind | null {
@@ -95,7 +107,7 @@ function resolveWeatherKind(biome: BiomeType): WeatherKind | null {
     case 'grassland':
     case 'town':
     default:
-      return null;
+      return 'pollen';
   }
 }
 

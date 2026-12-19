@@ -43,7 +43,7 @@ export const SynergiesModal: React.FC<SynergiesModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#1A1830]/85 select-none"
+      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#1A1830]/85 select-none"
       role="dialog"
       aria-modal="true"
       aria-label="Rotas de Sinergias"
@@ -51,7 +51,7 @@ export const SynergiesModal: React.FC<SynergiesModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[90dvh] flex flex-col bg-[#F6F4EF] text-[#30204E] rounded-2xl sm:rounded-3xl border-2 border-[#30204E] shadow-[5px_7px_0_#30204E] overflow-hidden">
+      <div className="btd-modal-bounce w-full max-w-4xl max-h-[90dvh] flex flex-col bg-[#F6F4EF] text-[#30204E] rounded-2xl sm:rounded-3xl border-2 border-[#30204E] shadow-[5px_7px_0_#30204E] overflow-hidden">
         <header className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 border-b-2 border-[#E5E0D5] bg-[#F3E9D2]">
           <div className="flex items-center gap-3 min-w-0">
             <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#5B3A92] text-[#F3E9D2] border-2 border-[#30204E] shrink-0">

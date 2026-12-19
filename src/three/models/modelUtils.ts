@@ -97,7 +97,7 @@ function getFlatShadedGeometry(source: THREE.BufferGeometry): THREE.BufferGeomet
 
 export function getGradientMap(): THREE.DataTexture {
   if (sharedGradientMap) return sharedGradientMap;
-  const bands = new Uint8Array([88, 148, 212, 255]);
+  const bands = new Uint8Array([72, 138, 214, 255]);
   const tex = new THREE.DataTexture(bands, 4, 1, THREE.RedFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
@@ -173,6 +173,17 @@ export function toonMat(
     emissiveIntensity: emissiveHex ? emissiveIntensity : 0,
     gradientMap: getGradientMap(),
   });
+  mat.customProgramCacheKey = () => 'bibitopia-toon-rim-v1';
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      float bibiRim = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.75);
+      outgoingLight += diffuseColor.rgb * bibiRim * 0.34 + vec3(0.09, 0.10, 0.14) * bibiRim;
+      #include <opaque_fragment>
+      `,
+    );
+  };
   if (flatShading) {
     mat.userData.flatShading = true;
   }
@@ -217,7 +228,7 @@ export function createToonPart(
       geometry,
       getOutlineMaterial(options?.outlineColor ?? '#181426'),
     );
-    outline.scale.setScalar(1.055);
+    outline.scale.setScalar(1.068);
     outline.castShadow = false;
     outline.receiveShadow = false;
     outline.userData.isToonOutline = true;

@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { UserPlus } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import {
+  FieldCaptureSealIcon,
   FieldCoinIcon,
   FieldPromoteIcon,
   FieldStarIcon,
@@ -27,6 +28,7 @@ interface CaptureChoiceModalProps {
   placedTowers: PlacedTower[];
   onChooseRecruit: () => void;
   onChooseStrengthen: (targetInstanceId: string) => void;
+  onDismiss?: () => void;
 }
 
 const StarPipsBadge: React.FC<{ stars: number; max?: number }> = ({
@@ -57,7 +59,19 @@ export const CaptureChoiceModal: React.FC<CaptureChoiceModalProps> = ({
   placedTowers,
   onChooseRecruit,
   onChooseStrengthen,
+  onDismiss,
 }) => {
+  useEffect(() => {
+    if (!onDismiss) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onDismiss();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onDismiss]);
   const def = getCharacterDef(choice.characterId);
   const category = getUnitCategory(def);
   const categoryMeta = UNIT_CATEGORY_META[category];
@@ -96,9 +110,12 @@ export const CaptureChoiceModal: React.FC<CaptureChoiceModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`Captura repetida de ${def.name}`}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#201336]/85 btd-safe-modal select-none"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onDismiss?.();
+      }}
+      className="btd-backdrop-fade fixed inset-0 z-40 flex items-center justify-center bg-[#201336]/85 btd-safe-modal select-none"
     >
-      <div className="w-full max-w-md rounded-2xl sm:rounded-3xl border-[2.5px] border-[#30204E] bg-[#F3E9D2] text-[#30204E] shadow-[5px_7px_0_#201336] overflow-hidden">
+      <div className="btd-modal-bounce w-full max-w-md rounded-2xl sm:rounded-3xl border-[2.5px] border-[#30204E] bg-[#F3E9D2] text-[#30204E] shadow-[5px_7px_0_#201336] overflow-hidden">
         {/* Compact Brawl Header */}
         <header className="bg-[#30204E] text-[#F3E9D2] p-3.5 sm:p-4 flex items-center gap-3 border-b-2 border-[#30204E]">
           <div className="w-16 h-16 shrink-0 rounded-2xl bg-[#F3E9D2] border-2 border-[#E8A317] flex items-center justify-center overflow-hidden">
@@ -122,6 +139,16 @@ export const CaptureChoiceModal: React.FC<CaptureChoiceModalProps> = ({
               <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#5B3A92] text-[#B9A5E8] ml-auto">
                 {currentCount}/{MAX_SPECIES_COPIES_IN_COLLECTION}
               </span>
+              {onDismiss && (
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  aria-label="Cancelar captura"
+                  className="w-7 h-7 rounded-lg bg-[#5B3A92] hover:bg-[#E8A317] hover:text-[#30204E] text-[#F3E9D2] border border-[#F3E9D2]/30 flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
             <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#F3E9D2] leading-tight truncate">
               {def.name} capturado!
@@ -168,7 +195,7 @@ export const CaptureChoiceModal: React.FC<CaptureChoiceModalProps> = ({
               onClick={handleRecruit}
               className="w-full min-h-[48px] px-4 rounded-xl bg-[#5B3A92] hover:bg-[#30204E] disabled:bg-[#E5E0D5] disabled:text-[#5E5370] text-[#F3E9D2] border-2 border-[#30204E] font-display font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-[2px_3px_0_#30204E] active:translate-x-[1px] active:translate-y-[1px] transition-transform"
             >
-              <UserPlus className="w-4 h-4 shrink-0" />
+              <FieldCaptureSealIcon className="w-4 h-4 shrink-0" />
               <span>
                 {choice.canRecruitCopy ? 'Recrutar' : 'Banco Cheio'}
               </span>

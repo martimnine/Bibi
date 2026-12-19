@@ -62,12 +62,12 @@ export const StageSelectorModal: React.FC<StageSelectorModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#201336]/85 select-none"
+      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[#201336]/85 select-none"
       role="dialog"
       aria-modal="true"
       aria-label="Caderno de Rotas • Seletor de Fases"
     >
-      <div className="w-full max-w-[1440px] max-h-[92dvh] flex flex-col justify-between bg-[#F3E9D2] text-[#30204E] rounded-2xl sm:rounded-3xl border-[2.5px] border-[#30204E] shadow-[5px_7px_0_#201336] overflow-hidden">
+      <div className="btd-modal-bounce w-full max-w-[1440px] max-h-[92dvh] flex flex-col justify-between bg-[#F3E9D2] text-[#30204E] rounded-2xl sm:rounded-3xl border-[2.5px] border-[#30204E] shadow-[5px_7px_0_#201336] overflow-hidden">
         {/* Top Header */}
         <header className="flex items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4 bg-[#30204E] text-[#F3E9D2] border-b-2 border-[#30204E] shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">

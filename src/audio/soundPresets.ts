@@ -456,122 +456,230 @@ export function synthesizeCaptureSound(
   }
 }
 
+export function synthesizeTapClickSound(drivers: SynthDrivers): void {
+  const jitter = 0.97 + Math.random() * 0.06;
+  // Crisp woodblock/bubble transient
+  drivers.playTone({
+    freqStart: 780 * jitter,
+    freqEnd: 1240 * jitter,
+    duration: 0.032,
+    type: 'triangle',
+    gainLevel: 0.072,
+    attack: 0.002,
+  });
+}
+
+export function synthesizePlacePopSound(drivers: SynthDrivers): void {
+  const jitter = 0.97 + Math.random() * 0.06;
+  // Punchy cork/bubble pop sweep + warm sub-thump + bright harmonic
+  drivers.playNoiseBurst(0.025, 2200 * jitter, 'bandpass', 0.045, 0);
+  drivers.playTone({
+    freqStart: 190 * jitter,
+    freqEnd: 620 * jitter,
+    duration: 0.075,
+    type: 'sine',
+    gainLevel: 0.088,
+    attack: 0.002,
+  });
+  drivers.playTone({
+    freqStart: 580 * jitter,
+    freqEnd: 940 * jitter,
+    duration: 0.075,
+    type: 'triangle',
+    gainLevel: 0.055,
+    delay: 0.018,
+    attack: 0.003,
+  });
+}
+
+export function synthesizeCoinPickupSound(
+  drivers: SynthDrivers,
+  amount = 10,
+): void {
+  const jitter = 0.98 + Math.random() * 0.04;
+  const pitchBoost = amount >= 25 ? 1.06 : 1;
+  // Classic bright Brawl-style double-chime coin clink (B5 -> E6)
+  drivers.playTone({
+    freqStart: 987.77 * jitter * pitchBoost,
+    freqEnd: 1015 * jitter * pitchBoost,
+    duration: 0.055,
+    type: 'sine',
+    gainLevel: 0.052,
+    attack: 0.002,
+  });
+  drivers.playTone({
+    freqStart: 1318.51 * jitter * pitchBoost,
+    freqEnd: 1335 * jitter * pitchBoost,
+    duration: 0.14,
+    type: 'triangle',
+    gainLevel: 0.062,
+    delay: 0.045,
+    attack: 0.002,
+  });
+  drivers.playTone({
+    freqStart: 2637.02 * jitter * pitchBoost,
+    freqEnd: 2637.02 * jitter * pitchBoost,
+    duration: 0.09,
+    type: 'sine',
+    gainLevel: 0.024,
+    delay: 0.048,
+    attack: 0.003,
+  });
+}
+
 export function synthesizeEvolveSound(drivers: SynthDrivers): void {
+  // Punchy Brawl-style upgrade fanfare: rising arpeggio + warm root + major 9th sparkle
+  drivers.playNoiseBurst(0.06, 2600, 'bandpass', 0.04, 0);
+  drivers.playTone({
+    freqStart: 261.63,
+    freqEnd: 261.63,
+    duration: 0.42,
+    type: 'triangle',
+    gainLevel: 0.06,
+    attack: 0.008,
+  });
   const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
   notes.forEach((n, i) => {
     const isLast = i === notes.length - 1;
     drivers.playTone({
       freqStart: n,
-      freqEnd: n * 1.012,
-      duration: isLast ? 0.34 : 0.085,
-      type: isLast ? 'triangle' : 'sine',
-      gainLevel: isLast ? 0.068 : 0.052,
-      delay: i * 0.055,
-      attack: 0.008,
+      freqEnd: n * 1.014,
+      duration: isLast ? 0.38 : 0.08,
+      type: isLast ? 'triangle' : 'square',
+      gainLevel: isLast ? 0.072 : 0.046,
+      delay: i * 0.052,
+      filterFreq: 3800,
+      attack: 0.005,
     });
   });
-  // Warm octave chord + sparkle at promotion peak
-  drivers.playNoiseBurst(0.11, 3800, 'highpass', 0.024, 0.22);
+  // Bright octave + ninth shimmer at peak
+  drivers.playNoiseBurst(0.11, 4200, 'highpass', 0.028, 0.21);
   drivers.playTone({
-    freqStart: 523.25,
-    freqEnd: 523.25,
+    freqStart: 1046.5,
+    freqEnd: 1046.5,
     duration: 0.36,
     type: 'sine',
-    gainLevel: 0.04,
-    delay: 0.22,
-    attack: 0.015,
+    gainLevel: 0.042,
+    delay: 0.21,
+    attack: 0.01,
   });
   drivers.playTone({
     freqStart: 1567.98,
     freqEnd: 1567.98,
-    duration: 0.28,
+    duration: 0.3,
     type: 'sine',
-    gainLevel: 0.026,
+    gainLevel: 0.03,
+    delay: 0.23,
+    attack: 0.01,
+  });
+  drivers.playTone({
+    freqStart: 2349.32,
+    freqEnd: 2349.32,
+    duration: 0.22,
+    type: 'sine',
+    gainLevel: 0.02,
     delay: 0.25,
-    attack: 0.015,
+    attack: 0.01,
   });
 }
 
 export function synthesizeWaveStartSound(drivers: SynthDrivers): void {
-  drivers.playNoiseBurst(0.12, 950, 'bandpass', 0.032, 0);
+  // Bold Brawl-style horn call + snappy snare transient
+  drivers.playNoiseBurst(0.085, 1800, 'bandpass', 0.052, 0);
   drivers.playTone({
     freqStart: 196,
     freqEnd: 196,
-    duration: 0.26,
-    type: 'sine',
-    gainLevel: 0.052,
-    attack: 0.012,
+    duration: 0.32,
+    type: 'sawtooth',
+    gainLevel: 0.048,
+    filterFreq: 950,
+    attack: 0.01,
+  });
+  drivers.playTone({
+    freqStart: 293.66,
+    freqEnd: 293.66,
+    duration: 0.28,
+    type: 'triangle',
+    gainLevel: 0.045,
+    delay: 0.02,
+    attack: 0.01,
   });
   [392, 523.25, 659.25, 783.99].forEach((n, i) => {
     const isLast = i === 3;
     drivers.playTone({
       freqStart: n,
-      freqEnd: n * 1.01,
-      duration: isLast ? 0.24 : 0.08,
-      type: isLast ? 'triangle' : 'square',
-      gainLevel: isLast ? 0.058 : 0.042,
+      freqEnd: n * 1.012,
+      duration: isLast ? 0.3 : 0.085,
+      type: isLast ? 'sawtooth' : 'square',
+      gainLevel: isLast ? 0.058 : 0.044,
       delay: i * 0.055,
-      filterFreq: 3200,
+      filterFreq: isLast ? 2600 : 3200,
+      attack: 0.006,
     });
   });
 }
 
 export function synthesizeVictorySound(drivers: SynthDrivers): void {
-  const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+  const fanfare = [523.25, 523.25, 659.25, 783.99, 1046.5, 1318.51];
+  drivers.playNoiseBurst(0.08, 2800, 'bandpass', 0.045, 0);
   drivers.playTone({
     freqStart: 261.63,
     freqEnd: 261.63,
-    duration: 0.45,
+    duration: 0.52,
     type: 'triangle',
-    gainLevel: 0.055,
-    attack: 0.015,
+    gainLevel: 0.062,
+    attack: 0.012,
   });
   fanfare.forEach((n, i) => {
     const isLast = i === fanfare.length - 1;
     drivers.playTone({
       freqStart: n,
       freqEnd: n * 1.01,
-      duration: isLast ? 0.42 : 0.095,
+      duration: isLast ? 0.48 : 0.085,
       type: isLast ? 'triangle' : 'square',
-      gainLevel: isLast ? 0.068 : 0.052,
-      delay: i * 0.07,
+      gainLevel: isLast ? 0.072 : 0.054,
+      delay: i * 0.068,
       filterFreq: 3600,
+      attack: 0.005,
     });
   });
   // Sustained major triad shimmer
-  [1046.5, 1567.98].forEach((n, idx) => {
+  drivers.playNoiseBurst(0.14, 4600, 'highpass', 0.025, 0.34);
+  [1046.5, 1567.98, 2093].forEach((n, idx) => {
     drivers.playTone({
       freqStart: n,
       freqEnd: n,
-      duration: 0.4,
+      duration: 0.45,
       type: 'sine',
-      gainLevel: 0.032 - idx * 0.008,
-      delay: 0.28 + idx * 0.02,
-      attack: 0.02,
+      gainLevel: 0.036 - idx * 0.008,
+      delay: 0.34 + idx * 0.02,
+      attack: 0.015,
     });
   });
 }
 
 export function synthesizeDefeatSound(drivers: SynthDrivers): void {
+  drivers.playNoiseBurst(0.09, 620, 'lowpass', 0.045, 0);
   drivers.playTone({
     freqStart: 130.81,
-    freqEnd: 98,
-    duration: 0.48,
-    type: 'sine',
-    gainLevel: 0.058,
-    attack: 0.02,
+    freqEnd: 82.41,
+    duration: 0.56,
+    type: 'sawtooth',
+    gainLevel: 0.052,
+    filterFreq: 520,
+    attack: 0.015,
   });
-  [392, 349.23, 311.13, 261.63].forEach((n, i) => {
-    const isLast = i === 3;
+  [392, 369.99, 349.23, 311.13, 261.63].forEach((n, i) => {
+    const isLast = i === 4;
     drivers.playTone({
       freqStart: n,
-      freqEnd: n * 0.985,
-      duration: isLast ? 0.38 : 0.12,
+      freqEnd: isLast ? n * 0.94 : n * 0.985,
+      duration: isLast ? 0.44 : 0.11,
       type: 'triangle',
-      gainLevel: isLast ? 0.06 : 0.048,
+      gainLevel: isLast ? 0.065 : 0.05,
       delay: i * 0.095,
       filterFreq: 1600,
-      attack: 0.012,
+      attack: 0.01,
     });
   });
 }

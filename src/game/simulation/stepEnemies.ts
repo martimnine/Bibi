@@ -457,8 +457,9 @@ export function stepEnemiesAndParticles(
       cofreloDividend = computeCofreloDividend(s.gold, maxStar);
     }
     recoverGuardiansBetweenWaves(s);
-    s.gold +=
+    const waveGold =
       WAVE_COMPLETION_BASE_GOLD + s.waveIndex * WAVE_COMPLETION_STEP_GOLD;
+    s.gold += waveGold;
     if (cofreloDividend > 0 && activeCofrelos.length > 0) {
       s.gold += cofreloDividend;
       const mainCofrelo = activeCofrelos[0];
@@ -472,6 +473,9 @@ export function stepEnemiesAndParticles(
         scale: 1.3,
         kind: 'special',
       });
+    }
+    if (waveGold + cofreloDividend > 0) {
+      callbacks.onCoinPickup?.(waveGold + cofreloDividend);
     }
     const stageWaves = STAGES[s.stageId].waves;
     if (s.waveIndex + 1 >= stageWaves.length) {

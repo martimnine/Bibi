@@ -6,8 +6,12 @@ import {
   RASTREIRO_TARGET_CONFIG,
 } from '../data/enemyCombatConfig';
 import {
+  applyBiomeBossSlamEffect,
   applyDamageToGuardian,
+  getBiomeBossAoeRadius,
+  getBiomeBossSlamProfile,
   getEnemyAttackDamage,
+  getStageBiome,
   isEnemyInRange,
   tickGuardianTimers,
   tryTriggerCamouflageEvade,
@@ -311,16 +315,23 @@ export function stepEnemyAttacksAndProjectiles(
         if (profile.attackMode === 'boss_aoe') {
           const aoeX = enemy.attackAoeX ?? enemy.x;
           const aoeZ = enemy.attackAoeZ ?? enemy.z;
-          const aoeRadius = enemy.attackAoeRadius ?? profile.aoeRadius ?? 1.75;
+          const biomeProfile = getBiomeBossSlamProfile(getStageBiome(s.stageId));
+          const aoeRadius =
+            enemy.attackAoeRadius ??
+            getBiomeBossAoeRadius(s.stageId, profile.aoeRadius ?? 1.75);
+          const bossDmg = Math.round(dmg * biomeProfile.damageMultiplier);
+          const hitTowers: PlacedTower[] = [];
           for (const tower of s.placedTowers) {
             if (tower.incapacitated || tower.hp <= 0) continue;
             if ((tower.camouflageTimer ?? 0) > 0) continue;
             if (isEnemyInRange(aoeX, aoeZ, tower.x, tower.z, aoeRadius)) {
-              applyDamageToGuardian(s, tower.unitInstanceId, dmg, callbacks, {
+              hitTowers.push(tower);
+              applyDamageToGuardian(s, tower.unitInstanceId, bossDmg, callbacks, {
                 isDirectHit: true,
               });
             }
           }
+          applyBiomeBossSlamEffect(s, enemy, aoeX, aoeZ, hitTowers);
           pushParticleBurst(s, {
             idPrefix: 'pt-boss-slam',
             x: aoeX,
@@ -412,7 +423,10 @@ export function stepEnemyAttacksAndProjectiles(
         if (profile.attackMode === 'boss_aoe') {
           enemy.attackAoeX = target.x;
           enemy.attackAoeZ = target.z;
-          enemy.attackAoeRadius = profile.aoeRadius ?? 1.75;
+          enemy.attackAoeRadius = getBiomeBossAoeRadius(
+            s.stageId,
+            profile.aoeRadius ?? 1.75,
+          );
           callbacks.onBossTelegraph?.(enemy.name);
         }
       }

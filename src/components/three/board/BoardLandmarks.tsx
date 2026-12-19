@@ -141,8 +141,9 @@ export const WaterFlowOverlay: React.FC<{
         side: THREE.DoubleSide,
         uniforms: {
           uTime: { value: 0 },
-          uBaseColor: { value: new THREE.Color('#06b6d4') },
-          uFoamColor: { value: new THREE.Color('#ecfeff') },
+          uBaseColor: { value: new THREE.Color('#0ea5e9') },
+          uMidColor: { value: new THREE.Color('#67e8f9') },
+          uFoamColor: { value: new THREE.Color('#f0fdff') },
         },
         vertexShader: `
           varying vec2 vUv;
@@ -158,15 +159,22 @@ export const WaterFlowOverlay: React.FC<{
         fragmentShader: `
           uniform float uTime;
           uniform vec3 uBaseColor;
+          uniform vec3 uMidColor;
           uniform vec3 uFoamColor;
           varying vec2 vUv;
           void main() {
-            float edgeFade = smoothstep(0.0, 0.24, vUv.x) * (1.0 - smoothstep(0.76, 1.0, vUv.x));
-            float streamA = smoothstep(0.52, 0.94, sin((vUv.y - uTime * 0.6) * 12.566 + vUv.x * 3.14));
-            float streamB = smoothstep(0.62, 0.97, sin((vUv.y - uTime * 0.42 + 0.35) * 18.849 - vUv.x * 4.2));
+            float edgeFade = smoothstep(0.0, 0.22, vUv.x) * (1.0 - smoothstep(0.78, 1.0, vUv.x));
+            float streamA = smoothstep(0.48, 0.9, sin((vUv.y - uTime * 0.68) * 12.566 + vUv.x * 3.4));
+            float streamB = smoothstep(0.58, 0.95, sin((vUv.y - uTime * 0.46 + 0.35) * 18.849 - vUv.x * 4.2));
             float foam = clamp(streamA * 0.65 + streamB * 0.55, 0.0, 1.0);
-            vec3 color = mix(uBaseColor, uFoamColor, foam);
-            float alpha = (0.14 + foam * 0.36) * edgeFade;
+
+            // Stylized sun-glint shimmer speckles
+            float glintWave = sin(vUv.x * 26.0 + uTime * 2.2) * sin((vUv.y - uTime * 0.55) * 30.0);
+            float glint = smoothstep(0.86, 0.98, glintWave) * 0.85;
+
+            vec3 color = mix(uBaseColor, uMidColor, streamA * 0.7);
+            color = mix(color, uFoamColor, clamp(foam * 0.85 + glint, 0.0, 1.0));
+            float alpha = (0.22 + foam * 0.42 + glint * 0.35) * edgeFade;
             gl_FragColor = vec4(color, alpha);
           }
         `,
@@ -246,52 +254,234 @@ export const WaterFlowOverlay: React.FC<{
   );
 };
 
+function getGrassShimmerColors(biome: BiomeType): { primary: string; glint: string; opacity: number } {
+  switch (biome) {
+    case 'snow':
+      return { primary: '#e0f2fe', glint: '#ffffff', opacity: 0.24 };
+    case 'arid':
+      return { primary: '#fde68a', glint: '#fef3c7', opacity: 0.2 };
+    case 'graveyard':
+    case 'castle':
+      return { primary: '#c4b5fd', glint: '#E8A317', opacity: 0.16 };
+    case 'coast':
+      return { primary: '#6ee7b7', glint: '#a5f3fc', opacity: 0.2 };
+    case 'forest':
+      return { primary: '#86efac', glint: '#fef08a', opacity: 0.2 };
+    case 'grassland':
+    case 'town':
+    default:
+      return { primary: '#bef264', glint: '#fef08a', opacity: 0.22 };
+  }
+}
+
+export const GrassShimmerOverlay: React.FC<{
+  layout: KenneyMapLayout;
+  biome: BiomeType;
+}> = ({ layout, biome }) => {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+
+  const grassCells = useMemo(() => {
+    const items: Array<{ x: number; z: number }> = [];
+    for (const cell of layout.cells) {
+      if (cell.kind !== 'build' && cell.kind !== 'blocked') continue;
+      if (cell.model.includes('river') || cell.model.includes('water') || cell.model.includes('bridge')) {
+        continue;
+      }
+      const [wx, wz] = gridCellToWorld(cell.col, cell.row, layout);
+      items.push({ x: wx, z: wz });
+    }
+    return items;
+  }, [layout]);
+
+  const planeGeo = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(layout.tileSize * 0.92, layout.tileSize * 0.92);
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, [layout.tileSize]);
+
+  const colors = useMemo(() => getGrassShimmerColors(biome), [biome]);
+
+  const shimmerMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uPrimaryColor: { value: new THREE.Color(colors.primary) },
+          uGlintColor: { value: new THREE.Color(colors.glint) },
+          uOpacity: { value: colors.opacity },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          void main() {
+            vUv = uv;
+            vec4 worldPos = vec4(position, 1.0);
+            #ifdef USE_INSTANCING
+              worldPos = instanceMatrix * worldPos;
+            #endif
+            vWorldPos = worldPos.xyz;
+            gl_Position = projectionMatrix * modelViewMatrix * worldPos;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uPrimaryColor;
+          uniform vec3 uGlintColor;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          void main() {
+            // Soft edge vignette per tile so shimmer blends smoothly
+            float edge = smoothstep(0.0, 0.25, vUv.x) * (1.0 - smoothstep(0.75, 1.0, vUv.x))
+                       * smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y));
+            // Diagonal rolling wind wave across world coordinates
+            float windWave = sin(vWorldPos.x * 0.85 + vWorldPos.z * 0.65 - uTime * 1.85);
+            float waveBand = smoothstep(0.2, 0.95, windWave);
+            // Tiny sun-sparkle glints riding the wind wave
+            float sparkleNoise = sin(vWorldPos.x * 9.5 + uTime * 1.4) * sin(vWorldPos.z * 9.5 - uTime * 1.1);
+            float sparkle = smoothstep(0.84, 0.98, sparkleNoise) * waveBand;
+
+            vec3 col = mix(uPrimaryColor, uGlintColor, sparkle);
+            float alpha = (waveBand * uOpacity + sparkle * 0.32) * edge;
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+      }),
+    [colors],
+  );
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh || grassCells.length === 0) return;
+    const y = layout.grassTopY + 0.008;
+    mesh.count = grassCells.length;
+    for (let i = 0; i < grassCells.length; i++) {
+      _waterDummy.position.set(grassCells[i].x, y, grassCells[i].z);
+      _waterDummy.rotation.set(0, 0, 0);
+      _waterDummy.scale.set(1, 1, 1);
+      _waterDummy.updateMatrix();
+      mesh.setMatrixAt(i, _waterDummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [grassCells, layout.grassTopY]);
+
+  useEffect(() => {
+    return () => {
+      planeGeo.dispose();
+      shimmerMat.dispose();
+    };
+  }, [planeGeo, shimmerMat]);
+
+  useFrame((state) => {
+    shimmerMat.uniforms.uTime.value = state.clock.elapsedTime;
+  });
+
+  if (grassCells.length === 0) return null;
+
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[planeGeo, shimmerMat, grassCells.length]}
+      renderOrder={1}
+      raycast={() => null}
+      dispose={null}
+    />
+  );
+};
+
 export const EntranceTunnelPortal: React.FC<{
   position: [number, number, number];
   yaw: number;
   biome: BiomeType;
 }> = ({ position, yaw, biome }) => {
+  const vortexRef = useRef<THREE.Mesh>(null);
   const pillarColor =
     biome === 'snow'
       ? '#64748b'
       : biome === 'castle' || biome === 'graveyard'
-        ? '#3f3f46'
+        ? '#30204E'
         : biome === 'coast' || biome === 'arid'
-          ? '#785a3c'
+          ? '#855836'
           : '#57534e';
   const capColor = biome === 'snow' ? '#e2e8f0' : '#E8A317';
 
+  useFrame((state) => {
+    if (!vortexRef.current) return;
+    const t = state.clock.elapsedTime;
+    vortexRef.current.rotation.z = t * 1.4;
+    const pulse = 1 + Math.sin(t * 3.0) * 0.06;
+    vortexRef.current.scale.set(pulse, pulse, 1);
+  });
+
   return (
     <group position={position} rotation={[0, yaw, 0]}>
-      {/* Recessed dark portal threshold */}
+      {/* Recessed dark Bibitopia portal threshold */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, -0.04]} renderOrder={2} raycast={() => null}>
-        <circleGeometry args={[0.31, 24]} />
-        <meshBasicMaterial color="#201336" transparent opacity={0.82} depthWrite={false} side={THREE.DoubleSide} />
+        <circleGeometry args={[0.34, 24]} />
+        <meshBasicMaterial color="#30204E" transparent opacity={0.88} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={3} raycast={() => null}>
-        <ringGeometry args={[0.3, 0.45, 28]} />
-        <meshBasicMaterial color="#B9A5E8" transparent opacity={0.88} depthWrite={false} side={THREE.DoubleSide} />
+        <ringGeometry args={[0.31, 0.48, 28]} />
+        <meshBasicMaterial color="#B9A5E8" transparent opacity={0.92} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      {/* Rear flanking pillars (positioned behind startWp so path ahead stays unobstructed) */}
-      {([-0.42, 0.42] as const).map((px, idx) => (
+
+      {/* Chunky Rear Flanking Pillars with Bibitopia Purple & Gold Trim */}
+      {([-0.44, 0.44] as const).map((px, idx) => (
         <group key={idx} position={[px, 0, -0.18]}>
-          <mesh position={[0, 0.19, 0]} raycast={() => null}>
-            <boxGeometry args={[0.13, 0.38, 0.15]} />
-            <meshStandardMaterial color={pillarColor} roughness={0.85} />
+          {/* Stepped base */}
+          <mesh position={[0, 0.05, 0]} castShadow receiveShadow raycast={() => null}>
+            <boxGeometry args={[0.2, 0.1, 0.22]} />
+            <meshStandardMaterial color="#30204E" roughness={0.65} />
           </mesh>
-          <mesh position={[0, 0.41, 0]} raycast={() => null}>
-            <boxGeometry args={[0.16, 0.06, 0.18]} />
-            <meshStandardMaterial color={capColor} roughness={0.55} />
+          {/* Chunky shaft */}
+          <mesh position={[0, 0.24, 0]} castShadow receiveShadow raycast={() => null}>
+            <boxGeometry args={[0.15, 0.34, 0.17]} />
+            <meshStandardMaterial color={pillarColor} roughness={0.7} />
+          </mesh>
+          {/* Purple accent band */}
+          <mesh position={[0, 0.36, 0]} castShadow raycast={() => null}>
+            <boxGeometry args={[0.17, 0.05, 0.19]} />
+            <meshStandardMaterial color="#5B3A92" roughness={0.45} />
+          </mesh>
+          {/* Gold cap */}
+          <mesh position={[0, 0.44, 0]} castShadow raycast={() => null}>
+            <boxGeometry args={[0.2, 0.07, 0.21]} />
+            <meshStandardMaterial color={capColor} roughness={0.35} metalness={0.2} />
           </mesh>
         </group>
       ))}
-      <mesh position={[0, 0.04, -0.18]} renderOrder={3} raycast={() => null}>
-        <torusGeometry args={[0.42, 0.05, 10, 24, Math.PI]} />
+
+      {/* Chunky Archway & Keystone Crest */}
+      <mesh position={[0, 0.08, -0.18]} castShadow renderOrder={3} raycast={() => null}>
+        <torusGeometry args={[0.44, 0.068, 12, 24, Math.PI]} />
         <meshStandardMaterial
-          color="#B9A5E8"
+          color="#5B3A92"
           emissive="#5B3A92"
-          emissiveIntensity={1.0}
-          roughness={0.3}
+          emissiveIntensity={0.45}
+          roughness={0.35}
+        />
+      </mesh>
+      <mesh position={[0, 0.52, -0.18]} castShadow renderOrder={3} raycast={() => null}>
+        <boxGeometry args={[0.18, 0.12, 0.16]} />
+        <meshStandardMaterial color="#E8A317" roughness={0.32} metalness={0.25} />
+      </mesh>
+
+      {/* Swirling Portal Vortex Core */}
+      <mesh ref={vortexRef} position={[0, 0.24, -0.2]} renderOrder={3} raycast={() => null}>
+        <ringGeometry args={[0.08, 0.29, 6]} />
+        <meshBasicMaterial
+          color="#F6F4EF"
+          transparent
+          opacity={0.72}
+          depthWrite={false}
+          side={THREE.DoubleSide}
         />
       </mesh>
     </group>

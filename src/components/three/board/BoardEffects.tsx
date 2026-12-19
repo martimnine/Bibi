@@ -105,31 +105,41 @@ export const DefenseShield3D: React.FC<{
 
   return (
     <group ref={shieldRef} position={position} scale={scale}>
+      {/* Gold outer backing rim for chunky Brawl Stars readability */}
+      <mesh geometry={shieldGeo} scale={[1.14, 1.12, 0.72]} position={[0, 0, -0.012]} castShadow>
+        <meshStandardMaterial
+          color="#E8A317"
+          emissive="#E8A317"
+          emissiveIntensity={0.28}
+          roughness={0.28}
+          metalness={0.35}
+        />
+      </mesh>
       <mesh geometry={shieldGeo} castShadow>
         <meshStandardMaterial
           color={color}
           emissive={color}
-          emissiveIntensity={0.7}
-          roughness={0.25}
-          metalness={0.35}
+          emissiveIntensity={0.75}
+          roughness={0.22}
+          metalness={0.32}
         />
       </mesh>
-      <mesh position={[0, 0, 0.06]}>
-        <boxGeometry args={[0.06, 0.22, 0.025]} />
+      <mesh position={[0, 0, 0.062]}>
+        <boxGeometry args={[0.072, 0.24, 0.03]} />
         <meshStandardMaterial
-          color="#f8fafc"
+          color="#F6F4EF"
           emissive="#ffffff"
-          emissiveIntensity={0.4}
-          roughness={0.3}
+          emissiveIntensity={0.45}
+          roughness={0.28}
         />
       </mesh>
-      <mesh position={[0, 0.02, 0.06]}>
-        <boxGeometry args={[0.18, 0.055, 0.025]} />
+      <mesh position={[0, 0.02, 0.062]}>
+        <boxGeometry args={[0.2, 0.068, 0.03]} />
         <meshStandardMaterial
-          color="#f8fafc"
+          color="#F6F4EF"
           emissive="#ffffff"
-          emissiveIntensity={0.4}
-          roughness={0.3}
+          emissiveIntensity={0.45}
+          roughness={0.28}
         />
       </mesh>
     </group>
@@ -154,12 +164,12 @@ export const AnimatedPathChevrons: React.FC<{
 }> = ({ waypoints, y, color, spacing = 0.85, size = 1 }) => {
   const chevronGeo = useMemo(() => {
     const shape = new THREE.Shape();
-    shape.moveTo(0, 0.14 * size);
-    shape.lineTo(0.13 * size, -0.04 * size);
-    shape.lineTo(0.08 * size, -0.09 * size);
-    shape.lineTo(0, 0.03 * size);
-    shape.lineTo(-0.08 * size, -0.09 * size);
-    shape.lineTo(-0.13 * size, -0.04 * size);
+    shape.moveTo(0, 0.165 * size);
+    shape.lineTo(0.155 * size, -0.045 * size);
+    shape.lineTo(0.095 * size, -0.105 * size);
+    shape.lineTo(0, 0.038 * size);
+    shape.lineTo(-0.095 * size, -0.105 * size);
+    shape.lineTo(-0.155 * size, -0.045 * size);
     shape.closePath();
     return new THREE.ShapeGeometry(shape);
   }, [size]);

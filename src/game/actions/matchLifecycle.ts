@@ -102,6 +102,7 @@ export function buildStepSimulationCallbacks(params: {
       }
     },
     onDamageBase: () => soundEngine.playDamageBase(),
+    onCoinPickup: (amount) => soundEngine.playCoinPickup(amount),
     onLowHpCapturePrompt: (en) => {
       if (!triggers.lowHpCapture) {
         triggers.lowHpCapture = true;
@@ -113,7 +114,10 @@ export function buildStepSimulationCallbacks(params: {
       }
     },
     onXpUpgradeReady,
-    onGameOver,
+    onGameOver: () => {
+      soundEngine.playDefeat();
+      onGameOver();
+    },
     onVictory: (nextUnlockIndex) => {
       soundEngine.playVictory();
       onVictory(nextUnlockIndex);

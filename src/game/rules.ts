@@ -123,5 +123,12 @@ export {
   type WeatherDisplayInfo,
   type WeatherElementModifier,
 } from './rules/weatherRules';
+export {
+  applyBiomeBossSlamEffect,
+  getBiomeBossAoeRadius,
+  getBiomeBossSlamProfile,
+  getStageBiome,
+  type BiomeBossSlamProfile,
+} from './rules/biomeBossRules';
 
 

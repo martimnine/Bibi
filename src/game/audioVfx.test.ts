@@ -285,3 +285,138 @@ test('boss spawn and victory waves emit boss/victory particle bursts without cha
     true,
   );
 });
+
+test('SoundEngine handles Brawl-style SFX, coin pickups, music modes, volume/mute, and throttling', () => {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  let oscCount = 0;
+
+  class MockAudioContext {
+    currentTime = 0;
+    sampleRate = 44100;
+    state = 'running';
+    destination = {};
+    resume() {
+      return Promise.resolve();
+    }
+    createDynamicsCompressor() {
+      return {
+        threshold: { setValueAtTime() {} },
+        knee: { setValueAtTime() {} },
+        ratio: { setValueAtTime() {} },
+        attack: { setValueAtTime() {} },
+        release: { setValueAtTime() {} },
+        connect() {},
+      };
+    }
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime() {},
+          setTargetAtTime() {},
+          linearRampToValueAtTime() {},
+          exponentialRampToValueAtTime() {},
+        },
+        connect() {},
+      };
+    }
+    createOscillator() {
+      oscCount += 1;
+      return {
+        type: 'triangle',
+        frequency: {
+          setValueAtTime() {},
+          linearRampToValueAtTime() {},
+          exponentialRampToValueAtTime() {},
+        },
+        connect() {},
+        start() {},
+        stop() {},
+      };
+    }
+    createBiquadFilter() {
+      return {
+        type: 'lowpass',
+        frequency: { setValueAtTime() {} },
+        connect() {},
+      };
+    }
+    createBuffer(channels: number, length: number) {
+      return {
+        numberOfChannels: channels,
+        length,
+        getChannelData: () => new Float32Array(length),
+      };
+    }
+    createBufferSource() {
+      return {
+        buffer: null as unknown,
+        connect() {},
+        start() {},
+        stop() {},
+      };
+    }
+  }
+
+  (globalThis as { window?: unknown }).window = {
+    AudioContext: MockAudioContext,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+
+  const engine = new SoundEngine(false);
+  try {
+    // Volume controls clamp cleanly
+    engine.setMasterVolume(1.5);
+    assert.equal(engine.getMasterVolume(), 1);
+    engine.setMusicVolume(-0.2);
+    assert.equal(engine.getMusicVolume(), 0);
+    engine.setMusicVolume(0.4);
+    assert.equal(engine.getMusicVolume(), 0.4);
+    engine.setSfxVolume(0.8);
+    assert.equal(engine.getSfxVolume(), 0.8);
+
+    // Music modes transition cleanly without eager AudioContext creation
+    engine.setMusicMode('lobby');
+    assert.equal(engine.getMusicMode(), 'lobby');
+    assert.equal(oscCount, 0);
+
+    // Unlock via procedural fallback SFX
+    engine.playPlace();
+    const afterPlace = oscCount;
+    assert.ok(afterPlace >= 2);
+
+    // Rapid coin pickup spam is throttled
+    const beforeCoins = oscCount;
+    for (let i = 0; i < 10; i++) {
+      engine.playCoinPickup(15);
+    }
+    assert.equal(oscCount - beforeCoins, 3);
+
+    // Wave start, upgrade fanfare, victory, and defeat stings all play
+    const beforeStings = oscCount;
+    engine.playWaveStart();
+    engine.playUpgrade();
+    engine.playVictory();
+    engine.play('defeat');
+    assert.ok(oscCount > beforeStings);
+
+    // Battle -> Boss music intensification
+    engine.setMusicMode('battle');
+    assert.equal(engine.getMusicMode(), 'battle');
+    engine.setMusicMode('boss');
+    assert.equal(engine.getMusicMode(), 'boss');
+    engine.setMusicDucked(true);
+    engine.setMusicDucked(false);
+
+    // Mute blocks SFX
+    engine.setMuted(true);
+    const mutedOsc = oscCount;
+    engine.playTap();
+    engine.playCoinPickup(10);
+    engine.playWaveStart();
+    assert.equal(oscCount, mutedOsc);
+  } finally {
+    engine.dispose();
+    (globalThis as { window?: unknown }).window = prevWindow;
+  }
+});

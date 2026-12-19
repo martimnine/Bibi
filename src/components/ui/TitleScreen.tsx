@@ -1,13 +1,5 @@
 import React, { useState, useMemo, lazy, Suspense } from 'react';
 import {
-  Map,
-  Network,
-  Play,
-  Settings,
-  Sparkles,
-  Users,
-} from 'lucide-react';
-import {
   computeLobbyMetrics,
   computeLobbyShowcaseIds,
 } from '../../game/rules/lobbyRules';
@@ -15,8 +7,14 @@ import type { GlbCustomAsset, OwnedUnit, StageId } from '../../types/game';
 import {
   FieldCaptureSealIcon,
   FieldCentelhaIcon,
+  FieldCodexTomeIcon,
+  FieldMapScrollIcon,
+  FieldPlayCrestIcon,
+  FieldRosterCrestIcon,
+  FieldSettingsGearIcon,
   FieldStarIcon,
   FieldStudioModelIcon,
+  FieldSynergyIcon,
 } from './icons/FieldNotebookIcons';
 
 const OFFICIAL_HOME_BG_DESKTOP =
@@ -45,6 +43,12 @@ const CaptureEvolutionModal = lazy(() =>
 const SettingsModal = lazy(() =>
   import('./lobby/SettingsModal').then((m) => ({
     default: m.SettingsModal,
+  })),
+);
+
+const LoreCodexModal = lazy(() =>
+  import('./lobby/LoreCodexModal').then((m) => ({
+    default: m.LoreCodexModal,
   })),
 );
 
@@ -166,6 +170,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [synergiesOpen, setSynergiesOpen] = useState(false);
   const [captureModalOpen, setCaptureModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [loreOpen, setLoreOpen] = useState(false);
 
   const metrics = useMemo(
     () =>
@@ -263,16 +268,32 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </button>
 
-        {/* 2. Settings Trigger (Top-Right on Mobile Row 1 & Far-Right on Desktop) */}
-        <button
-          type="button"
-          data-testid="lobby-settings-btn"
-          onClick={() => setSettingsOpen(true)}
-          aria-label="Configurações"
-          className="btd-lobby-settings-btn col-start-2 justify-self-end md:col-start-auto md:order-4 hud-pill-dark inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-[#30204E] text-[#F3E9D2] border-2 border-[#B9A5E8] hover:bg-[#5B3A92] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
-        >
-          <Settings className="w-5 h-5" aria-hidden="true" />
-        </button>
+        {/* 2. Crônicas & Settings Triggers (Top-Right on Mobile Row 1 & Far-Right on Desktop) */}
+        <div className="col-start-2 justify-self-end md:col-start-auto md:order-4 flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-testid="lobby-lore-btn"
+            onClick={() => setLoreOpen(true)}
+            aria-label="Abrir Crônicas de Altaluz"
+            title="Crônicas de Altaluz"
+            className="btd-lobby-pill hud-pill-dark inline-flex items-center justify-center gap-1.5 h-11 sm:h-12 px-2.5 sm:px-3.5 shrink-0 rounded-xl bg-[#30204E] text-[#F3E9D2] border-2 border-[#E8A317]/80 hover:bg-[#5B3A92] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+          >
+            <FieldCodexTomeIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="btd-lobby-sublabel hidden xl:inline font-display font-bold text-xs text-[#F3E9D2]">
+              Crônicas
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="lobby-settings-btn"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Configurações"
+            className="btd-lobby-settings-btn hud-pill-dark inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-[#30204E] text-[#F3E9D2] border-2 border-[#B9A5E8] hover:bg-[#5B3A92] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+          >
+            <FieldSettingsGearIcon className="w-5 h-5" />
+          </button>
+        </div>
 
         {/* 3. Chapter & Stage Progress Selector */}
         <button
@@ -283,10 +304,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-[#3E2B63] border border-[#B9A5E8]/40">
-              <Map
-                className="w-4 h-4 text-[#E8A317]"
-                aria-hidden="true"
-              />
+              <FieldMapScrollIcon className="w-4 h-4" />
             </span>
             <div className="flex flex-col gap-1 text-left min-w-0">
               <div className="flex items-center gap-2 whitespace-nowrap">
@@ -397,17 +415,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               data-open-roster="true"
               onClick={onOpenRoster}
-              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-0.5 sm:gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
             >
-              <Users
-                className="w-5 h-5 sm:w-6 sm:h-6 text-[#B9A5E8] shrink-0"
-                aria-hidden="true"
-              />
+              <FieldRosterCrestIcon className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
               <span className="font-hud font-bold text-[11px] sm:text-sm text-[#F3E9D2] leading-tight whitespace-nowrap">
                 Elenco
-              </span>
-              <span className="btd-lobby-sublabel hidden sm:inline font-mono text-[10px] text-[#B9A5E8] whitespace-nowrap">
-                {metrics.ownedInstanceCount} CRIATURAS
               </span>
             </button>
 
@@ -416,18 +428,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               data-testid="dock-capture-btn"
               onClick={() => setCaptureModalOpen(true)}
-              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-0.5 sm:gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="dock-btn relative min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
             >
-              <Sparkles
-                className="w-5 h-5 sm:w-6 sm:h-6 text-[#E8A317] shrink-0"
-                aria-hidden="true"
-              />
+              {metrics.captureCharges > 0 && (
+                <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E8A317] text-[#30204E] border border-[#30204E] font-mono-num text-[10px] font-extrabold flex items-center justify-center shadow-[0_2px_0_#201336]">
+                  {metrics.captureCharges}
+                </span>
+              )}
+              <FieldCaptureSealIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#E8A317] shrink-0" />
               <span className="font-hud font-bold text-[11px] sm:text-sm text-[#F3E9D2] leading-tight whitespace-nowrap">
                 <span className="sm:hidden">Captura</span>
-                <span className="hidden sm:inline">Captura & ★</span>
-              </span>
-              <span className="btd-lobby-sublabel hidden sm:inline font-mono text-[10px] text-[#B9A5E8] whitespace-nowrap">
-                EVOLUÇÕES
+                <span className="hidden sm:inline">Captura</span>
               </span>
             </button>
 
@@ -439,17 +450,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               onClick={onOpenStageSelector}
               className="dock-play-btn lobby-play-breathe -mt-5 sm:-mt-8 min-h-[70px] sm:min-h-[96px] flex flex-col items-center justify-center gap-1 py-1.5 sm:py-3 px-1 sm:px-3 rounded-xl bg-[#F3E9D2] hover:bg-[#FAF2E3] text-[#30204E] border-2 border-[#E8A317] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
             >
-              <span className="btd-lobby-play-circle inline-flex items-center justify-center w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#5B3A92] text-[#F3E9D2] border-2 border-[#30204E]">
-                <Play
-                  className="w-4 h-4 sm:w-6 sm:h-6 fill-current ml-0.5"
-                  aria-hidden="true"
-                />
+              <span className="btd-lobby-play-circle inline-flex items-center justify-center w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#E8A317] text-[#30204E] border-2 border-[#30204E]">
+                <FieldPlayCrestIcon className="w-4 h-4 sm:w-6 sm:h-6 ml-0.5" />
               </span>
               <span className="font-display font-extrabold text-sm sm:text-xl text-[#30204E] leading-none whitespace-nowrap">
                 Jogar
-              </span>
-              <span className="btd-lobby-sublabel hidden sm:inline font-mono text-[10px] font-semibold text-[#5B3A92] whitespace-nowrap">
-                {metrics.totalChapters} CAPÍTULOS
               </span>
             </button>
 
@@ -458,17 +463,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               data-testid="dock-synergies-btn"
               onClick={() => setSynergiesOpen(true)}
-              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-0.5 sm:gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+              className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
             >
-              <Network
-                className="w-5 h-5 sm:w-6 sm:h-6 text-[#B9A5E8] shrink-0"
-                aria-hidden="true"
-              />
+              <FieldSynergyIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#B9A5E8] shrink-0" />
               <span className="font-hud font-bold text-[11px] sm:text-sm text-[#F3E9D2] leading-tight whitespace-nowrap">
                 Sinergias
-              </span>
-              <span className="btd-lobby-sublabel hidden sm:inline font-mono text-[10px] text-[#B9A5E8] whitespace-nowrap">
-                ROTAS & BÔNUS
               </span>
             </button>
 
@@ -478,7 +477,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 type="button"
                 data-testid="dock-studio-btn"
                 onClick={onOpenStudio}
-                className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-0.5 sm:gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
+                className="dock-btn min-h-[56px] sm:min-h-[68px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 sm:px-2 rounded-lg bg-[#3E2B63] text-[#F3E9D2] border border-[#B9A5E8]/45 hover:bg-[#5B3A92] cursor-pointer transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A317]"
               >
                 <FieldStudioModelIcon
                   className="w-5 h-5 sm:w-6 sm:h-6 text-[#B9A5E8] shrink-0"
@@ -487,9 +486,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <span className="font-hud font-bold text-[11px] sm:text-sm text-[#F3E9D2] leading-tight whitespace-nowrap">
                   <span className="sm:hidden">.GLB</span>
                   <span className="hidden sm:inline">Estúdio .GLB</span>
-                </span>
-                <span className="btd-lobby-sublabel hidden sm:inline font-mono text-[10px] text-[#B9A5E8] whitespace-nowrap">
-                  MODELOS 3D
                 </span>
               </button>
             )}
@@ -552,6 +548,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onToggleAutoWave={onToggleAutoWave}
             onToggleGamepad={onToggleGamepad ?? (() => {})}
             onClose={() => setSettingsOpen(false)}
+          />
+        </Suspense>
+      )}
+      {loreOpen && (
+        <Suspense fallback={null}>
+          <LoreCodexModal
+            open={loreOpen}
+            onClose={() => setLoreOpen(false)}
           />
         </Suspense>
       )}

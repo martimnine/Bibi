@@ -434,6 +434,7 @@ export function App() {
             onChooseStrengthen={(targetInstanceId) =>
               ctrl.handleResolveCaptureChoice('strengthen', targetInstanceId)
             }
+            onDismiss={ctrl.handleDismissCaptureChoice}
           />
         </Suspense>
       )}

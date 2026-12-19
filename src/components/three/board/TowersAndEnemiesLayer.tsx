@@ -1217,14 +1217,17 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
         if (proj.kind === 'bee_swarm') {
           return (
             <group key={proj.id} position={[proj.x, proj.y, proj.z]} rotation={[0, yaw, 0]}>
-              <mesh geometry={sharedProjGeo} scale={0.62}>
+              <mesh geometry={sharedProjGeo} scale={0.68}>
                 <meshBasicMaterial color="#F5D033" />
               </mesh>
-              <mesh geometry={sharedProjGeo} position={[0.09, 0.05, -0.06]} scale={0.44}>
+              <mesh geometry={sharedProjGeo} position={[0.09, 0.05, -0.06]} scale={0.46}>
                 <meshBasicMaterial color="#E6A820" />
               </mesh>
-              <mesh geometry={sharedProjGeo} position={[-0.09, -0.04, -0.06]} scale={0.44}>
+              <mesh geometry={sharedProjGeo} position={[-0.09, -0.04, -0.06]} scale={0.46}>
                 <meshBasicMaterial color="#5C3317" />
+              </mesh>
+              <mesh geometry={sharedProjGeo} position={[0, 0, -0.22]} scale={[0.38, 0.38, 2.2]}>
+                <meshBasicMaterial color="#fde047" transparent opacity={0.42} depthWrite={false} />
               </mesh>
             </group>
           );
@@ -1232,11 +1235,14 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
         if (proj.kind === 'water_jet') {
           return (
             <group key={proj.id} position={[proj.x, proj.y, proj.z]} rotation={[0, yaw, 0]}>
-              <mesh geometry={sharedProjGeo} scale={[0.58, 0.58, 2.75]}>
+              <mesh geometry={sharedProjGeo} scale={[0.64, 0.64, 3.1]}>
                 <meshBasicMaterial color={proj.isSpecial ? '#2ABDB4' : '#7EE2D8'} />
               </mesh>
-              <mesh geometry={sharedProjGeo} scale={[0.32, 0.32, 2.15]}>
+              <mesh geometry={sharedProjGeo} scale={[0.36, 0.36, 2.3]}>
                 <meshBasicMaterial color="#E0F2FE" />
+              </mesh>
+              <mesh geometry={sharedProjGeo} position={[0, 0, -0.26]} scale={[0.42, 0.42, 2.8]}>
+                <meshBasicMaterial color="#bae6fd" transparent opacity={0.38} depthWrite={false} />
               </mesh>
             </group>
           );
@@ -1253,13 +1259,16 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
               key={proj.id}
               position={[proj.x, proj.y, proj.z]}
               rotation={[tumbleAngle, yaw, tumbleAngle * 0.5]}
-              scale={proj.isSpecial ? 1.25 : 1}
+              scale={proj.isSpecial ? 1.28 : 1.05}
             >
               <mesh geometry={sharedFlaskGeo}>
                 <meshBasicMaterial color={flaskColor} />
               </mesh>
               <mesh geometry={sharedFlaskNeckGeo} position={[0, 0.085, 0]}>
                 <meshBasicMaterial color="#D4A76A" />
+              </mesh>
+              <mesh geometry={sharedProjGeo} position={[0, 0, -0.14]} scale={[0.48, 0.48, 1.4]}>
+                <meshBasicMaterial color={flaskColor} transparent opacity={0.36} depthWrite={false} />
               </mesh>
             </group>
           );
@@ -1275,26 +1284,40 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
               <mesh geometry={sharedDartGeo}>
                 <meshBasicMaterial color={proj.isSpecial ? '#E8A317' : '#C7E8FA'} />
               </mesh>
-              <mesh geometry={sharedProjGeo} position={[0, 0, -0.14]} scale={[0.32, 0.32, 1.3]}>
+              <mesh geometry={sharedProjGeo} position={[0, 0, -0.18]} scale={[0.36, 0.36, 1.8]}>
                 <meshBasicMaterial
                   color={proj.isSpecial ? '#a855f7' : '#6366f1'}
                   transparent
-                  opacity={0.7}
+                  opacity={0.72}
+                  depthWrite={false}
                 />
               </mesh>
             </group>
           );
         }
+        const coreScale = isBolt ? [0.8, 0.8, 2.5] : proj.isSpecial ? [1.6, 1.6, 1.85] : [1.05, 1.05, 1.2];
+        const trailLen = proj.isSpecial ? 3.4 : isBolt ? 3.6 : 2.3;
         return (
-          <mesh
+          <group
             key={proj.id}
-            geometry={sharedProjGeo}
             position={[proj.x, proj.y, proj.z]}
             rotation={[0, yaw, 0]}
-            scale={isBolt ? [0.75, 0.75, 2.3] : proj.isSpecial ? 1.55 : 1}
           >
-            <meshBasicMaterial color={proj.color} />
-          </mesh>
+            <mesh geometry={sharedProjGeo} scale={coreScale as [number, number, number]}>
+              <meshBasicMaterial color={proj.color} />
+            </mesh>
+            <mesh geometry={sharedProjGeo} scale={proj.isSpecial ? 0.82 : 0.56}>
+              <meshBasicMaterial color="#ffffff" transparent opacity={0.85} depthWrite={false} />
+            </mesh>
+            <mesh geometry={sharedProjGeo} position={[0, 0, -0.18]} scale={[0.52, 0.52, trailLen]}>
+              <meshBasicMaterial
+                color={proj.color}
+                transparent
+                opacity={proj.isSpecial ? 0.52 : 0.36}
+                depthWrite={false}
+              />
+            </mesh>
+          </group>
         );
       })}
 
@@ -1303,15 +1326,30 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
         const isRastreiro = eproj.sourceEnemyKind === 'rastreiro';
         const yaw = Math.atan2(eproj.targetX - eproj.x, eproj.targetZ - eproj.z);
         return (
-          <mesh
+          <group
             key={eproj.id}
-            geometry={sharedProjGeo}
             position={[eproj.x, eproj.y, eproj.z]}
             rotation={[0, yaw, 0]}
-            scale={isRastreiro ? [0.75, 0.75, 2.25] : 1.15}
           >
-            <meshBasicMaterial color={eproj.color} />
-          </mesh>
+            <mesh
+              geometry={sharedProjGeo}
+              scale={isRastreiro ? [0.8, 0.8, 2.4] : 1.2}
+            >
+              <meshBasicMaterial color={eproj.color} />
+            </mesh>
+            <mesh
+              geometry={sharedProjGeo}
+              position={[0, 0, -0.18]}
+              scale={[0.45, 0.45, isRastreiro ? 3.0 : 2.2]}
+            >
+              <meshBasicMaterial
+                color={eproj.color}
+                transparent
+                opacity={0.42}
+                depthWrite={false}
+              />
+            </mesh>
+          </group>
         );
       })}
 

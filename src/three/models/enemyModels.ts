@@ -100,6 +100,12 @@ export function createEnemyModel(
     body.add(spawnPoint);
   }
 
+  // Chunkier stylized silhouettes and slightly larger expressive heads for enemies
+  body.scale.set(1.07, 0.98, 1.07);
+  if (res.head) {
+    res.head.scale.multiplyScalar(1.08);
+  }
+
   return {
     ...res,
     mesh: res.mesh || body,

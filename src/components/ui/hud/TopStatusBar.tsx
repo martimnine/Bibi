@@ -145,10 +145,12 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
   const [synergyPopoverOpen, setSynergyPopoverOpen] = useState(false);
   const [livesFlashing, setLivesFlashing] = useState(false);
   const [goldFlashing, setGoldFlashing] = useState(false);
+  const [captureFlashing, setCaptureFlashing] = useState(false);
   const [waveFlashing, setWaveFlashing] = useState(false);
   const prevLivesRef = React.useRef(lives);
   const prevGoldRef = React.useRef(gold);
-  const prevWaveActiveRef = React.useRef(waveActive);
+  const prevCaptureRef = React.useRef(captureCharges);
+  const prevWaveKeyRef = React.useRef(`${waveIndex}-${waveActive}`);
 
   const triggerHaptic = (ms = 15) => {
     try {
@@ -161,31 +163,41 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
   };
 
   React.useEffect(() => {
-    if (lives < prevLivesRef.current) {
+    if (lives !== prevLivesRef.current) {
+      prevLivesRef.current = lives;
       setLivesFlashing(true);
-      const t = setTimeout(() => setLivesFlashing(false), 400);
+      const t = setTimeout(() => setLivesFlashing(false), 420);
       return () => clearTimeout(t);
     }
-    prevLivesRef.current = lives;
   }, [lives]);
 
   React.useEffect(() => {
-    if (gold > prevGoldRef.current) {
+    if (gold !== prevGoldRef.current) {
+      prevGoldRef.current = gold;
       setGoldFlashing(true);
-      const t = setTimeout(() => setGoldFlashing(false), 400);
+      const t = setTimeout(() => setGoldFlashing(false), 420);
       return () => clearTimeout(t);
     }
-    prevGoldRef.current = gold;
   }, [gold]);
 
   React.useEffect(() => {
-    if (waveActive !== prevWaveActiveRef.current) {
-      setWaveFlashing(true);
-      const t = setTimeout(() => setWaveFlashing(false), 400);
+    if (captureCharges !== prevCaptureRef.current) {
+      prevCaptureRef.current = captureCharges;
+      setCaptureFlashing(true);
+      const t = setTimeout(() => setCaptureFlashing(false), 420);
       return () => clearTimeout(t);
     }
-    prevWaveActiveRef.current = waveActive;
-  }, [waveActive]);
+  }, [captureCharges]);
+
+  React.useEffect(() => {
+    const waveKey = `${waveIndex}-${waveActive}`;
+    if (waveKey !== prevWaveKeyRef.current) {
+      prevWaveKeyRef.current = waveKey;
+      setWaveFlashing(true);
+      const t = setTimeout(() => setWaveFlashing(false), 420);
+      return () => clearTimeout(t);
+    }
+  }, [waveIndex, waveActive]);
 
   const currentStage = STAGES[stageId];
   const stageWeather = getStageWeather(currentStage);
@@ -210,27 +222,27 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           className="btd-hud-pill px-2.5 sm:px-3.5 min-h-[44px] flex items-center gap-2.5 sm:gap-3.5"
           aria-label="Recursos da partida"
         >
-          <span className="btd-landscape-topbar-label hidden md:inline font-display font-bold text-xs sm:text-sm text-[#F3E9D2] pr-2 border-r border-[#5B3A92]/80">
+          <span className="btd-landscape-topbar-label btd-title-stroke-sm hidden md:inline font-display font-extrabold text-xs sm:text-sm text-[#F3E9D2] pr-2 border-r border-[#5B3A92]/80">
             Bibitopia TD
           </span>
 
-          <div className={`flex items-center gap-1 text-[#B9A5E8] transition-all ${livesFlashing ? 'btd-flash-rose rounded px-1' : ''}`} title="Vidas">
+          <div className={`flex items-center gap-1 text-[#B9A5E8] transition-all ${livesFlashing ? 'btd-pop-rose rounded px-1' : ''}`} title="Vidas">
             <FieldHeartIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" />
-            <span className="font-mono-num text-xs sm:text-sm font-bold text-[#F3E9D2]">
+            <span className="font-mono-num btd-num-stroke text-xs sm:text-sm font-bold text-[#F3E9D2]">
               {lives} <span className="hidden sm:inline font-hud text-[10px] font-semibold tracking-wide text-[#B9A5E8]">VIDAS</span>
             </span>
           </div>
 
-          <div className={`flex items-center gap-1 text-[#E8A317] transition-all ${goldFlashing ? 'btd-flash-gold rounded px-1' : ''}`} title="Ouro">
+          <div className={`flex items-center gap-1 text-[#E8A317] transition-all ${goldFlashing ? 'btd-pop-gold rounded px-1' : ''}`} title="Ouro">
             <FieldCoinIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" />
-            <span className="font-mono-num text-xs sm:text-sm font-bold text-[#F3E9D2]">
+            <span className="font-mono-num btd-num-stroke text-xs sm:text-sm font-bold text-[#FFD24C]">
               {gold} <span className="hidden sm:inline font-hud text-[10px] font-semibold tracking-wide text-[#E8A317]">OURO</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-1 text-[#B9A5E8]" title="Cargas de Captura">
+          <div className={`flex items-center gap-1 text-[#B9A5E8] transition-all ${captureFlashing ? 'btd-pop-violet rounded px-1' : ''}`} title="Cargas de Captura">
             <FieldCaptureSealIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="font-mono-num text-xs sm:text-sm font-bold text-[#F3E9D2]">
+            <span className="font-mono-num btd-num-stroke text-xs sm:text-sm font-bold text-[#F3E9D2]">
               {captureCharges} <span className="hidden lg:inline font-hud text-[10px] font-semibold tracking-wide text-[#B9A5E8]">CAPTURAS</span>
             </span>
           </div>
@@ -254,7 +266,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             <span className="hidden sm:inline text-[11px] font-bold text-[#B9A5E8]">
               ONDA
             </span>
-            <span className="font-mono-num text-xs sm:text-sm font-bold text-[#F3E9D2]">
+            <span className="font-mono-num btd-num-stroke text-xs sm:text-sm font-bold text-[#F3E9D2]">
               {Math.min(waveIndex + 1, stageWavesLength)}/{stageWavesLength}
             </span>
           </button>
@@ -304,7 +316,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
 
           {showWeatherPopover && (
             <div
-              className="pointer-events-auto absolute top-full mt-1.5 left-0 z-30 btd-panel p-3 min-w-[220px] max-w-[90vw] space-y-2"
+              className="btd-popover-pop pointer-events-auto absolute top-full mt-1.5 left-0 z-30 btd-panel p-3 min-w-[220px] max-w-[90vw] space-y-2"
               role="dialog"
               aria-label={`Clima atual: ${weatherInfo.name}`}
             >
@@ -564,7 +576,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
       {/* On-Demand Wave Preview Popover (hidden by default to keep screen clean) */}
       {wavePopoverOpen && currentWave && (
         <div
-          className="pointer-events-auto absolute top-full mt-1.5 left-0 z-30 btd-panel p-3 min-w-[210px] max-w-[90vw] space-y-2"
+          className="btd-popover-pop pointer-events-auto absolute top-full mt-1.5 left-0 z-30 btd-panel p-3 min-w-[210px] max-w-[90vw] space-y-2"
           role="dialog"
           aria-label="Detalhes da onda atual"
         >
@@ -601,7 +613,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
       {/* Mobile Active Synergies Popover */}
       {synergyPopoverOpen && activeTierSynergies.length > 0 && (
         <div
-          className="pointer-events-auto sm:hidden absolute top-full mt-1.5 left-0 z-30 btd-panel p-3 min-w-[210px] max-w-[90vw] space-y-1.5"
+          className="btd-popover-pop pointer-events-auto sm:hidden absolute top-full mt-1.5 left-0 z-30 btd-panel p-3 min-w-[210px] max-w-[90vw] space-y-1.5"
           role="dialog"
           aria-label="Sinergias ativas da equipe"
         >

@@ -89,11 +89,11 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] bg-[#1A1830]/82 overflow-y-auto overscroll-contain custom-scroll"
+      className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] bg-[#1A1830]/82 overflow-y-auto overscroll-contain custom-scroll"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain custom-scroll p-5 sm:p-7 text-center space-y-4 rounded-3xl border-[2.5px] border-[#30204E] shadow-[6px_8px_0_#30204E] bg-[#F3E9D2] text-[#30204E] relative">
+      <div className="btd-modal-bounce w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain custom-scroll p-5 sm:p-7 text-center space-y-4 rounded-3xl border-[2.5px] border-[#30204E] shadow-[6px_8px_0_#30204E] bg-[#F3E9D2] text-[#30204E] relative">
         {status === 'paused' && (
           <>
             <div className="space-y-1">

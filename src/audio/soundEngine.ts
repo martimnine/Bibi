@@ -1,12 +1,16 @@
 import { registerKenneyUiAudio } from './kenneyUiAudio';
+import { MusicSequencer, type MusicMode } from './musicSequencer';
 import {
   synthesizeCaptureSound,
+  synthesizeCoinPickupSound,
   synthesizeDefeatSound,
   synthesizeEvolveSound,
   synthesizeHitSound,
+  synthesizePlacePopSound,
   synthesizeSequence,
   synthesizeShotSound,
   synthesizeSpecialSound,
+  synthesizeTapClickSound,
   synthesizeVictorySound,
   synthesizeWaveStartSound,
   type AudioEnvelopeOptions,
@@ -15,20 +19,32 @@ import {
 } from './soundPresets';
 
 export type { HitEffectiveness } from './soundPresets';
+export type { MusicMode } from './musicSequencer';
 
-const MASTER_VOLUME = 0.72;
+const DEFAULT_MASTER_VOLUME = 0.72;
+const DEFAULT_SFX_VOLUME = 1.0;
 const SHOT_THROTTLE_MS = 70;
 const HIT_THROTTLE_MS = 65;
 const FAINT_THROTTLE_MS = 85;
+const COIN_THROTTLE_MS = 65;
+const TAP_THROTTLE_MS = 5;
 const UI_THROTTLE_MS = 28;
+const EVOLVE_THROTTLE_MS = 120;
+const OUTCOME_THROTTLE_MS = 250;
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private softLimiter: WaveShaperNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
+  private masterVolume = DEFAULT_MASTER_VOLUME;
+  private sfxVolume = DEFAULT_SFX_VOLUME;
+  private readonly music = new MusicSequencer();
+  private unlockListenerAttached = false;
+  private unlockHandler: (() => void) | null = null;
 
   private readonly registeredKeys = new Set<string>();
   private readonly rawBuffers = new Map<string, ArrayBuffer>();
@@ -39,7 +55,14 @@ export class SoundEngine {
   private lastShotMs = -Infinity;
   private lastHitMs = -Infinity;
   private lastFaintMs = -Infinity;
+  private lastCoinMs = -Infinity;
+  private lastTapMs = -Infinity;
+  private lastPlaceMs = -Infinity;
+  private lastRecallMs = -Infinity;
   private lastUiMs = -Infinity;
+  private lastEvolveMs = -Infinity;
+  private lastWaveStartMs = -Infinity;
+  private lastOutcomeMs = -Infinity;
 
   constructor(autoRegisterKenney = true) {
     if (autoRegisterKenney) {
@@ -78,14 +101,102 @@ export class SoundEngine {
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
+    this.music.setMuted(muted, this.ctx);
     if (this.masterGain && this.ctx) {
       const now = this.ctx.currentTime;
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : MASTER_VOLUME, now, 0.015);
+      this.masterGain.gain.setTargetAtTime(
+        muted ? 0 : this.masterVolume,
+        now,
+        0.015,
+      );
     }
   }
 
   public isMuted(): boolean {
     return this.muted;
+  }
+
+  public setMasterVolume(volume: number): void {
+    this.masterVolume = Math.max(0, Math.min(1, volume));
+    if (this.masterGain && this.ctx && !this.muted) {
+      this.masterGain.gain.setTargetAtTime(
+        this.masterVolume,
+        this.ctx.currentTime,
+        0.02,
+      );
+    }
+  }
+
+  public getMasterVolume(): number {
+    return this.masterVolume;
+  }
+
+  public setSfxVolume(volume: number): void {
+    this.sfxVolume = Math.max(0, Math.min(1, volume));
+    if (this.sfxGain && this.ctx) {
+      this.sfxGain.gain.setTargetAtTime(
+        this.sfxVolume,
+        this.ctx.currentTime,
+        0.02,
+      );
+    }
+  }
+
+  public getSfxVolume(): number {
+    return this.sfxVolume;
+  }
+
+  public setMusicVolume(volume: number): void {
+    this.music.setVolume(volume, this.ctx);
+  }
+
+  public getMusicVolume(): number {
+    return this.music.getVolume();
+  }
+
+  public setMusicMode(mode: MusicMode): void {
+    if (mode !== 'none' && !this.ctx && !this.muted) {
+      this.attachUnlockListener();
+    }
+    this.music.setMode(mode, this.ctx, this.masterGain);
+  }
+
+  public getMusicMode(): MusicMode {
+    return this.music.getMode();
+  }
+
+  public setMusicDucked(ducked: boolean): void {
+    this.music.setDucked(ducked, this.ctx);
+  }
+
+  public dispose(): void {
+    this.detachUnlockListener();
+    this.music.dispose();
+  }
+
+  private attachUnlockListener(): void {
+    if (this.unlockListenerAttached || typeof window === 'undefined') return;
+    if (typeof window.addEventListener !== 'function') return;
+    this.unlockListenerAttached = true;
+    this.unlockHandler = () => {
+      if (this.muted) return;
+      const ctx = this.ensureContext();
+      if (ctx) {
+        this.detachUnlockListener();
+      }
+    };
+    window.addEventListener('pointerdown', this.unlockHandler, { passive: true });
+    window.addEventListener('keydown', this.unlockHandler, { passive: true });
+  }
+
+  private detachUnlockListener(): void {
+    if (!this.unlockListenerAttached || !this.unlockHandler) return;
+    this.unlockListenerAttached = false;
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('pointerdown', this.unlockHandler);
+      window.removeEventListener('keydown', this.unlockHandler);
+    }
+    this.unlockHandler = null;
   }
 
   private nowMs(): number {
@@ -117,17 +228,22 @@ export class SoundEngine {
 
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.setValueAtTime(
-          this.muted ? 0 : MASTER_VOLUME,
+          this.muted ? 0 : this.masterVolume,
           this.ctx.currentTime,
         );
+
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.setValueAtTime(this.sfxVolume, this.ctx.currentTime);
 
         if (typeof this.ctx.createWaveShaper === 'function') {
           this.softLimiter = this.ctx.createWaveShaper();
           this.softLimiter.curve = this.createSoftLimiterCurve();
           this.softLimiter.oversample = '2x';
+          this.sfxGain.connect(this.compressor);
           this.compressor.connect(this.softLimiter);
           this.softLimiter.connect(this.masterGain);
         } else {
+          this.sfxGain.connect(this.compressor);
           this.compressor.connect(this.masterGain);
         }
         this.masterGain.connect(this.ctx.destination);
@@ -138,10 +254,17 @@ export class SoundEngine {
     }
 
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => {});
+      void this.ctx
+        .resume()
+        .then(() => {
+          this.music.sync(this.ctx, this.masterGain);
+        })
+        .catch(() => {});
     }
 
+    this.detachUnlockListener();
     this.decodeAllPending();
+    this.music.sync(this.ctx, this.masterGain);
     return this.ctx;
   }
 
@@ -211,10 +334,15 @@ export class SoundEngine {
   }
 
   private getOutputNode(ctx: AudioContext): AudioNode {
-    return this.compressor ?? this.masterGain ?? ctx.destination;
+    return this.sfxGain ?? this.compressor ?? this.masterGain ?? ctx.destination;
   }
 
-  private playCustomBuffer(key: string, volume = 0.55, pitchJitter = 0): boolean {
+  private playCustomBuffer(
+    key: string,
+    volume = 0.55,
+    pitchJitter = 0,
+    baseRate = 1,
+  ): boolean {
     const ctx = this.ensureContext();
     if (!ctx) return false;
     const buffer = this.decodedBuffers.get(key);
@@ -224,11 +352,11 @@ export class SoundEngine {
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       if (
-        pitchJitter > 0 &&
+        (pitchJitter > 0 || baseRate !== 1) &&
         source.playbackRate &&
         typeof source.playbackRate.setValueAtTime === 'function'
       ) {
-        const rate = 1 + (Math.random() * 2 - 1) * pitchJitter;
+        const rate = baseRate + (Math.random() * 2 - 1) * pitchJitter;
         source.playbackRate.setValueAtTime(rate, ctx.currentTime);
       }
       const gain = ctx.createGain();
@@ -361,41 +489,28 @@ export class SoundEngine {
 
   public playTap(): void {
     if (this.muted) return;
-    if (this.playCustomBuffer('tap', 0.5, 0.035)) return;
-    const jitter = 0.96 + Math.random() * 0.08;
-    this.playTone({
-      freqStart: 540 * jitter,
-      freqEnd: 780 * jitter,
-      duration: 0.045,
-      type: 'triangle',
-      gainLevel: 0.06,
-    });
+    const now = this.nowMs();
+    if (now - this.lastTapMs < TAP_THROTTLE_MS) return;
+    this.lastTapMs = now;
+    if (this.playCustomBuffer('tap', 0.62, 0.04, 1.1)) return;
+    synthesizeTapClickSound(this.drivers);
   }
 
   public playPlace(): void {
     if (this.muted) return;
-    if (this.playCustomBuffer('place', 0.6, 0.025)) return;
-    const jitter = 0.97 + Math.random() * 0.06;
-    this.playTone({
-      freqStart: 260 * jitter,
-      freqEnd: 520 * jitter,
-      duration: 0.085,
-      type: 'triangle',
-      gainLevel: 0.07,
-    });
-    this.playTone({
-      freqStart: 390 * jitter,
-      freqEnd: 780 * jitter,
-      duration: 0.09,
-      type: 'sine',
-      gainLevel: 0.04,
-      delay: 0.02,
-    });
+    const now = this.nowMs();
+    if (now - this.lastPlaceMs < UI_THROTTLE_MS) return;
+    this.lastPlaceMs = now;
+    if (this.playCustomBuffer('place', 0.68, 0.03, 1.08)) return;
+    synthesizePlacePopSound(this.drivers);
   }
 
   public playRecall(): void {
     if (this.muted) return;
-    if (this.playCustomBuffer('recall', 0.5, 0.025)) return;
+    const now = this.nowMs();
+    if (now - this.lastRecallMs < UI_THROTTLE_MS) return;
+    this.lastRecallMs = now;
+    if (this.playCustomBuffer('recall', 0.54, 0.025)) return;
     const jitter = 0.97 + Math.random() * 0.06;
     this.playTone({
       freqStart: 460 * jitter,
@@ -474,23 +589,47 @@ export class SoundEngine {
     });
   }
 
+  public playCoinPickup(amount = 10): void {
+    if (this.muted) return;
+    const now = this.nowMs();
+    if (now - this.lastCoinMs < COIN_THROTTLE_MS) return;
+    this.lastCoinMs = now;
+    synthesizeCoinPickupSound(this.drivers, amount);
+  }
+
   public playEvolve(): void {
     if (this.muted) return;
+    const now = this.nowMs();
+    if (now - this.lastEvolveMs < EVOLVE_THROTTLE_MS) return;
+    this.lastEvolveMs = now;
     synthesizeEvolveSound(this.drivers);
+  }
+
+  public playUpgrade(): void {
+    this.playEvolve();
   }
 
   public playWaveStart(): void {
     if (this.muted) return;
+    const now = this.nowMs();
+    if (now - this.lastWaveStartMs < EVOLVE_THROTTLE_MS) return;
+    this.lastWaveStartMs = now;
     synthesizeWaveStartSound(this.drivers);
   }
 
   public playVictory(): void {
     if (this.muted) return;
+    const now = this.nowMs();
+    if (now - this.lastOutcomeMs < OUTCOME_THROTTLE_MS) return;
+    this.lastOutcomeMs = now;
     synthesizeVictorySound(this.drivers);
   }
 
   public playDefeat(): void {
     if (this.muted) return;
+    const now = this.nowMs();
+    if (now - this.lastOutcomeMs < OUTCOME_THROTTLE_MS) return;
+    this.lastOutcomeMs = now;
     synthesizeDefeatSound(this.drivers);
   }
 
@@ -528,7 +667,12 @@ export class SoundEngine {
         this.playError();
         break;
       case 'evolve':
+      case 'upgrade':
         this.playEvolve();
+        break;
+      case 'coin':
+      case 'coin_pickup':
+        this.playCoinPickup();
         break;
       case 'capture_success':
         this.playCaptureAttempt(true);

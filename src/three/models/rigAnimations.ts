@@ -1508,16 +1508,32 @@ function applyEvolveMotion(rig: ProceduralRigParts, progress: number): void {
 function applyHitRecoil(rig: ProceduralRigParts, hitRecoil: number): void {
   const r = clamp01(hitRecoil);
   if (r <= 0.001) return;
-  const flinch = Math.sin(r * Math.PI) * 0.65 + r * 0.35;
+  const flinch = Math.sin(r * Math.PI) * 0.72 + r * 0.28;
+  const spring = Math.sin(r * Math.PI * 2.5) * r * 0.08;
   const side = Math.sin(rig.unitSeed * 7.3) >= 0 ? 1 : -1;
-  rig.body.rotation.x -= flinch * 0.16;
-  rig.body.rotation.z += side * flinch * 0.09;
-  rig.body.scale.multiplyScalar(1 - flinch * 0.04);
-  if (rig.head) {
-    rig.head.rotation.x -= flinch * 0.14;
+
+  // Snappy squash-and-stretch impact + knockback tilt
+  const baseScale = rig.body.userData?.restScale as THREE.Vector3 | undefined;
+  const sy = Math.max(0.74, 1 - flinch * 0.2 + spring);
+  const sxz = 1 / Math.sqrt(sy);
+  if (baseScale) {
+    rig.body.scale.set(baseScale.x * sxz, baseScale.y * sy, baseScale.z * sxz);
+  } else {
+    rig.body.scale.set(sxz, sy, sxz);
   }
-  if (rig.earL) rig.earL.rotation.z -= flinch * 0.18;
-  if (rig.earR) rig.earR.rotation.z += flinch * 0.18;
+
+  rig.body.rotation.x -= flinch * 0.26;
+  rig.body.rotation.z += side * flinch * 0.12;
+  rig.body.position.z -= flinch * 0.07;
+
+  if (rig.head) {
+    rig.head.rotation.x -= flinch * 0.24;
+    rig.head.rotation.z -= side * flinch * 0.1;
+  }
+  if (rig.armL) rig.armL.rotation.z -= flinch * 0.32;
+  if (rig.armR) rig.armR.rotation.z += flinch * 0.32;
+  if (rig.earL) rig.earL.rotation.z -= flinch * 0.28;
+  if (rig.earR) rig.earR.rotation.z += flinch * 0.28;
 }
 
 function applyFaintMotion(rig: ProceduralRigParts, progress: number): void {

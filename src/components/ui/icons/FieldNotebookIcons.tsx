@@ -347,20 +347,166 @@ export const FieldStudioModelIcon: React.FC<FieldIconProps> = ({
   </svg>
 );
 
-/** Ícone de Centelhas Permanentes (Moeda do Acampamento) */
+/** Ícone de Centelhas Permanentes (Cristal facetado do Acampamento) */
 export const FieldCentelhaIcon: React.FC<FieldIconProps> = ({
   className = 'w-4 h-4',
 }) => (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
     <path
-      d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"
-      fill="currentColor"
-      fillOpacity={0.25}
-      stroke="currentColor"
+      d="M12 2.5L18.5 9.2L15.8 20.5H8.2L5.5 9.2L12 2.5Z"
+      fill="#E8A317"
+      stroke="#30204E"
+      strokeWidth={2.2}
+      strokeLinejoin="round"
+    />
+    <path
+      d="M12 2.5L15.2 9.4L12 18.2L8.8 9.4L12 2.5Z"
+      fill="#F3E9D2"
+      fillOpacity={0.65}
+    />
+    <path d="M5.8 9.4H18.2" stroke="#30204E" strokeWidth={1.6} />
+  </svg>
+);
+
+/** Brasão do Juramento do Farol (torre + chama dourada com contorno de tinta) */
+export const FieldBeaconOathIcon: React.FC<FieldIconProps> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      d="M12 2.2L15.2 6.8L13.5 9.5H10.5L8.8 6.8L12 2.2Z"
+      fill="#E8A317"
+      stroke="#30204E"
+      strokeWidth={2.1}
+      strokeLinejoin="round"
+    />
+    <path
+      d="M8.5 9.5H15.5L17 21H7L8.5 9.5Z"
+      fill="#5B3A92"
+      stroke="#30204E"
+      strokeWidth={2.1}
+      strokeLinejoin="round"
+    />
+    <path d="M10.4 13.2H13.6L14.2 20.5H9.8L10.4 13.2Z" fill="#F3E9D2" fillOpacity={0.85} />
+    <circle cx="12" cy="6.2" r="1.3" fill="#F3E9D2" />
+  </svg>
+);
+
+/** Tomo / Crônicas de Altaluz */
+export const FieldCodexTomeIcon: React.FC<FieldIconProps> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      d="M5 4.5C5 3.4 5.9 2.5 7 2.5H19V19.5H7C5.9 19.5 5 20.4 5 21.5V4.5Z"
+      fill="#5B3A92"
+      stroke="#30204E"
+      strokeWidth={2.1}
+      strokeLinejoin="round"
+    />
+    <path
+      d="M5 18.2C5 17.1 5.9 16.2 7 16.2H19V21.5H7C5.9 21.5 5 20.6 5 19.5V18.2Z"
+      fill="#F3E9D2"
+      stroke="#30204E"
       strokeWidth={2}
       strokeLinejoin="round"
     />
-    <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+    <path d="M12 6L13.4 9.2L16.8 9.6L14.2 11.8L15 15L12 13.2L9 15L9.8 11.8L7.2 9.6L10.6 9.2L12 6Z" fill="#E8A317" stroke="#30204E" strokeWidth={1.3} strokeLinejoin="round" />
   </svg>
 );
+
+/** Pergaminho / Mapa de Fases */
+export const FieldMapScrollIcon: React.FC<FieldIconProps> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      d="M4 6.5L9.5 4L14.5 6.5L20 4V17.5L14.5 20L9.5 17.5L4 20V6.5Z"
+      fill="#F3E9D2"
+      stroke="#30204E"
+      strokeWidth={2.1}
+      strokeLinejoin="round"
+    />
+    <path d="M9.5 4V17.5M14.5 6.5V20" stroke="#5B3A92" strokeWidth={1.7} />
+    <circle cx="12" cy="11.5" r="2.1" fill="#E8A317" stroke="#30204E" strokeWidth={1.5} />
+  </svg>
+);
+
+/** Brasão de Elenco / Guardiões */
+export const FieldRosterCrestIcon: React.FC<FieldIconProps> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      d="M12 2.5L20 5.5V12C20 16.8 16.6 20.1 12 21.8C7.4 20.1 4 16.8 4 12V5.5L12 2.5Z"
+      fill="#5B3A92"
+      stroke="#30204E"
+      strokeWidth={2.1}
+      strokeLinejoin="round"
+    />
+    <circle cx="12" cy="9.2" r="2.6" fill="#F3E9D2" stroke="#30204E" strokeWidth={1.6} />
+    <path
+      d="M7.8 16.6C8.4 14.3 10 13.1 12 13.1C14 13.1 15.6 14.3 16.2 16.6"
+      fill="#E8A317"
+      stroke="#30204E"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+/** Bússola de Campo */
+export const FieldCompassCrestIcon: React.FC<FieldIconProps> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="9" fill="#F3E9D2" stroke="#30204E" strokeWidth={2.2} />
+    <path d="M15.8 8.2L13.6 13.6L8.2 15.8L10.4 10.4L15.8 8.2Z" fill="#E8A317" stroke="#30204E" strokeWidth={1.7} strokeLinejoin="round" />
+    <circle cx="12" cy="12" r="1.3" fill="#30204E" />
+  </svg>
+);
+
+/** Espadas Cruzadas das Facções */
+export const FieldFactionSwordsIcon: React.FC<FieldIconProps> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path d="M4.5 19.5L9.2 14.8M7 13L11 17" stroke="#30204E" strokeWidth={2.2} strokeLinecap="round" />
+    <path d="M19.5 19.5L14.8 14.8M17 13L13 17" stroke="#30204E" strokeWidth={2.2} strokeLinecap="round" />
+    <path d="M8.5 15.5L18.5 3.5L20.5 5.5L10.5 17.5Z" fill="#F3E9D2" stroke="#30204E" strokeWidth={1.9} strokeLinejoin="round" />
+    <path d="M15.5 15.5L5.5 3.5L3.5 5.5L13.5 17.5Z" fill="#E8A317" stroke="#30204E" strokeWidth={1.9} strokeLinejoin="round" />
+  </svg>
+);
+
+/** Engrenagem de Latão (Configurações) */
+export const FieldSettingsGearIcon: React.FC<FieldIconProps> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      d="M10.3 2.5H13.7L14.4 5.1C15.1 5.3 15.7 5.7 16.3 6.1L18.8 5.2L20.5 8.1L18.5 9.9C18.6 10.6 18.6 11.4 18.5 12.1L20.5 13.9L18.8 16.8L16.3 15.9C15.7 16.3 15.1 16.7 14.4 16.9L13.7 19.5H10.3L9.6 16.9C8.9 16.7 8.3 16.3 7.7 15.9L5.2 16.8L3.5 13.9L5.5 12.1C5.4 11.4 5.4 10.6 5.5 9.9L3.5 8.1L5.2 5.2L7.7 6.1C8.3 5.7 8.9 5.3 9.6 5.1L10.3 2.5Z"
+      fill="#E8A317"
+      stroke="#30204E"
+      strokeWidth={2}
+      strokeLinejoin="round"
+    />
+    <circle cx="12" cy="11" r="3.2" fill="#F3E9D2" stroke="#30204E" strokeWidth={1.9} />
+  </svg>
+);
+
+/** Seta / Crista de Jogar */
+export const FieldPlayCrestIcon: React.FC<FieldIconProps> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      d="M6.5 4.2L19.5 12L6.5 19.8V4.2Z"
+      fill="#30204E"
+      stroke="#30204E"
+      strokeWidth={2}
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 
