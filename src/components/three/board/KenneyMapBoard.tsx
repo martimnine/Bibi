@@ -23,7 +23,6 @@ import {
 } from './BoardLandmarks';
 import { StylizedSkyDome } from './StylizedSkyDome';
 import { NeighboringArenas3D } from './NeighboringArenas3D';
-import { ArenaCrowds3D } from './ArenaCrowds3D';
 
 interface KenneyMapBoardProps {
   stageId: StageId;
@@ -326,19 +325,6 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
       <NeighboringArenas3D
         stageId={stageId}
         maxUnlockedIndex={maxUnlockedIndex}
-        teamUnitIds={teamUnitIds}
-        ownedUnits={ownedUnits}
-        boardW={boardW}
-        boardD={boardD}
-        isSoftwareGl={isSoftwareGl}
-      />
-
-      {/* Two-Sided Cheering Crowds (Torcida Aliada & Torcida Inimiga) */}
-      <ArenaCrowds3D
-        stageId={stageId}
-        maxUnlockedIndex={maxUnlockedIndex}
-        alliedCrowdCount={alliedCrowdCount}
-        enemyCrowdCount={enemyCrowdCount}
         teamUnitIds={teamUnitIds}
         ownedUnits={ownedUnits}
         boardW={boardW}

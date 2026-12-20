@@ -149,14 +149,20 @@ const CLIP_ALIASES: Record<string, AnimationClipName> = {
   run: 'Run',
   attack_basic: 'Attack_Basic',
   attack: 'Attack_Basic',
+  ataque_basico: 'Attack_Basic',
+  ataquebasico: 'Attack_Basic',
   attack_special: 'Attack_Special',
   'attack double': 'Attack_Special',
   attack_double: 'Attack_Special',
+  ataqueespecial: 'Attack_Special',
+  ataque_especial: 'Attack_Special',
   evolve_up: 'Evolve_Up',
+  evolveup: 'Evolve_Up',
   jump: 'Evolve_Up',
   faint: 'Faint',
   death: 'Faint',
   die: 'Faint',
+  morte: 'Faint',
 };
 
 export function matchClipRole(name: string): AnimationClipName | null {

@@ -29,7 +29,12 @@ import {
   getUnitCategory,
   isUnitXpUpgradeReady,
 } from '../../game/rules';
-import type { OwnedUnit, PlacedTower, UnitCategory } from '../../types/game';
+import type {
+  GlbCustomAsset,
+  OwnedUnit,
+  PlacedTower,
+  UnitCategory,
+} from '../../types/game';
 
 const RosterPreview3D = lazy(() =>
   import('../three/RosterPreview3D').then((m) => ({
@@ -49,6 +54,7 @@ interface RosterUnitCardProps {
   placedTowers: PlacedTower[];
   gold: number;
   hasCustomGlb: boolean;
+  customGlb?: GlbCustomAsset;
   showStudio: boolean;
   activeForms?: Record<string, number>;
   cardIndex?: number;
@@ -78,6 +84,7 @@ export const RosterUnitCard: React.FC<RosterUnitCardProps> = ({
   placedTowers,
   gold,
   hasCustomGlb,
+  customGlb,
   showStudio,
   activeForms,
   cardIndex = 0,
@@ -218,6 +225,7 @@ export const RosterUnitCard: React.FC<RosterUnitCardProps> = ({
               accentColor={def.accentColor}
               starLevel={unit.starLevel}
               formLevel={activeForms?.[def.id] ?? 1}
+              customGlb={customGlb}
               fallback={
                 <div className="w-full h-full flex items-center justify-center">
                   <CreatureImage

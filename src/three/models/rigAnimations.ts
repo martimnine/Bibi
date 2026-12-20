@@ -6,6 +6,11 @@ import {
   applyBatchFourBasicAttack,
   applyBatchFourSpecialAttack,
 } from './batchFourRigMotions';
+import {
+  POTIRA_MOCAP_CLIPS,
+  samplePotiraMocapMotion,
+  type PotiraMocapRole,
+} from './potiraMocapMotion';
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -1570,6 +1575,72 @@ function applyFaintMotion(rig: ProceduralRigParts, progress: number): void {
   }
 }
 
+function applyPotiraMocapMotion(
+  rig: ProceduralRigParts,
+  state: UnitAnimState,
+  localTime: number,
+  progress: number,
+  attackSpeed: number,
+): void {
+  const role: PotiraMocapRole =
+    state === 'Idle' ||
+    state === 'Walk' ||
+    state === 'Attack_Basic' ||
+    state === 'Attack_Special' ||
+    state === 'Evolve_Up' ||
+    state === 'Faint'
+      ? state
+      : 'Idle';
+  const duration = Math.max(0.4, POTIRA_MOCAP_CLIPS[role].durationSec);
+  const u =
+    role === 'Idle' || role === 'Walk'
+      ? (((localTime * (role === 'Walk' ? Math.max(0.85, attackSpeed) : 1)) / duration) % 1 + 1) % 1
+      : clamp01(progress);
+
+  const pose = samplePotiraMocapMotion(role, u);
+  const blend = role === 'Idle' ? 0.72 : role === 'Walk' ? 0.55 : 0.42;
+
+  const clampAngle = (v: number, limit: number) =>
+    Math.max(-limit, Math.min(limit, v));
+
+  if (rig.root) {
+    rig.root.position.y = 0;
+    rig.root.rotation.y = 0;
+  }
+  if (rig.body) {
+    rig.body.position.y += Math.max(0, Math.min(0.06, pose.hipY * 0.35));
+    rig.body.rotation.x += clampAngle(pose.chest[0] * blend * 0.65, 0.38);
+    rig.body.rotation.y += clampAngle(
+      (pose.hips[1] * 0.45 + pose.chest[1] * 0.7) * blend,
+      0.42,
+    );
+    rig.body.rotation.z += clampAngle(pose.chest[2] * blend * 0.65, 0.3);
+  }
+  if (rig.head) {
+    rig.head.rotation.x += clampAngle(pose.head[0] * blend * 0.65, 0.35);
+    rig.head.rotation.y += clampAngle(pose.head[1] * blend * 0.7, 0.42);
+    rig.head.rotation.z += clampAngle(pose.head[2] * blend * 0.55, 0.3);
+  }
+  if (rig.armL) {
+    rig.armL.rotation.x += clampAngle(pose.armL[0] * blend * 0.5, 0.55);
+    rig.armL.rotation.z += clampAngle(pose.armL[2] * blend * 0.45, 0.45);
+  }
+  if (rig.armR) {
+    rig.armR.rotation.x += clampAngle(pose.armR[0] * blend * 0.5, 0.55);
+    rig.armR.rotation.z += clampAngle(pose.armR[2] * blend * 0.45, 0.45);
+  }
+  if (role === 'Walk' || role === 'Faint') {
+    const legL = rig.legs?.[0];
+    const legR = rig.legs?.[1];
+    if (legL) {
+      legL.rotation.x += clampAngle(pose.legL[0] * blend * 0.45, 0.45);
+    }
+    if (legR) {
+      legR.rotation.x += clampAngle(pose.legR[0] * blend * 0.45, 0.45);
+    }
+  }
+}
+
 export function applyProceduralAnimation(
   rig: ProceduralRigParts,
   state: UnitAnimState,
@@ -1607,6 +1678,10 @@ export function applyProceduralAnimation(
     applyEvolveMotion(rig, progress);
   } else if (state === 'Faint') {
     applyFaintMotion(rig, progress);
+  }
+
+  if (rig.archetype === 'forest_archer') {
+    applyPotiraMocapMotion(rig, state, localTime, progress, attackSpeed);
   }
 
   if (state !== 'Faint' && hitRecoil > 0) {

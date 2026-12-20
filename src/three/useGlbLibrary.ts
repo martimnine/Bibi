@@ -38,6 +38,7 @@ const RETIRED_GIT_SKIN_FILENAMES = new Set([
   'zunzal.glb',
   'bumbatu.glb',
   'birutim.glb',
+  'potira.glb',
   'tiquim-cap.glb',
   'assovio-cap.glb',
   'lajota-cap.glb',

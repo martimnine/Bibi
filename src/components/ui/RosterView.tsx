@@ -418,6 +418,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   placedTowers={placedTowers}
                   gold={gold}
                   hasCustomGlb={Boolean(customGlbs[selectedUnit.characterId])}
+                  customGlb={customGlbs[selectedUnit.characterId]}
                   showStudio={showStudio}
                   activeForms={activeForms}
                   cardIndex={selectedUnitMeta.cardIndex}

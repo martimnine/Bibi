@@ -45,6 +45,7 @@ import { getCharacterDef } from '../../../game/rules/progressionRules';
 import { getWeatherInfo } from '../../../game/rules/weatherRules';
 import type { OwnedUnit } from '../../../types/game';
 import { Badge, BarFill, GameButton, Panel, StrokeText } from '../kit';
+import { Card3DShowcaseModal } from './Card3DShowcaseModal';
 
 export interface OnlineArenaModalProps {
   open: boolean;
@@ -97,6 +98,8 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [cardFlipped, setCardFlipped] = useState(false);
   const [packFeedback, setPackFeedback] = useState<string | null>(null);
+  const [showcase3DCard, setShowcase3DCard] =
+    useState<CollectibleGuardianCard | null>(null);
 
   const arena = useOnlineArena({
     captureCharges,
@@ -674,8 +677,8 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                       return (
                         <button
                           type="button"
-                          onClick={() => setCardFlipped((f) => !f)}
-                          title="Clique para virar a cartinha (Frente / Verso)"
+                          onClick={() => setShowcase3DCard(selectedPreviewCard)}
+                          title="Clique para abrir a carta em 3D"
                           className="w-full text-left rounded-[16px] border-[4px] p-3 transition-transform hover:-translate-y-0.5 cursor-pointer"
                           style={{
                             borderColor: meta.borderColor,
@@ -792,6 +795,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                             onClick={() => {
                               setSelectedCardId(card.cardId);
                               setCardFlipped(false);
+                              setShowcase3DCard(card);
                             }}
                             className={`rounded-[12px] border-[3px] p-2 flex flex-col items-center text-center gap-1 transition-transform hover:-translate-y-0.5 cursor-pointer ${
                               isPicked ? 'ring-2 ring-[var(--primary)]' : ''
@@ -1196,6 +1200,11 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
           )}
         </div>
       </div>
+
+      <Card3DShowcaseModal
+        card={showcase3DCard}
+        onClose={() => setShowcase3DCard(null)}
+      />
     </div>
   );
 };

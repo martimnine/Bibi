@@ -7,10 +7,15 @@ import {
   getBundledCreatureGlbUrl,
   hasBundledCreatureGlb,
 } from '../three/creatureGlbLoader';
+import { matchClipRole } from '../three/glbManager';
 import { createCreatureModel } from '../three/models/creatureModels';
 import { createEnemyModel } from '../three/models/enemyModels';
 import { countModelTriangles } from '../three/models/modelUtils';
 import { applyProceduralAnimation } from '../three/models/rigAnimations';
+import {
+  POTIRA_MOCAP_CLIPS,
+  samplePotiraMocapMotion,
+} from '../three/models/potiraMocapMotion';
 import { makeTaperedTube } from '../three/models/anatomyParts';
 import {
   ENEMY_ORTHO_THUMBNAIL_IDS,
@@ -674,5 +679,39 @@ test('all 13 camp-form guardians build cleanly at formLevel 1, 2, and 3 with dis
         applyProceduralAnimation(rig, state, 1.0, 0.5, 1.0, lvl, 0.1);
       }
     }
+  }
+});
+
+test('potira uses original procedural skin with extracted video-mocap animations and Portuguese clip mapping', () => {
+  assert.strictEqual(hasBundledCreatureGlb('potira'), false);
+  assert.strictEqual(matchClipRole('Idle'), 'Idle');
+  assert.strictEqual(matchClipRole('Walk'), 'Walk');
+  assert.strictEqual(matchClipRole('Ataque_Basico'), 'Attack_Basic');
+  assert.strictEqual(matchClipRole('Morte'), 'Faint');
+  assert.strictEqual(matchClipRole('AtaqueEspecial'), 'Attack_Special');
+  assert.strictEqual(matchClipRole('EvolveUP'), 'Evolve_Up');
+
+  const roles = [
+    'Idle',
+    'Walk',
+    'Attack_Basic',
+    'Attack_Special',
+    'Evolve_Up',
+    'Faint',
+  ] as const;
+  for (const r of roles) {
+    assert.ok(POTIRA_MOCAP_CLIPS[r].durationSec > 0.5);
+    const pose = samplePotiraMocapMotion(r, 0.5);
+    assert.ok(Number.isFinite(pose.hipY));
+    assert.ok(pose.chest.every(Number.isFinite));
+  }
+
+  // Regression: multi-frame animation never sinks rig.root underground
+  const potiraRig = buildProceduralModel('forest_archer', '#2F6B43', '#E8A317', 0.25, 1);
+  const restBodyY = potiraRig.body.position.y;
+  for (let frame = 0; frame < 120; frame++) {
+    applyProceduralAnimation(potiraRig, 'Idle', frame * 0.05, 1, 1, 3, 0);
+    assert.strictEqual(potiraRig.root.position.y, 0);
+    assert.ok(potiraRig.body.position.y >= restBodyY - 0.02);
   }
 });
