@@ -262,6 +262,11 @@ export interface MapObstacle {
   scale?: number;
 }
 
+export interface UndergroundSpan {
+  startRatio: number;
+  endRatio: number;
+}
+
 export interface StageDef {
   id: StageId;
   actNumber: ActNumber;
@@ -278,6 +283,7 @@ export interface StageDef {
   obstacles: MapObstacle[];
   waves: WaveDef[];
   gridLayout: KenneyMapLayout;
+  undergroundSpans?: UndergroundSpan[];
 }
 
 export interface PlacedTower {
@@ -358,6 +364,7 @@ export interface EnemyInstance {
   rewardGold: number;
   rewardXp: number;
   pathProgress: number; // 0..1 ao longo da trilha
+  isUnderground?: boolean;
   x: number;
   y: number;
   z: number;

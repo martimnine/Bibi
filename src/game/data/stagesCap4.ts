@@ -31,6 +31,7 @@ export const STAGES_CAP4: StageDef[] = [
     rows: 9,
     waypoints: [[3,0],[3,2],[7,2],[7,7],[4,7],[4,4],[1,4],[1,7],[2,7]],
     propPalette: ['R','D','K','T'],
+    undergroundSpans: [{ startRatio: 0.3, endRatio: 0.54 }],
   }),
   buildStageFromPath({
     id: 'v2-boulder-pass',
@@ -154,5 +155,6 @@ export const STAGES_CAP4: StageDef[] = [
     rows: 9,
     waypoints: [[0,1],[4,1],[4,3],[1,3],[1,7],[6,7],[6,2],[9,2],[9,7],[10,7]],
     propPalette: ['R','D','K','T','U'],
+    undergroundSpans: [{ startRatio: 0.24, endRatio: 0.42 }, { startRatio: 0.62, endRatio: 0.8 }],
   }),
 ];

@@ -961,7 +961,7 @@ export function stepTftCombatRound(
       id: `match-end-${nextTick}`,
       tick: nextTick,
       actor: 'self',
-      text: 'Vitória na Arena TFT! Seus guardiões derrubaram o Farol Rival!',
+      text: 'Vitória na Arena! Seus guardiões derrubaram o Farol Rival!',
       tone: 'success',
     });
   } else if (nextSelf.beaconHp <= 0) {
@@ -1055,4 +1055,317 @@ export function computeAiRivalAction(state: DuelRoomState): DuelRoomState {
   }
 
   return state;
+}
+
+// ---------------------------------------------------------------------------
+// Collectible Guardian Cards (Cartinhas · 6 Raridades & Pacotes com Centelhas)
+// ---------------------------------------------------------------------------
+
+export type CardRarity =
+  | 'comum'
+  | 'rara'
+  | 'super_rara'
+  | 'epica'
+  | 'ultra_rara'
+  | 'lendaria';
+
+export interface CardRarityMeta {
+  id: CardRarity;
+  tierNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  label: string;
+  dropPercent: number;
+  atkBonusPct: number;
+  defBonusPct: number;
+  borderColor: string;
+  frameBg: string;
+  textBoxBg: string;
+  accentColor: string;
+  glowColor: string;
+  sealLabel: string;
+}
+
+export const CARD_RARITY_ORDER: readonly CardRarity[] = [
+  'lendaria',
+  'ultra_rara',
+  'epica',
+  'super_rara',
+  'rara',
+  'comum',
+];
+
+export const CARD_RARITY_RATES: Record<CardRarity, CardRarityMeta> = {
+  comum: {
+    id: 'comum',
+    tierNumber: 1,
+    label: 'Comum',
+    dropPercent: 45,
+    atkBonusPct: 0,
+    defBonusPct: 0,
+    borderColor: '#6b4f32',
+    frameBg: '#e8d5b5',
+    textBoxBg: '#dfd0b4',
+    accentColor: '#9c8a6d',
+    glowColor: 'rgba(107, 79, 50, 0.28)',
+    sealLabel: '1 Losango',
+  },
+  rara: {
+    id: 'rara',
+    tierNumber: 2,
+    label: 'Rara',
+    dropPercent: 27,
+    atkBonusPct: 10,
+    defBonusPct: 10,
+    borderColor: '#b87352',
+    frameBg: '#48576b',
+    textBoxBg: '#394759',
+    accentColor: '#d99573',
+    glowColor: 'rgba(184, 115, 82, 0.42)',
+    sealLabel: '2 Losangos',
+  },
+  super_rara: {
+    id: 'super_rara',
+    tierNumber: 3,
+    label: 'Super Rara',
+    dropPercent: 14,
+    atkBonusPct: 20,
+    defBonusPct: 18,
+    borderColor: '#c9a653',
+    frameBg: '#115e59',
+    textBoxBg: '#134e4a',
+    accentColor: '#2dd4bf',
+    glowColor: 'rgba(45, 212, 191, 0.45)',
+    sealLabel: '3 Gemas',
+  },
+  epica: {
+    id: 'epica',
+    tierNumber: 4,
+    label: 'Épica',
+    dropPercent: 8,
+    atkBonusPct: 30,
+    defBonusPct: 28,
+    borderColor: '#a3823e',
+    frameBg: '#1e2547',
+    textBoxBg: '#161b36',
+    accentColor: '#fbbf24',
+    glowColor: 'rgba(163, 130, 62, 0.48)',
+    sealLabel: 'Selo Hexagonal',
+  },
+  ultra_rara: {
+    id: 'ultra_rara',
+    tierNumber: 5,
+    label: 'Ultra Rara',
+    dropPercent: 4,
+    atkBonusPct: 42,
+    defBonusPct: 38,
+    borderColor: '#e879f9',
+    frameBg: '#1e1b4b',
+    textBoxBg: '#17153b',
+    accentColor: '#2dd4bf',
+    glowColor: 'rgba(192, 132, 252, 0.6)',
+    sealLabel: 'Selo Prismático',
+  },
+  lendaria: {
+    id: 'lendaria',
+    tierNumber: 6,
+    label: 'Lendária',
+    dropPercent: 2,
+    atkBonusPct: 58,
+    defBonusPct: 52,
+    borderColor: '#f59e0b',
+    frameBg: '#211811',
+    textBoxBg: '#0f172a',
+    accentColor: '#fbbf24',
+    glowColor: 'rgba(245, 158, 11, 0.68)',
+    sealLabel: 'Selo Solar',
+  },
+};
+
+export interface CardPackTier {
+  id: 'basico' | 'brilhante' | 'farol';
+  name: string;
+  costCentelhas: number;
+  cardCount: number;
+  guaranteedMinRarity: CardRarity | null;
+  subtitle: string;
+}
+
+export const CARD_PACK_TIERS: readonly CardPackTier[] = [
+  {
+    id: 'basico',
+    name: 'Pacote Básico',
+    costCentelhas: 20,
+    cardCount: 1,
+    guaranteedMinRarity: null,
+    subtitle: '1 cartinha · chances padrão',
+  },
+  {
+    id: 'brilhante',
+    name: 'Pacote Brilhante',
+    costCentelhas: 55,
+    cardCount: 3,
+    guaranteedMinRarity: 'rara',
+    subtitle: '3 cartinhas · 1 Rara+ garantida',
+  },
+  {
+    id: 'farol',
+    name: 'Pacote do Farol',
+    costCentelhas: 110,
+    cardCount: 5,
+    guaranteedMinRarity: 'super_rara',
+    subtitle: '5 cartinhas · 1 Super Rara+ garantida',
+  },
+];
+
+export interface CollectibleGuardianCard {
+  cardId: string;
+  characterId: string;
+  name: string;
+  faction: FactionGroup;
+  elementLabel: string;
+  roleLabel: string;
+  effectText: string;
+  range: number;
+  rechargeSec: number;
+  rarity: CardRarity;
+  atk: number;
+  def: number;
+  obtainedAt: number;
+}
+
+export const ARENA_CARDS_STORAGE_KEY = 'bibitopia_arena_cards_v1';
+
+export function getCardCharacterPullPercent(
+  rarity: CardRarity,
+  rosterSize: number = CHARACTER_ROSTER.length,
+): number {
+  const safeSize = Math.max(1, rosterSize);
+  const raw = CARD_RARITY_RATES[rarity].dropPercent / safeSize;
+  return Math.round(raw * 100) / 100;
+}
+
+export function buildCollectibleCardForCharacter(
+  def: CharacterDef,
+  rarity: CardRarity,
+  obtainedAt: number = Date.now(),
+): CollectibleGuardianCard {
+  const meta = CARD_RARITY_RATES[rarity];
+  const baseAtk = Math.round((def.baseDamage ?? 24) * 40);
+  const baseDef = Math.round(
+    (220 + (def.bonusHp ?? 0) * 1.4 + (def.cost ?? 40) * 0.9) * 3.2,
+  );
+  const atk = Math.round(baseAtk * (1 + meta.atkBonusPct / 100));
+  const defStat = Math.round(baseDef * (1 + meta.defBonusPct / 100));
+  const rechargeSec = Number(
+    (1 / Math.max(0.25, def.attackSpeed ?? 1)).toFixed(1),
+  );
+  return {
+    cardId: `${def.id}-${rarity}-${obtainedAt}-${Math.floor(Math.random() * 1000)}`,
+    characterId: def.id,
+    name: def.name,
+    faction: def.faction,
+    elementLabel: def.elementLabel ?? def.unitClass,
+    roleLabel: `Guardião · ${def.unitClass}`,
+    effectText:
+      def.specialDescription ??
+      `Defende o Farol com energia de ${def.elementLabel ?? def.faction}.`,
+    range: Number((def.range ?? 3).toFixed(1)),
+    rechargeSec,
+    rarity,
+    atk,
+    def: defStat,
+    obtainedAt,
+  };
+}
+
+export function rollCollectibleCard(
+  rng: () => number = Math.random,
+  roster: readonly CharacterDef[] = CHARACTER_ROSTER,
+  minRarity: CardRarity | null = null,
+): CollectibleGuardianCard {
+  const pool = roster.length > 0 ? roster : CHARACTER_ROSTER;
+  const roll = Math.max(0, Math.min(0.999999, rng())) * 100;
+  let rarity: CardRarity = 'comum';
+  let cumulative = 0;
+  for (const key of CARD_RARITY_ORDER) {
+    cumulative += CARD_RARITY_RATES[key].dropPercent;
+    if (roll < cumulative) {
+      rarity = key;
+      break;
+    }
+  }
+  if (
+    minRarity &&
+    CARD_RARITY_RATES[rarity].tierNumber < CARD_RARITY_RATES[minRarity].tierNumber
+  ) {
+    rarity = minRarity;
+  }
+  const idx = Math.min(
+    pool.length - 1,
+    Math.floor(Math.max(0, Math.min(0.999999, rng())) * pool.length),
+  );
+  const picked = pool[idx] ?? pool[0];
+  return buildCollectibleCardForCharacter(picked, rarity, Date.now());
+}
+
+export function openCardPack(
+  packId: CardPackTier['id'],
+  rng: () => number = Math.random,
+): CollectibleGuardianCard[] {
+  const tier =
+    CARD_PACK_TIERS.find((t) => t.id === packId) ?? CARD_PACK_TIERS[0];
+  const cards: CollectibleGuardianCard[] = [];
+  for (let i = 0; i < tier.cardCount; i++) {
+    const minRarity =
+      i === 0 ? tier.guaranteedMinRarity : null;
+    cards.push(rollCollectibleCard(rng, CHARACTER_ROSTER, minRarity));
+  }
+  return cards;
+}
+
+export function createStarterCardPack(): CollectibleGuardianCard[] {
+  const now = Date.now();
+  const starters = STARTER_CHARACTER_IDS.map((id) => getCharacterDef(id)).filter(
+    (d): d is CharacterDef => Boolean(d),
+  );
+  const c0 = starters[0] ?? CHARACTER_ROSTER[0];
+  const c1 = starters[1] ?? CHARACTER_ROSTER[1] ?? c0;
+  const c2 = starters[2] ?? CHARACTER_ROSTER[2] ?? c0;
+  return [
+    buildCollectibleCardForCharacter(c0, 'rara', now - 3000),
+    buildCollectibleCardForCharacter(c1, 'comum', now - 2000),
+    buildCollectibleCardForCharacter(c2, 'comum', now - 1000),
+  ];
+}
+
+export function loadCollectedCards(): CollectibleGuardianCard[] {
+  if (typeof window === 'undefined') return createStarterCardPack();
+  try {
+    const raw = window.localStorage.getItem(ARENA_CARDS_STORAGE_KEY);
+    if (!raw) {
+      const starter = createStarterCardPack();
+      window.localStorage.setItem(
+        ARENA_CARDS_STORAGE_KEY,
+        JSON.stringify(starter),
+      );
+      return starter;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed as CollectibleGuardianCard[];
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return createStarterCardPack();
+}
+
+export function saveCollectedCards(
+  cards: readonly CollectibleGuardianCard[],
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ARENA_CARDS_STORAGE_KEY, JSON.stringify(cards));
+  } catch {
+    // ignore storage errors
+  }
 }

@@ -109,12 +109,21 @@ const LiveEnemyGroup: React.FC<{
   children,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const dipOffsetRef = useRef(0);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const live = liveEnemyMapRef.current.get(enemyId);
     if (!live) return;
+    const targetDip = live.isUnderground ? -0.55 : 0;
+    const step = Math.min(1, delta * 12);
+    dipOffsetRef.current += (targetDip - dipOffsetRef.current) * step;
     if (groupRef.current) {
-      groupRef.current.position.set(live.x, live.y, live.z);
+      groupRef.current.position.set(
+        live.x,
+        live.y + dipOffsetRef.current,
+        live.z,
+      );
+      groupRef.current.visible = !live.isUnderground || dipOffsetRef.current > -0.48;
     }
     if (yawGroupRef?.current) {
       yawGroupRef.current.rotation.y = live.yaw;
@@ -846,7 +855,7 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
               />
             </LiveEnemyYawGroup>
 
-            {!enemy.fainting && (
+            {!enemy.fainting && !enemy.isUnderground && (
               <Html
                 position={[0, 1.35 * enemy.scale, 0]}
                 center

@@ -37,6 +37,7 @@ export {
   isEnemyInRange,
   isEnemyKindCapturable,
   isFrontalHitOnEnemy,
+  isProgressInUndergroundTunnel,
   resolveEscudecoShieldBlock,
   selectTargetEnemy,
   tryApplyRootToEnemy,

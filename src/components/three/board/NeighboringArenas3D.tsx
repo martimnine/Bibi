@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { STAGE_ORDER, STAGES, gridCellToWorld } from '../../../game/constants';
 import { getCharacterDef } from '../../../game/rules';
 import { disposeObject3D } from '../../../three/disposeObject3D';
@@ -11,6 +13,30 @@ import {
 import { applyProceduralAnimation } from '../../../three/models/rigAnimations';
 import { buildProceduralModel } from '../../../three/proceduralModels';
 import type { BiomeType, OwnedUnit, StageId } from '../../../types/game';
+
+const cachedGlbPromises = new Map<string, Promise<THREE.Group | null>>();
+
+function loadOptimizedGlbAsset(url: string): Promise<THREE.Group | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  const existing = cachedGlbPromises.get(url);
+  if (existing) return existing;
+
+  const loader = new GLTFLoader();
+  const dracoLoader = new DRACOLoader();
+  dracoLoader.setDecoderPath('/draco/');
+  loader.setDRACOLoader(dracoLoader);
+
+  const promise = new Promise<THREE.Group | null>((resolve) => {
+    loader.load(
+      url,
+      (gltf) => resolve(gltf.scene),
+      undefined,
+      () => resolve(null),
+    );
+  });
+  cachedGlbPromises.set(url, promise);
+  return promise;
+}
 
 export interface NeighboringArenas3DProps {
   stageId: StageId;
@@ -300,17 +326,18 @@ const WoodenBridge3D: React.FC<{
 
   const woodMain = locked ? '#150f29' : '#8B5A2B';
   const woodDark = locked ? '#0e091e' : '#5C3A1B';
+
   const capColor = locked ? '#1e1638' : '#E8A317';
 
   const plankOffsets = useMemo(() => {
     const list: { z: number; y: number }[] = [];
-    const count = Math.max(6, Math.floor(length / 0.36));
+    const count = Math.max(8, Math.floor(length / 0.32));
     for (let i = 0; i < count; i++) {
       const u = count === 1 ? 0.5 : i / (count - 1);
       const t = u - 0.5;
       list.push({
-        z: t * (length - 0.28),
-        y: Math.sin(u * Math.PI) * 0.18,
+        z: t * (length - 0.24),
+        y: Math.sin(u * Math.PI) * 0.16,
       });
     }
     return list;
@@ -333,29 +360,29 @@ const WoodenBridge3D: React.FC<{
             position={[0, -0.06, zEnd]}
             raycast={NO_RAYCAST}
           >
-            <boxGeometry args={[1.24, 0.22, 0.42]} />
+            <boxGeometry args={[1.28, 0.22, 0.46]} />
             <meshStandardMaterial color={woodDark} roughness={0.88} />
           </mesh>
         ))}
 
         {/* Side stringer beams */}
-        <mesh position={[-0.44, -0.02, 0]} raycast={NO_RAYCAST}>
-          <boxGeometry args={[0.11, 0.12, length * 0.96]} />
+        <mesh position={[-0.46, -0.02, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.12, 0.14, length * 0.98]} />
           <meshStandardMaterial color={woodDark} roughness={0.85} />
         </mesh>
-        <mesh position={[0.44, -0.02, 0]} raycast={NO_RAYCAST}>
-          <boxGeometry args={[0.11, 0.12, length * 0.96]} />
+        <mesh position={[0.46, -0.02, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.12, 0.14, length * 0.98]} />
           <meshStandardMaterial color={woodDark} roughness={0.85} />
         </mesh>
 
-        {/* Arched wooden planks */}
+        {/* Continuous arched wooden planks */}
         {plankOffsets.map((plank, idx) => (
           <mesh
             key={`plank-${idx}`}
             position={[0, plank.y + (idx % 2 === 0 ? 0.025 : 0.015), plank.z]}
             raycast={NO_RAYCAST}
           >
-            <boxGeometry args={[1.08, 0.065, 0.28]} />
+            <boxGeometry args={[1.14, 0.075, 0.3]} />
             <meshStandardMaterial
               color={idx % 2 === 0 ? woodMain : woodDark}
               roughness={0.82}
@@ -363,42 +390,42 @@ const WoodenBridge3D: React.FC<{
           </mesh>
         ))}
 
-        {/* Raised rope/wood handrails */}
-        <mesh position={[-0.5, 0.42, 0]} raycast={NO_RAYCAST}>
-          <boxGeometry args={[0.055, 0.055, length * 0.92]} />
+        {/* Raised handrails */}
+        <mesh position={[-0.52, 0.42, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.06, 0.06, length * 0.94]} />
           <meshStandardMaterial color={woodMain} roughness={0.8} />
         </mesh>
-        <mesh position={[0.5, 0.42, 0]} raycast={NO_RAYCAST}>
-          <boxGeometry args={[0.055, 0.055, length * 0.92]} />
+        <mesh position={[0.52, 0.42, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.06, 0.06, length * 0.94]} />
           <meshStandardMaterial color={woodMain} roughness={0.8} />
         </mesh>
-        <mesh position={[-0.5, 0.24, 0]} raycast={NO_RAYCAST}>
-          <boxGeometry args={[0.035, 0.035, length * 0.9]} />
+        <mesh position={[-0.52, 0.24, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.04, 0.04, length * 0.92]} />
           <meshStandardMaterial color={woodDark} roughness={0.85} />
         </mesh>
-        <mesh position={[0.5, 0.24, 0]} raycast={NO_RAYCAST}>
-          <boxGeometry args={[0.035, 0.035, length * 0.9]} />
+        <mesh position={[0.52, 0.24, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.04, 0.04, length * 0.92]} />
           <meshStandardMaterial color={woodDark} roughness={0.85} />
         </mesh>
 
         {/* Bridge posts with gold caps & glowing lanterns on end posts */}
         {postPositions.map((zPos, pIdx) => {
           const isEndPost = pIdx === 0 || pIdx === postPositions.length - 1;
-          const u = (zPos / length) + 0.5;
+          const u = zPos / length + 0.5;
           const archY = Math.sin(u * Math.PI) * 0.14;
           return (
             <React.Fragment key={`post-pair-${pIdx}`}>
-              {([-0.5, 0.5] as const).map((xPos, sIdx) => (
+              {([-0.52, 0.52] as const).map((xPos, sIdx) => (
                 <group
                   key={`post-${pIdx}-${sIdx}`}
                   position={[xPos, 0.24 + archY * 0.5, zPos]}
                 >
                   <mesh raycast={NO_RAYCAST}>
-                    <boxGeometry args={[0.095, 0.52, 0.095]} />
+                    <boxGeometry args={[0.1, 0.52, 0.1]} />
                     <meshStandardMaterial color={woodDark} roughness={0.82} />
                   </mesh>
                   <mesh position={[0, 0.29, 0]} raycast={NO_RAYCAST}>
-                    <boxGeometry args={[0.13, 0.075, 0.13]} />
+                    <boxGeometry args={[0.14, 0.08, 0.14]} />
                     <meshStandardMaterial
                       color={capColor}
                       roughness={locked ? 0.85 : 0.38}
@@ -1229,22 +1256,22 @@ export const NeighboringArenas3D: React.FC<NeighboringArenas3DProps> = ({
     const hd = boardD * 0.5;
     const list: NeighborSpec[] = [];
 
-    // Previous arena to the back-left
+    // Previous arena to the left (aligned symmetrically with the current board)
     if (currentIndex > 0) {
       const prevIdx = currentIndex - 1;
       const prevStage = STAGES[STAGE_ORDER[prevIdx]];
       if (prevStage) {
-        const pos: [number, number, number] = [-(hw + 8.4), -0.35, -(hd + 2.2)];
+        const pos: [number, number, number] = [-(hw + 8.6), -0.15, -0.4];
         list.push({
           key: `neighbor-prev-${prevStage.id}`,
           stageIndex: prevIdx,
           biome: prevStage.biome,
           position: pos,
-          rotY: 0.14,
+          rotY: 0.08,
           locked: prevIdx > maxUnlockedIndex,
           completed: prevIdx < currentIndex,
-          bridgeStart: [-(hw + 0.22), -0.02, -hd * 0.35],
-          bridgeEnd: [pos[0] + ISLAND_W * 0.48, pos[1] + 0.08, pos[2] + 0.35],
+          bridgeStart: [-(hw + 0.22), -0.02, -0.2],
+          bridgeEnd: [pos[0] + ISLAND_W * 0.48, pos[1] + 0.08, pos[2] + 0.1],
         });
       }
     }

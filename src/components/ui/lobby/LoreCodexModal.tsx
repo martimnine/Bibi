@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { Play, X } from 'lucide-react';
 import {
   CHAPTER_META,
   CHARACTER_ROSTER,
@@ -557,11 +557,13 @@ export const LoreCodexContent: React.FC<LoreCodexContentProps> = ({
 interface LoreCodexModalProps {
   open: boolean;
   onClose: () => void;
+  onReplayIntro?: () => void;
 }
 
 export const LoreCodexModal: React.FC<LoreCodexModalProps> = ({
   open,
   onClose,
+  onReplayIntro,
 }) => {
   useEffect(() => {
     if (!open) return;
@@ -603,16 +605,31 @@ export const LoreCodexModal: React.FC<LoreCodexModalProps> = ({
             </div>
           </div>
 
-          <GameButton
-            variant="danger"
-            size="md"
-            styleVariant="sleek"
-            onClick={onClose}
-            aria-label="Fechar Crônicas de Altaluz"
-            className="!px-3 !min-w-[48px] shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </GameButton>
+          <div className="flex items-center gap-2 shrink-0">
+            {onReplayIntro && (
+              <GameButton
+                variant="secondary"
+                size="md"
+                styleVariant="sleek"
+                onClick={onReplayIntro}
+                data-testid="lore-replay-intro-btn"
+                aria-label="Ver introdução de Altaluz"
+                icon={<Play className="w-4 h-4" />}
+              >
+                Ver Intro
+              </GameButton>
+            )}
+            <GameButton
+              variant="danger"
+              size="md"
+              styleVariant="sleek"
+              onClick={onClose}
+              aria-label="Fechar Crônicas de Altaluz"
+              className="!px-3 !min-w-[48px] shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </GameButton>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto overscroll-contain custom-scroll p-4 sm:p-6">

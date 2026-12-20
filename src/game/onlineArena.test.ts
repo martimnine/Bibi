@@ -7,6 +7,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { OnlineArenaModal } from '../components/ui/lobby/OnlineArenaModal';
 import {
   ARENA_MAX_BEACON_HP,
+  CARD_PACK_TIERS,
+  CARD_RARITY_ORDER,
+  CARD_RARITY_RATES,
   TFT_MAX_BOARD_UNITS,
   TFT_STAR_2_COST,
   TFT_STAR_3_COST,
@@ -18,7 +21,10 @@ import {
   computeAiRivalAction,
   computeTftBoardSynergies,
   createInitialDuelState,
+  getCardCharacterPullPercent,
   getWeatherFlipCost,
+  openCardPack,
+  rollCollectibleCard,
   startTftCombatPhase,
   stepTftCombatRound,
 } from './online/onlineArenaConfig';
@@ -282,9 +288,40 @@ test('OnlineArenaModal keeps hooks before early return and renders TFT lobby UI 
       onClose: () => {},
     }),
   );
-  assert.ok(openHtml.includes('Bibitopia TFT'));
-  assert.ok(openHtml.includes('Como funciona o Bibitopia TFT'));
-  assert.ok(openHtml.includes('Jogar vs Rival IA (TFT ao vivo)'));
+  assert.ok(openHtml.includes('Bibitopia · Arena Online'));
+  assert.ok(openHtml.includes('Como funciona a Arena Online'));
+  assert.ok(openHtml.includes('Jogar vs Rival IA (Duelo ao vivo)'));
+  assert.ok(openHtml.includes('Cartinhas de Duelo'));
+  assert.ok(openHtml.includes('Pacotes com Centelhas'));
+  assert.ok(openHtml.includes('Pacote Básico'));
+  assert.ok(openHtml.includes('Super Rara'));
+  assert.ok(openHtml.includes('Ultra Rara'));
   assert.ok(openHtml.includes('Criar Sala'));
+  assert.equal(openHtml.includes('TFT'), false);
   assert.equal(openHtml.includes('₽'), false);
+});
+
+test('collectible guardian cards have 100% total across 6 rarities and Centelhas packs respect guarantees', () => {
+  assert.equal(CARD_RARITY_ORDER.length, 6);
+  const totalPct = CARD_RARITY_ORDER.reduce(
+    (sum, r) => sum + CARD_RARITY_RATES[r].dropPercent,
+    0,
+  );
+  assert.equal(totalPct, 100);
+  assert.ok(getCardCharacterPullPercent('lendaria', 15) > 0);
+
+  assert.equal(rollCollectibleCard(() => 0.01).rarity, 'lendaria');
+  assert.equal(rollCollectibleCard(() => 0.04).rarity, 'ultra_rara');
+  assert.equal(rollCollectibleCard(() => 0.09).rarity, 'epica');
+  assert.equal(rollCollectibleCard(() => 0.2).rarity, 'super_rara');
+  assert.equal(rollCollectibleCard(() => 0.35).rarity, 'rara');
+  assert.equal(rollCollectibleCard(() => 0.85).rarity, 'comum');
+
+  assert.equal(CARD_PACK_TIERS.length, 3);
+  const farolPack = openCardPack('farol', () => 0.99);
+  assert.equal(farolPack.length, 5);
+  assert.ok(
+    CARD_RARITY_RATES[farolPack[0].rarity].tierNumber >=
+      CARD_RARITY_RATES.super_rara.tierNumber,
+  );
 });

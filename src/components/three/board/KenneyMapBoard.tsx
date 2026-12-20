@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { STAGES, gridCellToWorld } from '../../../game/constants';
-import { getBridgeCurrentZoneForStage } from '../../../game/rules';
+import { getBridgeCurrentZoneForStage, samplePathPosition } from '../../../game/rules';
 import {
   loadKenneyKitBatch,
   type KenneyKitBatch,
@@ -18,6 +18,7 @@ import {
   EdgeWaterfallOverlay,
   EntranceTunnelPortal,
   GrassShimmerOverlay,
+  UndergroundTunnelArch,
   WaterFlowOverlay,
 } from './BoardLandmarks';
 import { StylizedSkyDome } from './StylizedSkyDome';
@@ -266,6 +267,29 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
   const beaconColor =
     livesRatio > 0.5 ? '#38bdf8' : livesRatio > 0.25 ? '#facc15' : '#ef4444';
 
+  const tunnelPortals = useMemo(() => {
+    const spans = stage.undergroundSpans;
+    if (!spans || spans.length === 0) return [];
+    return spans.flatMap((span, idx) => {
+      const entry = samplePathPosition(span.startRatio, stageId);
+      const exit = samplePathPosition(span.endRatio, stageId);
+      return [
+        {
+          key: `tunnel-${idx}-in`,
+          kind: 'entrance' as const,
+          position: [entry.x, layout.pathFloorY + 0.01, entry.z] as [number, number, number],
+          yaw: entry.yaw,
+        },
+        {
+          key: `tunnel-${idx}-out`,
+          kind: 'exit' as const,
+          position: [exit.x, layout.pathFloorY + 0.01, exit.z] as [number, number, number],
+          yaw: exit.yaw,
+        },
+      ];
+    });
+  }, [stage.undergroundSpans, stageId, layout.pathFloorY]);
+
   const plinthColors = useMemo(() => {
     switch (stage.biome) {
       case 'snow':
@@ -436,6 +460,17 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
         yaw={startYaw}
         biome={stage.biome}
       />
+
+      {/* Underground Tunnel Entrance & Exit Arches */}
+      {tunnelPortals.map((portal) => (
+        <UndergroundTunnelArch
+          key={portal.key}
+          position={portal.position}
+          yaw={portal.yaw}
+          kind={portal.kind}
+          biome={stage.biome}
+        />
+      ))}
 
       {/* Goal Defense Beacon & 3D Shield */}
       <group position={[endWp[0], layout.pathFloorY + 0.02, endWp[2]]}>

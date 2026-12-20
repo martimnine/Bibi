@@ -112,7 +112,7 @@ export function useOnlineArena({
   );
   // Start in lobby view until user picks AI, Create Room, or Join Room.
   const [isInLobby, setIsInLobby] = useState(true);
-  const [connectionLabel, setConnectionLabel] = useState('Pronto para TFT');
+  const [connectionLabel, setConnectionLabel] = useState('Pronto para Duelo');
   const [error, setError] = useState<string | null>(null);
 
   const clientIdRef = useRef<string>(
@@ -412,7 +412,7 @@ export function useOnlineArena({
     cleanupTransport();
     setError(null);
     setIsInLobby(false);
-    setConnectionLabel('TFT ao vivo vs Rival IA');
+    setConnectionLabel('Duelo ao vivo vs Rival IA');
     setState(
       createInitialDuelState({
         mode: 'ai',

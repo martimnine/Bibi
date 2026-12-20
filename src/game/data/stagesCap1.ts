@@ -79,6 +79,7 @@ export const STAGES_CAP1_EXTRA: StageDef[] = [
       { col: 8, row: 8, propModel: 'v2:Grass_2_A_Color1' },
     ],
     waves: WAVES_CAP1[4],
+    undergroundSpans: [{ startRatio: 0.36, endRatio: 0.56 }],
   }),
   buildStageFromPath({
     id: 'v1-twin-bends',
@@ -182,6 +183,7 @@ export const STAGES_CAP1_EXTRA: StageDef[] = [
       { col: 9, row: 8, propModel: 'v2:Bush_2_A_Color1' },
     ],
     waves: WAVES_CAP1[8],
+    undergroundSpans: [{ startRatio: 0.42, endRatio: 0.64 }],
   }),
   buildStageFromPath({
     id: 'v1-emerald-loop',

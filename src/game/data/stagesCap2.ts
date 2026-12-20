@@ -49,6 +49,7 @@ export const STAGES_CAP2: StageDef[] = [
       { col: 0, row: 8, propModel: 'v2:Rock_1_E_Color1' },
       { col: 8, row: 8, propModel: 'snow-detail-rocks' },
     ],
+    undergroundSpans: [{ startRatio: 0.32, endRatio: 0.52 }],
   }),
   buildStageFromPath({
     id: 'v1-glacier-switch',
@@ -193,6 +194,7 @@ export const STAGES_CAP2: StageDef[] = [
       { col: 0, row: 8, propModel: 'snow-detail-rocks' },
       { col: 9, row: 8, propModel: 'v2:Rock_2_D_Color1' },
     ],
+    undergroundSpans: [{ startRatio: 0.28, endRatio: 0.46 }, { startRatio: 0.68, endRatio: 0.84 }],
   }),
   buildStageFromPath({
     id: 'v1-aurora-coil',

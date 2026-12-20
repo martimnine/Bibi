@@ -16,6 +16,7 @@ import {
   getEnemyLeakLives,
   getRiverCurrentSpeedMultiplier,
   isEnemyKindCapturable,
+  isProgressInUndergroundTunnel,
   onEnemyDamagedByNonRecursiveSource,
   recoverGuardiansBetweenWaves,
   samplePathPosition,
@@ -221,6 +222,10 @@ export function stepEnemiesAndParticles(
     }
 
     const pos = samplePathPosition(enemy.pathProgress, s.stageId);
+    enemy.isUnderground = isProgressInUndergroundTunnel(
+      enemy.pathProgress,
+      STAGES[s.stageId]?.undergroundSpans,
+    );
     if (enemy.speed !== 0) {
       enemy.x = pos.x;
       enemy.y = pos.y;
@@ -250,7 +255,7 @@ export function stepEnemiesAndParticles(
     if (zone.duration <= 0) continue;
 
     for (const en of s.enemies) {
-      if (en.fainting || en.hp <= 0) continue;
+      if (en.fainting || en.hp <= 0 || en.isUnderground) continue;
       const d = Math.hypot(en.x - zone.x, en.z - zone.z);
       if (d <= zone.radius) {
         if (zone.kind === 'ember_trail') {

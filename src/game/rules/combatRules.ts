@@ -18,6 +18,7 @@ import type {
   StageId,
   StageWeatherKind,
   TargetingMode,
+  UndergroundSpan,
 } from '../../types/game';
 import { samplePathPosition } from './placementRules';
 import { getWeatherElementMultiplier } from './weatherRules';
@@ -26,6 +27,19 @@ export const RASANTE_DEFAULT_MAX_BONUS = 0.75;
 export const VEIL_INCOMING_AMP_CAP = 0.6;
 export const FOCUS_STACK_MAX = 4;
 export const FOCUS_STACK_BONUS = 0.35;
+
+export function isProgressInUndergroundTunnel(
+  progress: number,
+  spans?: UndergroundSpan[],
+): boolean {
+  if (!spans || spans.length === 0) return false;
+  for (const span of spans) {
+    if (progress >= span.startRatio && progress <= span.endRatio) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function isEnemyInRange(
   towerX: number,
@@ -50,7 +64,7 @@ export function selectTargetEnemy(
   let bestScore = -Infinity;
 
   for (const enemy of enemies) {
-    if (enemy.fainting || enemy.hp <= 0) continue;
+    if (enemy.fainting || enemy.hp <= 0 || enemy.isUnderground) continue;
     if (!isEnemyInRange(slotX, slotZ, enemy.x, enemy.z, range)) continue;
     const dist = Math.hypot(enemy.x - slotX, enemy.z - slotZ);
 
@@ -321,11 +335,14 @@ export function isEnemyKindCapturable(kind: EnemyKind): boolean {
 }
 
 export function canCaptureEnemy(
-  enemy: Pick<EnemyInstance, 'hp' | 'maxHp' | 'fainting' | 'kind' | 'captured'>,
+  enemy: Pick<
+    EnemyInstance,
+    'hp' | 'maxHp' | 'fainting' | 'kind' | 'captured' | 'isUnderground'
+  >,
   captureCharges: number,
 ): boolean {
   if (captureCharges <= 0) return false;
-  if (enemy.fainting || enemy.captured) return false;
+  if (enemy.fainting || enemy.captured || enemy.isUnderground) return false;
   if (!isEnemyKindCapturable(enemy.kind)) return false;
   if (enemy.hp <= 0 || enemy.maxHp <= 0) return false;
   return enemy.hp / enemy.maxHp <= CAPTURE_HP_THRESHOLD;

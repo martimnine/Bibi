@@ -274,6 +274,19 @@ export function useGameController() {
     [unlockedForms, activeForms, simRef, saveSnapshot],
   );
 
+  const handleSpendCentelhas = useCallback(
+    (amount: number): boolean => {
+      if (amount <= 0) return true;
+      if (centelhasRef.current < amount) return false;
+      const nextCentelhas = centelhasRef.current - amount;
+      centelhasRef.current = nextCentelhas;
+      setCentelhas(nextCentelhas);
+      saveSnapshot({ nextCentelhas });
+      return true;
+    },
+    [saveSnapshot],
+  );
+
   const handleSelectForm = useCallback(
     (characterId: string, starLevel: number) => {
       const unlocked = unlockedForms[characterId] || [1];
@@ -1633,6 +1646,7 @@ export function useGameController() {
     setCampOpen,
     handleUnlockForm,
     handleSelectForm,
+    handleSpendCentelhas,
     handleSendToTeamFromStudio,
   };
 }

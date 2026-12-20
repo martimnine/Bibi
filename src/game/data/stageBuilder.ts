@@ -8,6 +8,7 @@ import type {
   StageAssetSource,
   StageDef,
   StageId,
+  UndergroundSpan,
   WaveDef,
 } from '../../types/game';
 import {
@@ -48,6 +49,7 @@ export interface StageBlueprint {
   rows: string[];
   waves?: WaveDef[];
   propOverrides?: BlockedPropOverride[];
+  undergroundSpans?: UndergroundSpan[];
 }
 
 interface DirFlags {
@@ -650,6 +652,7 @@ export function buildStageFromBlueprint(bp: StageBlueprint): StageDef {
     obstacles: deriveGridObstacles(layout),
     waves: bp.waves ?? makeWavesForStage(bp.mapIndex),
     gridLayout: layout,
+    ...(bp.undergroundSpans ? { undergroundSpans: bp.undergroundSpans } : {}),
   };
 }
 
@@ -670,6 +673,7 @@ export interface StagePathBlueprint {
   propPalette: string[];
   waves?: WaveDef[];
   propOverrides?: BlockedPropOverride[];
+  undergroundSpans?: UndergroundSpan[];
 }
 
 export function buildStageFromPath(spec: StagePathBlueprint): StageDef {
@@ -780,5 +784,6 @@ export function buildStageFromPath(spec: StagePathBlueprint): StageDef {
     rows: grid.map((row) => row.join('')),
     waves: spec.waves,
     propOverrides: spec.propOverrides,
+    undergroundSpans: spec.undergroundSpans,
   });
 }

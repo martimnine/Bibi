@@ -80,6 +80,7 @@ export const STAGES_CAP3: StageDef[] = [
     waypoints: [[0,3],[2,3],[2,1],[6,1],[6,4],[3,4],[3,7],[8,7]],
     riverCols: [4],
     propPalette: ['D','T','U','R'],
+    undergroundSpans: [{ startRatio: 0.34, endRatio: 0.58 }],
   }),
   buildStageFromPath({
     id: 'v2-briar-maze',

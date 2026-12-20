@@ -4,9 +4,12 @@ import {
   CloudRain,
   Copy,
   Flame,
+  Layers,
+  PackageOpen,
   Play,
   Shield,
   Sparkles,
+  Star,
   Swords,
   Trash2,
   Users,
@@ -17,13 +20,23 @@ import { CreatureImage } from '../../../game/creatureArt';
 import { STARTER_CHARACTER_IDS } from '../../../game/constants';
 import {
   ARENA_WEATHER_OPTIONS,
+  CARD_PACK_TIERS,
+  CARD_RARITY_ORDER,
+  CARD_RARITY_RATES,
   TFT_MAX_BOARD_UNITS,
   computeTftBoardSynergies,
+  getCardCharacterPullPercent,
   getRecommendedRowForClass,
   getTftStarUpgradeCost,
   getWeatherFlipCost,
+  loadCollectedCards,
   makeTftSlotId,
+  openCardPack,
+  saveCollectedCards,
   type ArenaWeatherId,
+  type CardPackTier,
+  type CardRarity,
+  type CollectibleGuardianCard,
   type TftBoardUnit,
   type TftRow,
 } from '../../../game/online/onlineArenaConfig';
@@ -38,6 +51,8 @@ export interface OnlineArenaModalProps {
   captureCharges: number;
   ownedUnits: readonly OwnedUnit[];
   teamUnitIds?: readonly string[];
+  centelhas?: number;
+  onSpendCentelhas?: (amount: number) => boolean;
   onClose: () => void;
 }
 
@@ -63,6 +78,8 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
   captureCharges,
   ownedUnits,
   teamUnitIds = [],
+  centelhas = 0,
+  onSpendCentelhas,
   onClose,
 }) => {
   const [joinCodeInput, setJoinCodeInput] = useState('');
@@ -72,6 +89,14 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
     instanceId: string;
   } | null>(null);
   const [selectedBoardSlotId, setSelectedBoardSlotId] = useState<string | null>(null);
+  const [collectedCards, setCollectedCards] = useState<CollectibleGuardianCard[]>(
+    () => loadCollectedCards(),
+  );
+  const [lastPulledCard, setLastPulledCard] =
+    useState<CollectibleGuardianCard | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [cardFlipped, setCardFlipped] = useState(false);
+  const [packFeedback, setPackFeedback] = useState<string | null>(null);
 
   const arena = useOnlineArena({
     captureCharges,
@@ -123,7 +148,65 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
     [arena.state.self.board],
   );
 
+  const selectedPreviewCard = useMemo(
+    () =>
+      collectedCards.find((c) => c.cardId === selectedCardId) ??
+      lastPulledCard ??
+      collectedCards[0] ??
+      null,
+    [collectedCards, lastPulledCard, selectedCardId],
+  );
+
   if (!open) return null;
+
+  const handleBuyCardPack = (tier: CardPackTier) => {
+    if (onSpendCentelhas) {
+      const paid = onSpendCentelhas(tier.costCentelhas);
+      if (!paid) {
+        setPackFeedback(
+          `Centelhas insuficientes (${centelhas}/${tier.costCentelhas}). Vença fases da campanha para ganhar mais!`,
+        );
+        return;
+      }
+    }
+    const pulledList = openCardPack(tier.id);
+    const nextCards = [...pulledList, ...collectedCards].slice(0, 90);
+    setCollectedCards(nextCards);
+    saveCollectedCards(nextCards);
+    const best = [...pulledList].sort(
+      (a, b) =>
+        CARD_RARITY_RATES[b.rarity].tierNumber -
+        CARD_RARITY_RATES[a.rarity].tierNumber,
+    )[0];
+    if (best) {
+      setLastPulledCard(best);
+      setSelectedCardId(best.cardId);
+    }
+    setCardFlipped(false);
+    setPackFeedback(
+      `${tier.name} aberto! +${pulledList.length} cartinha(s) adicionada(s) à coleção.`,
+    );
+  };
+
+  const renderRaritySeals = (rarity: CardRarity) => {
+    const meta = CARD_RARITY_RATES[rarity];
+    if (rarity === 'comum') {
+      return <span style={{ color: meta.accentColor }}>◆</span>;
+    }
+    if (rarity === 'rara') {
+      return <span style={{ color: meta.accentColor }}>◆◆</span>;
+    }
+    if (rarity === 'super_rara') {
+      return <span style={{ color: meta.accentColor }}>❖❖❖</span>;
+    }
+    if (rarity === 'epica') {
+      return <span style={{ color: meta.accentColor }}>⬡ ÉPICA</span>;
+    }
+    if (rarity === 'ultra_rara') {
+      return <span style={{ color: meta.accentColor }}>✦ PRISMÁTICA</span>;
+    }
+    return <span style={{ color: meta.accentColor }}>☀ LENDÁRIA</span>;
+  };
 
   const { state } = arena;
   const weatherInfo = getWeatherInfo(state.weather);
@@ -339,7 +422,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
       className="btd-backdrop-fade fixed inset-0 z-50 flex items-center justify-center btd-safe-modal bg-[var(--bg-deep)]/90 select-none"
       role="dialog"
       aria-modal="true"
-      aria-label="Bibitopia TFT · Arena Online"
+      aria-label="Bibitopia · Arena Online"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -357,10 +440,10 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <StrokeText as="h2" className="text-lg sm:text-2xl truncate">
-                  Bibitopia TFT · Arena Online
+                  Bibitopia · Arena Online
                 </StrokeText>
                 <Badge tone={isInMatch ? 'success' : 'secondary'}>
-                  {isInMatch ? `Rodada ${state.round}` : 'Autobattler Tático'}
+                  {isInMatch ? `Rodada ${state.round}` : 'Arena de Duelo'}
                 </Badge>
               </div>
               <p className="text-xs text-[var(--text-muted)] truncate">
@@ -385,7 +468,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
           {state.status === 'lobby' && (
             <>
               <Panel
-                title="Como funciona o Bibitopia TFT"
+                title="Como funciona a Arena Online"
                 headerColor="var(--panel-dark)"
               >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -437,7 +520,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                 <Panel title="Jogar vs Rival IA" headerColor="var(--panel-dark)">
                   <div className="space-y-3">
                     <p className="text-xs sm:text-sm text-[var(--text-muted)]">
-                      Entre em uma partida TFT ao vivo contra o{' '}
+                      Entre em um duelo tático ao vivo contra o{' '}
                       <strong className="text-[var(--text)]">Rival IA</strong>{' '}
                       com rodadas de Preparação e Combate Automático.
                     </p>
@@ -450,7 +533,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                       className="w-full"
                       data-testid="arena-start-ai-btn"
                     >
-                      Jogar vs Rival IA (TFT ao vivo)
+                      Jogar vs Rival IA (Duelo ao vivo)
                     </GameButton>
                   </div>
                 </Panel>
@@ -459,7 +542,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                   <div className="space-y-3">
                     <p className="text-xs sm:text-sm text-[var(--text-muted)]">
                       Gere um código de sala P2P (WebRTC / duas abas) e enfrente
-                      outro guardião no tabuleiro TFT.
+                      outro guardião no tabuleiro de duelo.
                     </p>
                     <GameButton
                       variant="success"
@@ -501,6 +584,258 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                   </div>
                 </Panel>
               </div>
+
+              {/* Cartinhas Colecionáveis · 6 Raridades & Pacotes com Centelhas */}
+              <Panel
+                title={`Cartinhas de Duelo (${collectedCards.length} na coleção · ${centelhas} Centelhas)`}
+                headerColor="var(--panel-dark)"
+              >
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  {/* Left: Centelhas Packs + 6 Rarity Drop Rates (%) */}
+                  <div className="lg:col-span-5 space-y-3">
+                    <div className="rounded-[14px] border-2 border-[var(--ink)] bg-[var(--panel-dark)] p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Layers className="w-4 h-4 text-[var(--primary)]" />
+                          <StrokeText as="h3" strokeWidth={1.5} className="text-sm sm:text-base">
+                            Pacotes com Centelhas
+                          </StrokeText>
+                        </div>
+                        <Badge tone="primary">
+                          <Sparkles className="w-3 h-3" />
+                          {centelhas} Centelhas
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {CARD_RARITY_ORDER.map((rarityKey) => {
+                          const meta = CARD_RARITY_RATES[rarityKey];
+                          const perChar = getCardCharacterPullPercent(rarityKey);
+                          return (
+                            <div
+                              key={rarityKey}
+                              className="rounded-[10px] border-2 px-2 py-1 bg-[var(--panel)] flex items-center justify-between gap-1"
+                              style={{ borderColor: meta.borderColor }}
+                            >
+                              <div className="min-w-0">
+                                <p
+                                  className="text-[11px] font-extrabold truncate"
+                                  style={{ color: meta.accentColor }}
+                                >
+                                  {meta.label}
+                                </p>
+                                <p className="text-[9px] text-[var(--text-muted)] truncate">
+                                  {perChar}% / guardião
+                                </p>
+                              </div>
+                              <span className="text-[11px] font-black text-[var(--text)] shrink-0">
+                                {meta.dropPercent}%
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="space-y-1.5 pt-1">
+                        {CARD_PACK_TIERS.map((tier) => {
+                          const canAfford =
+                            !onSpendCentelhas || centelhas >= tier.costCentelhas;
+                          return (
+                            <GameButton
+                              key={tier.id}
+                              variant={tier.id === 'farol' ? 'primary' : 'secondary'}
+                              size="md"
+                              disabled={!canAfford}
+                              icon={<PackageOpen className="w-4 h-4" />}
+                              onClick={() => handleBuyCardPack(tier)}
+                              className="w-full justify-between"
+                              data-testid={`arena-open-pack-${tier.id}`}
+                            >
+                              <span>
+                                {tier.name} ({tier.subtitle})
+                              </span>
+                              <span className="font-black">
+                                {tier.costCentelhas} ✦
+                              </span>
+                            </GameButton>
+                          );
+                        })}
+                      </div>
+                      {packFeedback && (
+                        <p className="text-[11px] font-bold text-[var(--primary)]">
+                          {packFeedback}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Design-Sheet Faithful Card Preview (Click to flip Frente / Verso) */}
+                    {selectedPreviewCard && (() => {
+                      const meta = CARD_RARITY_RATES[selectedPreviewCard.rarity];
+                      const isLightParchment = selectedPreviewCard.rarity === 'comum';
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setCardFlipped((f) => !f)}
+                          title="Clique para virar a cartinha (Frente / Verso)"
+                          className="w-full text-left rounded-[16px] border-[4px] p-3 transition-transform hover:-translate-y-0.5 cursor-pointer"
+                          style={{
+                            borderColor: meta.borderColor,
+                            background: cardFlipped
+                              ? 'linear-gradient(155deg, #101935 0%, #1c284d 100%)'
+                              : selectedPreviewCard.rarity === 'ultra_rara'
+                                ? 'linear-gradient(135deg, #1e1b4b 0%, #4c1d95 45%, #0f766e 100%)'
+                                : selectedPreviewCard.rarity === 'lendaria'
+                                  ? 'linear-gradient(160deg, #211811 0%, #0f172a 100%)'
+                                  : meta.frameBg,
+                            boxShadow: `0 0 18px ${meta.glowColor}`,
+                            color: isLightParchment && !cardFlipped ? '#2b1e12' : '#f8fafc',
+                          }}
+                        >
+                          {cardFlipped ? (
+                            <div className="py-6 flex flex-col items-center justify-center text-center gap-2 border-2 rounded-[12px] border-[#c9a653]">
+                              <div className="w-12 h-12 rounded-full border-2 border-[#c9a653] bg-[#1e293b] flex items-center justify-center">
+                                <Sparkles className="w-6 h-6 text-[#fbbf24]" />
+                              </div>
+                              <p className="text-sm font-black tracking-widest uppercase text-[#fbbf24]">
+                                Verso do Farol · {meta.label}
+                              </p>
+                              <p className="text-[11px] text-[#cbd5e1]">
+                                Selo: {meta.sealLabel} · Clique para ver a Frente
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              {/* Top Crown / Farol Emblem + Name Strip */}
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className="w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center text-xs font-black"
+                                    style={{
+                                      borderColor: meta.borderColor,
+                                      backgroundColor: meta.textBoxBg,
+                                      color: meta.accentColor,
+                                    }}
+                                  >
+                                    {meta.tierNumber}
+                                  </span>
+                                  <span className="font-kit-display text-base font-black tracking-wide truncate">
+                                    {selectedPreviewCard.name.toUpperCase()}
+                                  </span>
+                                </div>
+                                <span
+                                  className="text-[10px] font-black uppercase px-2 py-0.5 rounded-[8px] border"
+                                  style={{
+                                    borderColor: meta.borderColor,
+                                    backgroundColor: meta.textBoxBg,
+                                    color: meta.accentColor,
+                                  }}
+                                >
+                                  {meta.label}
+                                </span>
+                              </div>
+
+                              {/* Art Frame + ALC / RECARGA Bar */}
+                              <div
+                                className="rounded-[12px] border-2 p-2 flex items-center gap-3"
+                                style={{
+                                  borderColor: meta.borderColor,
+                                  backgroundColor: meta.textBoxBg,
+                                }}
+                              >
+                                <div className="w-16 h-16 shrink-0 rounded-[10px] border-2 border-[var(--ink)] bg-[var(--panel)] overflow-hidden flex items-center justify-center">
+                                  <CreatureImage
+                                    characterId={selectedPreviewCard.characterId}
+                                    name={selectedPreviewCard.name}
+                                    tipo="icone"
+                                    size={60}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex items-center justify-between text-[10px] font-black uppercase opacity-90">
+                                    <span>ALC: {selectedPreviewCard.range ?? 3}</span>
+                                    <span>RECARGA: {selectedPreviewCard.rechargeSec ?? 1}s</span>
+                                  </div>
+                                  <p className="text-[11px] font-bold">
+                                    {selectedPreviewCard.roleLabel ?? 'Guardião'} · {selectedPreviewCard.faction}
+                                  </p>
+                                  <p className="text-[10px] opacity-85 line-clamp-2">
+                                    {selectedPreviewCard.effectText ?? selectedPreviewCard.elementLabel}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Footer ATK / DEF + Rarity Seal */}
+                              <div className="flex items-center justify-between text-xs font-black">
+                                <div className="flex items-center gap-3">
+                                  <span>ATK {selectedPreviewCard.atk}</span>
+                                  <span>DEF {selectedPreviewCard.def}</span>
+                                </div>
+                                <span>{renderRaritySeals(selectedPreviewCard.rarity)}</span>
+                              </div>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Right: Collected Cards Grid */}
+                  <div className="lg:col-span-7">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-80 overflow-y-auto pr-1">
+                      {collectedCards.map((card) => {
+                        const meta = CARD_RARITY_RATES[card.rarity];
+                        const isPicked = selectedPreviewCard?.cardId === card.cardId;
+                        return (
+                          <button
+                            key={card.cardId}
+                            type="button"
+                            onClick={() => {
+                              setSelectedCardId(card.cardId);
+                              setCardFlipped(false);
+                            }}
+                            className={`rounded-[12px] border-[3px] p-2 flex flex-col items-center text-center gap-1 transition-transform hover:-translate-y-0.5 cursor-pointer ${
+                              isPicked ? 'ring-2 ring-[var(--primary)]' : ''
+                            }`}
+                            style={{
+                              borderColor: meta.borderColor,
+                              backgroundColor:
+                                card.rarity === 'comum' ? '#3a291a' : meta.textBoxBg,
+                              boxShadow: isPicked
+                                ? `0 0 12px ${meta.glowColor}`
+                                : undefined,
+                            }}
+                          >
+                            <div className="w-full flex items-center justify-between text-[9px] font-black uppercase">
+                              <span style={{ color: meta.accentColor }}>
+                                {meta.label}
+                              </span>
+                              <span className="inline-flex items-center gap-0.5 text-[var(--primary)]">
+                                <Star className="w-2.5 h-2.5 fill-current" />
+                                {meta.tierNumber}
+                              </span>
+                            </div>
+                            <div className="w-11 h-11 rounded-[9px] border-2 border-[var(--ink)] bg-[var(--panel)] overflow-hidden flex items-center justify-center">
+                              <CreatureImage
+                                characterId={card.characterId}
+                                name={card.name}
+                                tipo="icone"
+                                size={42}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <p className="text-[11px] font-extrabold text-white truncate w-full">
+                              {card.name}
+                            </p>
+                            <p className="text-[10px] font-bold text-[#cbd5e1]">
+                              ATK {card.atk} / DEF {card.def}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </Panel>
             </>
           )}
 
@@ -544,7 +879,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                 <Panel
                   title={
                     state.status === 'victory'
-                      ? 'Vitória na Arena TFT!'
+                      ? 'Vitória na Arena!'
                       : state.status === 'defeat'
                         ? 'Farol Derrotado'
                         : 'Empate na Arena'
@@ -680,9 +1015,9 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                 </div>
               </div>
 
-              {/* 2-Sided TFT Arena Board */}
+              {/* 2-Sided Arena Board */}
               <Panel
-                title="Tabuleiro Tático TFT (Rival vs Seu Time)"
+                title="Tabuleiro Tático (Rival vs Seu Time)"
                 headerColor="var(--panel-dark)"
               >
                 <div className="space-y-3">

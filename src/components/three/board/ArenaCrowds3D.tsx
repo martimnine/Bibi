@@ -2,12 +2,34 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { disposeObject3D } from '../../../three/disposeObject3D';
 import {
   computeVisibleCrowdAssignments,
   getCharacterDef,
   type CrowdSeatAssignment,
 } from '../../../game/rules';
 import type { OwnedUnit, StageId } from '../../../types/game';
+
+let cachedSeatingPromise: Promise<THREE.Group | null> | null = null;
+function loadSeatingGlb(): Promise<THREE.Group | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (cachedSeatingPromise) return cachedSeatingPromise;
+  const loader = new GLTFLoader();
+  const draco = new DRACOLoader();
+  draco.setDecoderPath('/draco/');
+  loader.setDRACOLoader(draco);
+  cachedSeatingPromise = new Promise((resolve) => {
+    loader.load(
+      '/assets/models/arena_seating.glb',
+      (gltf) => resolve(gltf.scene),
+      undefined,
+      () => resolve(null),
+    );
+  });
+  return cachedSeatingPromise;
+}
 
 export interface ArenaCrowds3DProps {
   stageId: StageId;
@@ -268,18 +290,18 @@ const SpectatorFigure: React.FC<{
         default:
           return (
             <group>
-              {renderLimbs('#2A2E33', armUpRight, armUpBoth)}
-              <mesh geometry={GEO.bodySphere} material={toon('#2A2E33')} position={[0, 0.12, 0]} scale={[0.92, 1.18, 0.86]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.hornCone} material={toon('#2A2E33')} position={[-0.052, 0.25, 0]} rotation={[0, 0, v === 1 ? 0.55 : 0.08]} scale={[1.25, 1.4, 0.8]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.hornCone} material={toon('#2A2E33')} position={[0.052, 0.25, 0]} rotation={[0, 0, v === 1 ? -0.55 : -0.08]} scale={[1.25, 1.4, 0.8]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.capeBox} material={toon(v === 0 ? '#483088' : '#58111A')} position={[0, 0.11, -0.06]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.scarfTorus} material={toon(v === 0 ? '#483088' : '#58111A')} position={[0, 0.145, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.wingTri} material={toon('#2A2E33')} position={[-0.125, 0.13, -0.02]} rotation={[0, 0.3, 0.35]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.wingTri} material={toon('#2A2E33')} position={[0.125, 0.13, -0.02]} rotation={[0, -0.3, -0.35]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.eyeWhite} material={toon('#FFCF00', '#facc15')} position={[-0.032, 0.19, 0.072]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.eyeWhite} material={toon('#FFCF00', '#facc15')} position={[0.032, 0.19, 0.072]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.eyeDot} material={toon('#111827')} position={[-0.032, 0.19, 0.092]} raycast={NO_RAYCAST} />
-              <mesh geometry={GEO.eyeDot} material={toon('#111827')} position={[0.032, 0.19, 0.092]} raycast={NO_RAYCAST} />
+              {renderLimbs('#475569', armUpRight, armUpBoth)}
+              <mesh geometry={GEO.bodySphere} material={toon('#475569')} position={[0, 0.12, 0]} scale={[0.95, 1.2, 0.88]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.hornCone} material={toon('#475569')} position={[-0.055, 0.255, 0]} rotation={[0, 0, v === 1 ? 0.5 : 0.1]} scale={[1.3, 1.45, 0.85]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.hornCone} material={toon('#475569')} position={[0.055, 0.255, 0]} rotation={[0, 0, v === 1 ? -0.5 : -0.1]} scale={[1.3, 1.45, 0.85]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.capeBox} material={toon(v === 0 ? '#7c3aed' : '#be123c')} position={[0, 0.11, -0.06]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.scarfTorus} material={toon(v === 0 ? '#7c3aed' : '#be123c')} position={[0, 0.145, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.wingTri} material={toon('#334155')} position={[-0.13, 0.14, -0.02]} rotation={[0, 0.3, 0.45]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.wingTri} material={toon('#334155')} position={[0.13, 0.14, -0.02]} rotation={[0, -0.3, -0.45]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.eyeWhite} material={toon('#FFCF00', '#facc15')} position={[-0.034, 0.19, 0.075]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.eyeWhite} material={toon('#FFCF00', '#facc15')} position={[0.034, 0.19, 0.075]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.eyeDot} material={toon('#111827')} position={[-0.034, 0.19, 0.095]} raycast={NO_RAYCAST} />
+              <mesh geometry={GEO.eyeDot} material={toon('#111827')} position={[0.034, 0.19, 0.095]} raycast={NO_RAYCAST} />
             </group>
           );
       }
@@ -290,6 +312,7 @@ const SpectatorFigure: React.FC<{
         ref={(el) => registerRef(globalIdx, el)}
         position={[x, y, z]}
         rotation={[0, rotY + poseOffset, 0]}
+        scale={1.45}
         userData={{ baseY: y, phase: assignment.phase, animate, agitation }}
       >
         {renderSpecies()}
@@ -323,11 +346,17 @@ export const ArenaCrowds3D: React.FC<ArenaCrowds3DProps> = ({
     [enemyCrowdCount],
   );
 
+  const CENTER_COL_ORDER = useMemo(
+    () => [5, 6, 4, 7, 3, 8, 2, 9, 1, 10, 0, 11],
+    [],
+  );
+
   const getSeatCoords = (side: 'allied' | 'enemy', seatIndex: number) => {
     const row = Math.floor(seatIndex / SEATS_PER_ROW);
-    const col = seatIndex % SEATS_PER_ROW;
+    const colSlot = seatIndex % SEATS_PER_ROW;
+    const col = CENTER_COL_ORDER[colSlot] ?? colSlot;
     const t = SEATS_PER_ROW > 1 ? col / (SEATS_PER_ROW - 1) - 0.5 : 0;
-    const x = t * (standWidth - 0.5);
+    const x = t * (standWidth - 0.7);
     const y = row === 0 ? 0.11 : 0.28;
     const z =
       side === 'allied'
@@ -373,14 +402,21 @@ export const ArenaCrowds3D: React.FC<ArenaCrowds3DProps> = ({
     const dynamicCheers = uniqueNames.map((n) => `VAI ${n}!`);
     return [
       ...dynamicCheers,
-      'VAI BIBITOPIA!',
+      'TENTA PASSAR AÍ!',
+      'PASSA NADA!',
+      'AQUI É ALTALUZ!',
+      'VOLTA PRO BURACO!',
       'SEGURA O FAROL!',
-      'BOAA! ★',
-      'ISSO AÍ!',
     ];
   }, [teamUnitIds, ownedUnits]);
   const ENEMY_CHEERS = useMemo(
-    () => ['AVANÇA!', 'DERRUBA!', 'VAI LAJOTA!', 'PASSA! ⚡', 'FORÇA!'],
+    () => [
+      'ELE VAI PASSAR!',
+      'TÁ PASSANDO!',
+      'ABRE CAMINHO!',
+      'CORRE LAJOTA!',
+      'ESSE FAROL JÁ ERA!',
+    ],
     [],
   );
   const [cheerTick, setCheerTick] = useState(0);
@@ -404,6 +440,72 @@ export const ArenaCrowds3D: React.FC<ArenaCrowds3DProps> = ({
       ? `${ENEMY_CHEERS[(cheerTick + 2) % ENEMY_CHEERS.length]} +${enemyPlan.overflowCount}`
       : ENEMY_CHEERS[(cheerTick + 2) % ENEMY_CHEERS.length];
 
+  const [seatingTemplate, setSeatingTemplate] = useState<THREE.Group | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void loadSeatingGlb().then((scene) => {
+      if (!cancelled && scene) setSeatingTemplate(scene);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const BleacherGlbMesh: React.FC<{ side: 'allied' | 'enemy'; zCenter: number }> = ({
+    side,
+    zCenter,
+  }) => {
+    const obj = useMemo(() => {
+      if (!seatingTemplate) return null;
+      const clone = seatingTemplate.clone(true);
+      clone.traverse((n) => {
+        const m = n as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.raycast = NO_RAYCAST;
+        m.castShadow = false;
+        m.receiveShadow = !isSoftwareGl;
+      });
+      const rawBox = new THREE.Box3().setFromObject(clone);
+      const rawSize = new THREE.Vector3();
+      const rawCenter = new THREE.Vector3();
+      rawBox.getSize(rawSize);
+      rawBox.getCenter(rawCenter);
+
+      const inner = new THREE.Group();
+      clone.position.set(-rawCenter.x, -rawBox.min.y, -rawCenter.z);
+      inner.add(clone);
+      if (rawSize.z > rawSize.x) {
+        inner.rotation.y = Math.PI * 0.5;
+      }
+      if (side === 'allied') {
+        inner.rotation.y += Math.PI;
+      }
+      inner.updateMatrixWorld(true);
+      const aligned = new THREE.Box3().setFromObject(inner);
+      const aSize = new THREE.Vector3();
+      aligned.getSize(aSize);
+
+      const scaleX = standWidth / Math.max(0.01, aSize.x);
+      const scaleZ = 0.92 / Math.max(0.01, aSize.z);
+      const scaleY = 0.55 / Math.max(0.01, aSize.y);
+
+      const holder = new THREE.Group();
+      inner.scale.set(scaleX, scaleY, scaleZ);
+      inner.position.set(0, -0.02, zCenter);
+      holder.add(inner);
+      return holder;
+    }, [side, zCenter]);
+
+    useEffect(() => {
+      return () => {
+        if (obj) disposeObject3D(obj);
+      };
+    }, [obj]);
+
+    if (!obj) return null;
+    return <primitive object={obj} />;
+  };
+
   const renderBleacherStand = (
     side: 'allied' | 'enemy',
     row1Z: number,
@@ -423,6 +525,14 @@ export const ArenaCrowds3D: React.FC<ArenaCrowds3DProps> = ({
       standWidth * 0.18,
       standWidth * 0.36,
     ];
+
+    if (seatingTemplate) {
+      return (
+        <group key={`bleacher-${side}`}>
+          <BleacherGlbMesh side={side} zCenter={(row1Z + row2Z) * 0.5} />
+        </group>
+      );
+    }
 
     return (
       <group key={`bleacher-${side}`}>
@@ -480,6 +590,21 @@ export const ArenaCrowds3D: React.FC<ArenaCrowds3DProps> = ({
     );
   };
 
+  const alliedBubbleSeat =
+    alliedPlan.assignments.length > 0
+      ? getSeatCoords(
+          'allied',
+          alliedPlan.assignments[cheerTick % alliedPlan.assignments.length].seatIndex,
+        )
+      : null;
+  const enemyBubbleSeat =
+    enemyPlan.assignments.length > 0
+      ? getSeatCoords(
+          'enemy',
+          enemyPlan.assignments[(cheerTick + 1) % enemyPlan.assignments.length].seatIndex,
+        )
+      : null;
+
   return (
     <group name="arena-crowds-3d">
       {renderBleacherStand('allied', alliedRow1Z, alliedRow2Z)}
@@ -521,9 +646,9 @@ export const ArenaCrowds3D: React.FC<ArenaCrowds3DProps> = ({
         );
       })}
 
-      {!isSoftwareGl && alliedPlan.visibleFans > 0 && (
+      {!isSoftwareGl && alliedBubbleSeat && (
         <Html
-          position={[-standWidth * 0.2, 0.95, alliedRow2Z]}
+          position={[alliedBubbleSeat.x, alliedBubbleSeat.y + 0.78, alliedBubbleSeat.z]}
           center
           zIndexRange={[1, 6]}
           style={{ pointerEvents: 'none' }}
@@ -537,9 +662,9 @@ export const ArenaCrowds3D: React.FC<ArenaCrowds3DProps> = ({
         </Html>
       )}
 
-      {!isSoftwareGl && enemyPlan.visibleFans > 0 && (
+      {!isSoftwareGl && enemyBubbleSeat && (
         <Html
-          position={[standWidth * 0.22, 0.95, enemyRow2Z]}
+          position={[enemyBubbleSeat.x, enemyBubbleSeat.y + 0.78, enemyBubbleSeat.z]}
           center
           zIndexRange={[1, 6]}
           style={{ pointerEvents: 'none' }}

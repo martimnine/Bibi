@@ -252,6 +252,7 @@ export function App() {
           onOpenRoster={() => ctrl.setActiveTab('roster')}
           onOpenStudio={() => ctrl.setActiveTab('studio')}
           onOpenCamp={() => ctrl.setCampOpen(true)}
+          onSpendCentelhas={ctrl.handleSpendCentelhas}
           onPromoteUnit={ctrl.handlePromoteUnit}
           onToggleMute={ctrl.handleToggleMute}
           onChangeMasterVolume={ctrl.setMasterVolume}

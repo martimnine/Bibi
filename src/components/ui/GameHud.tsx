@@ -23,6 +23,7 @@ import type {
   TargetingMode,
 } from '../../types/game';
 import { MentorOverlay } from './MentorOverlay';
+import { GuidedTutorialOverlay } from './hud/GuidedTutorialOverlay';
 import { SelectedTowerInspector } from './hud/SelectedTowerInspector';
 import { TeamDock } from './hud/TeamDock';
 import { TopStatusBar } from './hud/TopStatusBar';
@@ -293,6 +294,14 @@ export const GameHud: React.FC<GameHudProps> = ({
           onOpenRoster={onOpenRoster}
           onOpenStudio={onOpenStudio}
           onResetCamera={onResetCamera}
+        />
+
+        <GuidedTutorialOverlay
+          stageId={stageId}
+          selectedTeamUnitId={selectedTeamUnitId}
+          placedTowers={placedTowers}
+          waveActive={waveActive}
+          waveIndex={waveIndex}
         />
 
         {!(waveBannerVisible || bossTelegraphing) && (

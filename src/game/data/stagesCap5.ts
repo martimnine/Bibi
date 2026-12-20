@@ -133,6 +133,7 @@ export const STAGES_CAP5: StageDef[] = [
     waypoints: [[1,2],[5,2],[5,7],[8,7],[8,1],[7,1]],
     riverCols: [3],
     propPalette: ['H','T','F','L'],
+    undergroundSpans: [{ startRatio: 0.35, endRatio: 0.6 }],
   }),
   buildStageFromPath({
     id: 'k-royal-rampart',

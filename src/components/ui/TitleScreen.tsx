@@ -54,6 +54,32 @@ const LoreCodexModal = lazy(() =>
   })),
 );
 
+const LoreIntroCutsceneModal = lazy(() =>
+  import('./lobby/LoreIntroCutsceneModal').then((m) => ({
+    default: m.LoreIntroCutsceneModal,
+  })),
+);
+
+const LORE_INTRO_SEEN_KEY = 'bibitopia_lore_intro_seen_v1';
+
+function hasSeenLoreIntro(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(LORE_INTRO_SEEN_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function markLoreIntroSeen(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LORE_INTRO_SEEN_KEY, '1');
+  } catch {
+    // Ignore storage errors (private mode / quota)
+  }
+}
+
 const OnlineArenaModal = lazy(() =>
   import('./lobby/OnlineArenaModal').then((m) => ({
     default: m.OnlineArenaModal,
@@ -88,6 +114,7 @@ interface TitleScreenProps {
   onOpenRoster: () => void;
   onOpenStudio: () => void;
   onOpenCamp: () => void;
+  onSpendCentelhas?: (amount: number) => boolean;
   onPromoteUnit: (instanceId: string) => void;
   onToggleMute: () => void;
   onChangeMasterVolume?: (volume: number) => void;
@@ -180,6 +207,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenRoster,
   onOpenStudio,
   onOpenCamp,
+  onSpendCentelhas,
   onPromoteUnit,
   onToggleMute,
   onChangeMasterVolume,
@@ -195,6 +223,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [captureModalOpen, setCaptureModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loreOpen, setLoreOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState<boolean>(() => !hasSeenLoreIntro());
   const [onlineArenaOpen, setOnlineArenaOpen] = useState(false);
 
   const metrics = useMemo(
@@ -633,6 +662,21 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <LoreCodexModal
             open={loreOpen}
             onClose={() => setLoreOpen(false)}
+            onReplayIntro={() => {
+              setLoreOpen(false);
+              setIntroOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
+      {introOpen && (
+        <Suspense fallback={null}>
+          <LoreIntroCutsceneModal
+            open={introOpen}
+            onComplete={() => {
+              markLoreIntroSeen();
+              setIntroOpen(false);
+            }}
           />
         </Suspense>
       )}
@@ -643,6 +687,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             captureCharges={captureCharges}
             ownedUnits={ownedUnits}
             teamUnitIds={teamUnitIds}
+            centelhas={centelhas}
+            onSpendCentelhas={onSpendCentelhas}
             onClose={() => setOnlineArenaOpen(false)}
           />
         </Suspense>

@@ -488,6 +488,89 @@ export const EntranceTunnelPortal: React.FC<{
   );
 };
 
+export const UndergroundTunnelArch: React.FC<{
+  position: [number, number, number];
+  yaw: number;
+  kind: 'entrance' | 'exit';
+  biome: BiomeType;
+}> = ({ position, yaw, kind, biome }) => {
+  const stoneColor =
+    biome === 'snow'
+      ? '#64748b'
+      : biome === 'arid'
+        ? '#9a6b42'
+        : biome === 'castle' || biome === 'graveyard'
+          ? '#3f3f46'
+          : '#57534e';
+  const timberColor =
+    biome === 'snow'
+      ? '#475569'
+      : biome === 'coast' || biome === 'arid'
+        ? '#78350f'
+        : '#6b4423';
+  const lanternColor = kind === 'entrance' ? '#f59e0b' : '#38bdf8';
+
+  return (
+    <group position={position} rotation={[0, yaw, 0]}>
+      {/* Dark recessed tunnel floor & mouth */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.006, 0]}
+        renderOrder={2}
+        raycast={() => null}
+      >
+        <circleGeometry args={[0.31, 20]} />
+        <meshBasicMaterial
+          color="#09090b"
+          transparent
+          opacity={0.92}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* Stone side piers */}
+      {([-0.34, 0.34] as const).map((px, idx) => (
+        <group key={idx} position={[px, 0, 0]}>
+          <mesh position={[0, 0.05, 0]} castShadow receiveShadow raycast={() => null}>
+            <boxGeometry args={[0.16, 0.1, 0.24]} />
+            <meshStandardMaterial color={stoneColor} roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.22, 0]} castShadow receiveShadow raycast={() => null}>
+            <boxGeometry args={[0.13, 0.26, 0.2]} />
+            <meshStandardMaterial color={stoneColor} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 0.37, 0]} castShadow raycast={() => null}>
+            <boxGeometry args={[0.15, 0.05, 0.22]} />
+            <meshStandardMaterial color={timberColor} roughness={0.72} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Stone arch & timber lintel beam */}
+      <mesh position={[0, 0.12, 0]} castShadow raycast={() => null}>
+        <torusGeometry args={[0.34, 0.065, 10, 20, Math.PI]} />
+        <meshStandardMaterial color={stoneColor} roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 0.44, 0]} castShadow raycast={() => null}>
+        <boxGeometry args={[0.84, 0.08, 0.2]} />
+        <meshStandardMaterial color={timberColor} roughness={0.75} />
+      </mesh>
+
+      {/* Keystone & subtle directional lantern */}
+      <mesh position={[0, 0.49, 0.08]} castShadow raycast={() => null}>
+        <boxGeometry args={[0.12, 0.1, 0.08]} />
+        <meshStandardMaterial
+          color={lanternColor}
+          emissive={lanternColor}
+          emissiveIntensity={0.65}
+          roughness={0.35}
+        />
+      </mesh>
+    </group>
+  );
+};
+
 /**
  * Animated cascading waterfalls wherever a river/water tile touches the outer edge of the board.
  */
