@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
+
+const _linkUp = new THREE.Vector3(0, 1, 0);
+const _linkDir = new THREE.Vector3();
+const _linkQuat = new THREE.Quaternion();
 import {
   FieldAlertIcon,
   FieldArmorBreakIcon,
@@ -293,6 +297,15 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
   const sharedPetalGeo = useMemo(() => new THREE.CircleGeometry(0.085, 6), []);
 
   const healingLinks = useMemo(() => {
+    const hasActiveHealer = enemies.some(
+      (en) =>
+        !en.fainting &&
+        en.kind === 'healer' &&
+        en.healPhase === 'windup' &&
+        Boolean(en.healTargetEnemyId),
+    );
+    if (!hasActiveHealer) return [];
+
     const byId = new Map<string, EnemyInstance>();
     for (const en of enemies) {
       byId.set(en.id, en);
@@ -308,9 +321,6 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
       targetZ: number;
       targetScale: number;
     }> = [];
-    const up = new THREE.Vector3(0, 1, 0);
-    const dir = new THREE.Vector3();
-    const q = new THREE.Quaternion();
     for (const en of enemies) {
       if (
         en.fainting ||
@@ -328,18 +338,18 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
       const tx = target.x;
       const ty = 0.45 * target.scale;
       const tz = target.z;
-      dir.set(tx - sx, ty - sy, tz - sz);
-      const dist = dir.length();
+      _linkDir.set(tx - sx, ty - sy, tz - sz);
+      const dist = _linkDir.length();
       if (dist <= 0.05) continue;
-      dir.divideScalar(dist);
-      q.setFromUnitVectors(up, dir);
+      _linkDir.divideScalar(dist);
+      _linkQuat.setFromUnitVectors(_linkUp, _linkDir);
       links.push({
         id: `heal-link-${en.id}-${target.id}`,
         midX: (sx + tx) * 0.5,
         midY: (sy + ty) * 0.5,
         midZ: (sz + tz) * 0.5,
         dist,
-        quat: [q.x, q.y, q.z, q.w],
+        quat: [_linkQuat.x, _linkQuat.y, _linkQuat.z, _linkQuat.w],
         targetX: tx,
         targetZ: tz,
         targetScale: target.scale,
@@ -349,6 +359,15 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
   }, [enemies]);
 
   const rastreiroLinks = useMemo(() => {
+    const hasActiveRastreiro = enemies.some(
+      (en) =>
+        !en.fainting &&
+        en.kind === 'rastreiro' &&
+        en.attackPhase === 'windup' &&
+        Boolean(en.attackTargetSlotId),
+    );
+    if (!hasActiveRastreiro) return [];
+
     const towerBySlot = new Map<string, PlacedTower>();
     for (const tw of placedTowers) {
       towerBySlot.set(tw.slotId, tw);
@@ -364,9 +383,6 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
       targetY: number;
       targetZ: number;
     }> = [];
-    const up = new THREE.Vector3(0, 1, 0);
-    const dir = new THREE.Vector3();
-    const q = new THREE.Quaternion();
     for (const en of enemies) {
       if (
         en.fainting ||
@@ -384,18 +400,18 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
       const tx = target.x;
       const ty = target.y + 0.45;
       const tz = target.z;
-      dir.set(tx - sx, ty - sy, tz - sz);
-      const dist = dir.length();
+      _linkDir.set(tx - sx, ty - sy, tz - sz);
+      const dist = _linkDir.length();
       if (dist <= 0.05) continue;
-      dir.divideScalar(dist);
-      q.setFromUnitVectors(up, dir);
+      _linkDir.divideScalar(dist);
+      _linkQuat.setFromUnitVectors(_linkUp, _linkDir);
       links.push({
         id: `rastreiro-aim-${en.id}-${target.slotId}`,
         midX: (sx + tx) * 0.5,
         midY: (sy + ty) * 0.5,
         midZ: (sz + tz) * 0.5,
         dist,
-        quat: [q.x, q.y, q.z, q.w],
+        quat: [_linkQuat.x, _linkQuat.y, _linkQuat.z, _linkQuat.w],
         targetX: tx,
         targetY: target.y,
         targetZ: tz,

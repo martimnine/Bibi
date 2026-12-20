@@ -59,21 +59,22 @@ export function computeFitPose(
   const halfD = (bounds.maxZ - bounds.minZ) * 0.5;
   const isPortrait = safeAspect < 1;
 
-  const distForWidth = (halfW * 1.12) / tanHalfH;
-  const distForDepth = (halfD * (isPortrait ? 1.38 : 1.24)) / TAN_HALF_V_FOV;
-  const dist = Math.min(44, Math.max(16.5, distForWidth, distForDepth));
+  const distForWidth = (halfW * (isPortrait ? 1.02 : 1.12)) / tanHalfH;
+  const distForDepth = (halfD * (isPortrait ? 1.24 : 1.22)) / TAN_HALF_V_FOV;
+  const dist = Math.min(44, Math.max(15.2, distForWidth, distForDepth));
 
   const pitchFactorY = isPortrait ? 0.8 : 0.75;
   const pitchFactorZ = isPortrait ? 0.6 : 0.66;
-  const targetZ = isPortrait ? 1.35 : 0.45;
+  const targetX = isPortrait ? 0 : 1.15;
+  const targetZ = isPortrait ? 0.72 : 0.45;
 
   return {
     position: [
-      0,
+      targetX,
       Number((dist * pitchFactorY).toFixed(2)),
       Number((dist * pitchFactorZ).toFixed(2)),
     ],
-    target: [0, 0.2, targetZ],
+    target: [targetX, 0.2, targetZ],
   };
 }
 

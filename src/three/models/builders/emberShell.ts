@@ -349,7 +349,10 @@ export function buildShellChime({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncap = primaryColor.toLowerCase() === '#64748b';
   const pal = buildPalette(
     isIncap ? primaryColor : '#23CBE8',
@@ -415,9 +418,13 @@ export function buildShellChime({
 
   // Concha dorsal espiralada marinho escuro centrada nas costas
   const backShellGroup = new THREE.Group();
-  backShellGroup.name = 'CrestGroup';
+  backShellGroup.name = isV3 ? 'GoldNautilusShellV3' : isV2 ? 'DarkSpiralShellV2' : 'CrestGroup';
   backShellGroup.position.set(0, 0.49, -0.158);
-  backShellGroup.scale.set(1.3, 1.26, 1.24);
+  backShellGroup.scale.set(
+    isV2 || isV3 ? 1.42 : 1.3,
+    isV2 || isV3 ? 1.38 : 1.26,
+    isV2 || isV3 ? 1.34 : 1.24,
+  );
 
   // Núcleo achatado/facetado da concha para garantir volume sólido entre voltas
   backShellGroup.add(
@@ -449,7 +456,54 @@ export function buildShellChime({
   backShellGroup.add(
     createToonPart(spiralGeo, navyMat, { outlineColor: pal.outline }),
   );
+
+  if (isV2) {
+    backShellGroup.add(
+      createToonPart(new THREE.TorusGeometry(0.175, 0.014, 5, 14), midBlueMat, {
+        position: [0, 0, -0.02],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
+
+  if (isV3) {
+    const goldShellMat = toonMat(isIncap ? '#64748b' : '#FACC15', undefined, 0.35, true);
+    const pearlGlowMat = toonMat(
+      isIncap ? '#cbd5e1' : '#E0F2FE',
+      isIncap ? undefined : '#38BDF8',
+      isIncap ? 0 : 0.72,
+      true,
+    );
+    backShellGroup.add(
+      createToonPart(new THREE.TorusGeometry(0.185, 0.018, 5, 14), goldShellMat, {
+        position: [0, 0, -0.015],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.SphereGeometry(0.052, 8, 6), pearlGlowMat, {
+        position: [0, 0, -0.095],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
   body.add(backShellGroup);
+
+  if (isV3) {
+    // V3: Cape
+    const capeV3 = new THREE.Group();
+    capeV3.name = 'ConcheloCapeV3';
+    capeV3.position.set(0, 0.25, -0.14);
+    capeV3.rotation.set(0.22, 0, 0);
+    capeV3.add(
+      createToonPart(new THREE.BoxGeometry(0.28, 0.32, 0.024), navyMat, {
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.295, 0.036, 0.028), cyanMat, {
+        position: [0, -0.15, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    body.add(capeV3);
+  }
 
   // Braços com mangas marinho escuro e mãos redondas ciano vivo (simétricos e limpos)
   const makeShellArm = (
@@ -554,12 +608,40 @@ export function buildShellChime({
     lengthSegs: 5,
   });
   const topDorsalFin = createToonPart(dorsalFinGeo, midBlueMat, {
-    position: [0, 0.165, -0.005],
+    name: isV2 ? 'TallDorsalFinV2' : 'conchelo_dorsal_fin',
+    position: [0, isV2 ? 0.195 : 0.165, -0.005],
     rotation: [0, Math.PI / 2, 0],
-    scale: [1.25, 1.25, 1.2],
+    scale: isV2 ? [1.45, 1.65, 1.3] : [1.25, 1.25, 1.2],
     outlineColor: pal.outline,
   });
   headGroup.add(earL, earR, topDorsalFin);
+
+  if (isV3) {
+    // V3: Triple crystal crown
+    const crownV3 = new THREE.Group();
+    crownV3.name = 'TripleCrystalCrownV3';
+    const crystalGlowMat = toonMat(
+      isIncap ? '#94a3b8' : '#67E8F9',
+      isIncap ? undefined : '#06B6D4',
+      isIncap ? 0 : 0.7,
+      true,
+    );
+    for (const [cx, cy, cz, rz, sc] of [
+      [0, 0.21, 0.075, 0, 1.25],
+      [-0.085, 0.185, 0.055, 0.36, 0.95],
+      [0.085, 0.185, 0.055, -0.36, 0.95],
+    ] as const) {
+      crownV3.add(
+        createToonPart(new THREE.OctahedronGeometry(0.036, 0), crystalGlowMat, {
+          position: [cx, cy, cz],
+          rotation: [0, 0, rz],
+          scale: [0.7 * sc, 1.6 * sc, 0.7 * sc],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    headGroup.add(crownV3);
+  }
   body.add(headGroup);
 
   const fxRing = createFxRing(pal.base);

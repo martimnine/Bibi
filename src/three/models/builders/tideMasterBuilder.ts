@@ -19,7 +19,10 @@ export function buildTideMaster({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#1B4A6B',
@@ -163,29 +166,48 @@ export function buildTideMaster({
 
   // Broche de concha perolada com detalhe dourado no centro do peito
   const shellGroup = new THREE.Group();
+  shellGroup.name = isV3 ? 'GoldShellClaspV3' : isV2 ? 'ShellClaspV2' : 'marulhinho_shell_clasp';
   shellGroup.position.set(0, 0.485, 0.142);
   shellGroup.add(
-    createToonPart(new THREE.ConeGeometry(0.042, 0.05, 6), pearlMat, {
+    createToonPart(new THREE.ConeGeometry(isV3 ? 0.056 : isV2 ? 0.05 : 0.042, isV3 ? 0.065 : 0.05, 6), isV3 ? shellGoldMat : pearlMat, {
       rotation: [Math.PI, 0, 0],
       scale: [1.15, 1, 0.55],
       outlineColor: pal.outline,
     }),
-    createToonPart(new THREE.SphereGeometry(0.015, 5, 5), shellGoldMat, {
-      position: [0, -0.016, 0.015],
+    createToonPart(new THREE.SphereGeometry(isV3 ? 0.022 : 0.015, 5, 5), isV3 ? pearlMat : shellGoldMat, {
+      position: [0, -0.016, 0.016],
       outlineColor: pal.outline,
     }),
   );
+  if (isV2 || isV3) {
+    shellGroup.add(
+      createToonPart(new THREE.OctahedronGeometry(0.016, 0), waveMat, {
+        position: [0, 0.008, 0.018],
+        outline: false,
+      }),
+    );
+  }
   torsoGroup.add(shellGroup);
 
   // Capa de onda nas costas com barra aqua claro ondulada
-  const capeGeo = makeBlob(0.185, 0.25, 0.04, 6, 6);
+  const capeGeo = makeBlob(isV2 || isV3 ? 0.21 : 0.185, isV2 || isV3 ? 0.28 : 0.25, 0.042, 6, 6);
   torsoGroup.add(
     createToonPart(capeGeo, waveMat, {
-      position: [0, 0.37, -0.125],
+      name: isV2 ? 'AquaTrimmedCapeV2' : isV3 ? 'AquaCapeV3' : 'marulhinho_cape',
+      position: [0, 0.365, -0.128],
       rotation: [0.16, 0, 0],
       outlineColor: pal.outline,
     }),
   );
+  if (isV2 || isV3) {
+    torsoGroup.add(
+      createToonPart(new THREE.BoxGeometry(0.32, 0.035, 0.025), isV3 ? shellGoldMat : seafoamMat, {
+        name: isV2 ? 'AquaCapeTrimV2' : 'GoldCapeTrimV3',
+        position: [0, 0.22, -0.168],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
   for (const cx of [-0.11, -0.04, 0.04, 0.11]) {
     torsoGroup.add(
       createToonPart(makeBlob(0.052, 0.036, 0.028, 5, 4), seafoamMat, {
@@ -239,6 +261,40 @@ export function buildTideMaster({
     );
   }
 
+  if (isV3) {
+    // V3: Aqua crystal crown
+    const crownV3 = new THREE.Group();
+    crownV3.name = 'AquaCrystalCrownV3';
+    crownV3.position.set(0, 0.165, 0.015);
+    const crystalCrownMat = toonMat(
+      isIncapacitated ? '#94a3b8' : '#67E8F9',
+      isIncapacitated ? undefined : '#06B6D4',
+      isIncapacitated ? 0 : 0.65,
+      true,
+    );
+    crownV3.add(
+      createToonPart(new THREE.TorusGeometry(0.125, 0.014, 5, 12), shellGoldMat, {
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    for (const [cx, cy, cz, sc, rz] of [
+      [0, 0.065, 0.09, 1.2, 0],
+      [-0.085, 0.045, 0.065, 0.9, 0.35],
+      [0.085, 0.045, 0.065, 0.9, -0.35],
+    ] as const) {
+      crownV3.add(
+        createToonPart(new THREE.OctahedronGeometry(0.036, 0), crystalCrownMat, {
+          position: [cx, cy, cz],
+          rotation: [0, 0, rz],
+          scale: [0.75 * sc, 1.5 * sc, 0.75 * sc],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    headGroup.add(crownV3);
+  }
+
   const face = createDrawnFaceRig(headGroup, {
     archetype: 'tide_master',
     rx: 0.16,
@@ -284,7 +340,7 @@ export function buildTideMaster({
 
   // Cajado torto de madeira com gancho superior, cristal e órbita de água
   const staffGroup = new THREE.Group();
-  staffGroup.name = 'marulhinho_staff';
+  staffGroup.name = isV3 ? 'TridentCrystalStaffV3' : isV2 ? 'CrystalStaffWaterRingV2' : 'marulhinho_staff';
   const staffCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.01, -0.34, 0),
     new THREE.Vector3(-0.015, -0.1, 0.01),
@@ -325,8 +381,29 @@ export function buildTideMaster({
   );
   splashRing.position.set(0.035, 0.34, 0.02);
   splashRing.rotation.set(0.95, 0.35, 0.25);
-  splashRing.scale.setScalar(1.35);
+  splashRing.scale.setScalar(isV2 || isV3 ? 1.5 : 1.35);
   staffGroup.add(splashRing);
+
+  if (isV2 || isV3) {
+    const secondRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.072, 0.01, 5, 12),
+      waterGlowMat,
+    );
+    secondRing.name = isV3 ? 'TridentWaterRingV3' : 'WaterRingV2';
+    secondRing.position.set(0.035, 0.36, 0.02);
+    secondRing.rotation.set(-0.85, 0.4, -0.3);
+    staffGroup.add(secondRing);
+  }
+
+  if (isV3) {
+    // V3: Central trident crystal spear tip
+    const tridentTip = createToonPart(new THREE.ConeGeometry(0.03, 0.17, 4), waveMat, {
+      name: 'TridentCenterTipV3',
+      position: [0.035, 0.49, 0.02],
+      outlineColor: pal.outline,
+    });
+    staffGroup.add(tridentTip);
+  }
 
   const dropletGeo = new THREE.SphereGeometry(0.014, 5, 5);
   for (const [dx, dy, dz] of [

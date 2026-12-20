@@ -8,7 +8,7 @@ export interface BoardTapPulse {
 }
 
 interface BoardCursorOverlayProps {
-  viewportRef: React.RefObject<HTMLDivElement | null>;
+  viewportRef?: React.RefObject<HTMLDivElement | null>;
   enabled: boolean;
   mode: BoardCursorMode;
   onVisibilityChange?: (visible: boolean) => void;
@@ -42,34 +42,48 @@ export const BoardCursorOverlay: React.FC<BoardCursorOverlayProps> = ({
   };
 
   useEffect(() => {
+    const isGlobal = !viewportRef;
     if (!enabled) {
       setCursorVisibility(false);
       setPressed(false);
+      if (isGlobal && typeof document !== 'undefined') {
+        document.documentElement.classList.remove('btd-global-custom-cursor');
+      }
       return;
     }
 
-    const container = viewportRef.current;
-    if (!container) return;
+    const container = viewportRef?.current ?? null;
+    if (!isGlobal && !container) return;
 
     const handlePointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') {
         setCursorVisibility(false);
+        if (isGlobal && typeof document !== 'undefined') {
+          document.documentElement.classList.remove('btd-global-custom-cursor');
+        }
         return;
       }
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest('button, a, [role="button"], input, select')) {
-        setCursorVisibility(false);
-        return;
-      }
-      const rect = container.getBoundingClientRect();
-      const localX = e.clientX - rect.left;
-      const localY = e.clientY - rect.top;
-      if (localX < 0 || localY < 0 || localX > rect.width || localY > rect.height) {
-        setCursorVisibility(false);
-        return;
+      let localX = e.clientX;
+      let localY = e.clientY;
+      if (container) {
+        const target = e.target as HTMLElement | null;
+        if (target && target.closest('button, a, [role="button"], input, select')) {
+          setCursorVisibility(false);
+          return;
+        }
+        const rect = container.getBoundingClientRect();
+        localX = e.clientX - rect.left;
+        localY = e.clientY - rect.top;
+        if (localX < 0 || localY < 0 || localX > rect.width || localY > rect.height) {
+          setCursorVisibility(false);
+          return;
+        }
       }
       if (cursorRef.current) {
         cursorRef.current.style.transform = `translate3d(${(localX - HOTSPOT_OFFSET_X).toFixed(1)}px, ${(localY - HOTSPOT_OFFSET_Y).toFixed(1)}px, 0)`;
+      }
+      if (isGlobal && typeof document !== 'undefined') {
+        document.documentElement.classList.add('btd-global-custom-cursor');
       }
       setCursorVisibility(true);
     };
@@ -77,17 +91,24 @@ export const BoardCursorOverlay: React.FC<BoardCursorOverlayProps> = ({
     const handlePointerLeave = () => {
       setCursorVisibility(false);
       setPressed(false);
+      if (isGlobal && typeof document !== 'undefined') {
+        document.documentElement.classList.remove('btd-global-custom-cursor');
+      }
     };
 
     const handlePointerDown = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest('button, a, [role="button"], input, select')) {
-        return;
+      let localX = e.clientX;
+      let localY = e.clientY;
+      if (container) {
+        const target = e.target as HTMLElement | null;
+        if (target && target.closest('button, a, [role="button"], input, select')) {
+          return;
+        }
+        const rect = container.getBoundingClientRect();
+        localX = e.clientX - rect.left;
+        localY = e.clientY - rect.top;
       }
-      const rect = container.getBoundingClientRect();
-      const localX = e.clientX - rect.left;
-      const localY = e.clientY - rect.top;
 
       setPressed(true);
       if (pressTimerRef.current !== null) {
@@ -113,16 +134,28 @@ export const BoardCursorOverlay: React.FC<BoardCursorOverlayProps> = ({
       setPressed(false);
     };
 
-    container.addEventListener('pointermove', handlePointerMove, { passive: true });
-    container.addEventListener('pointerleave', handlePointerLeave, { passive: true });
-    container.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    const listenTarget: Window | HTMLDivElement = container ?? window;
+    listenTarget.addEventListener('pointermove', handlePointerMove as EventListener, { passive: true });
+    if (container) {
+      container.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+    } else {
+      document.addEventListener('mouseleave', handlePointerLeave, { passive: true });
+    }
+    listenTarget.addEventListener('pointerdown', handlePointerDown as EventListener, { passive: true });
     window.addEventListener('pointerup', handlePointerUp, { passive: true });
 
     return () => {
-      container.removeEventListener('pointermove', handlePointerMove);
-      container.removeEventListener('pointerleave', handlePointerLeave);
-      container.removeEventListener('pointerdown', handlePointerDown);
+      listenTarget.removeEventListener('pointermove', handlePointerMove as EventListener);
+      if (container) {
+        container.removeEventListener('pointerleave', handlePointerLeave);
+      } else {
+        document.removeEventListener('mouseleave', handlePointerLeave);
+      }
+      listenTarget.removeEventListener('pointerdown', handlePointerDown as EventListener);
       window.removeEventListener('pointerup', handlePointerUp);
+      if (isGlobal && typeof document !== 'undefined') {
+        document.documentElement.classList.remove('btd-global-custom-cursor');
+      }
       if (pressTimerRef.current !== null) window.clearTimeout(pressTimerRef.current);
       if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
     };
@@ -142,7 +175,7 @@ export const BoardCursorOverlay: React.FC<BoardCursorOverlayProps> = ({
         <div
           key={tapPulse.id}
           aria-hidden="true"
-          className="board-tap-pulse pointer-events-none absolute z-30"
+          className={`board-tap-pulse pointer-events-none ${viewportRef ? 'absolute z-30' : 'fixed z-[9998]'}`}
           style={{ left: tapPulse.x, top: tapPulse.y }}
         />
       )}
@@ -152,7 +185,7 @@ export const BoardCursorOverlay: React.FC<BoardCursorOverlayProps> = ({
         aria-hidden="true"
         data-cursor-state={mode}
         data-cursor-pressed={pressed ? 'true' : 'false'}
-        className="pointer-events-none absolute top-0 left-0 z-40 will-change-transform"
+        className={`pointer-events-none ${viewportRef ? 'absolute z-40' : 'fixed z-[9999]'} top-0 left-0 will-change-transform`}
         style={{
           width: 32,
           height: 32,

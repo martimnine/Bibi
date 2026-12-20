@@ -11,7 +11,6 @@ import { STAGES_CAP2 } from './stagesCap2';
 import { STAGES_CAP3 } from './stagesCap3';
 import { STAGES_CAP4 } from './stagesCap4';
 import { STAGES_CAP5 } from './stagesCap5';
-import { WAVES } from './waves';
 import { WAVES_CAP1 } from './wavesCap1';
 
 export interface ChapterMeta {

@@ -18,7 +18,10 @@ export function buildShadowVigilante({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#27233D',
@@ -181,6 +184,50 @@ export function buildShadowVigilante({
     );
   }
 
+  if (isV2) {
+    // V2: Leather vest
+    const vestGroup = new THREE.Group();
+    vestGroup.name = 'LeatherVestV2';
+    const leatherVestMat = toonMat(isIncapacitated ? '#475569' : '#4A2E20', undefined, 0.5, true);
+    for (const sx of [-1, 1]) {
+      vestGroup.add(
+        createToonPart(new THREE.BoxGeometry(0.085, 0.18, 0.04), leatherVestMat, {
+          position: [sx * 0.068, 0.43, 0.125],
+          rotation: [0, sx * 0.2, 0],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    torsoGroup.add(vestGroup);
+  }
+
+  if (isV3) {
+    // V3: Jagged cape
+    const capeV3 = new THREE.Group();
+    capeV3.name = 'JaggedCapeV3';
+    capeV3.position.set(0, 0.36, -0.165);
+    capeV3.rotation.set(0.22, 0, 0);
+    capeV3.add(
+      createToonPart(new THREE.BoxGeometry(0.28, 0.34, 0.022), hoodMat, {
+        outlineColor: pal.outline,
+      }),
+    );
+    for (const [jx, jh] of [
+      [-0.1, 0.1],
+      [0, 0.13],
+      [0.1, 0.1],
+    ] as const) {
+      capeV3.add(
+        createToonPart(new THREE.ConeGeometry(0.052, jh, 4), hoodMat, {
+          position: [jx, -0.18 - jh * 0.35, 0],
+          rotation: [Math.PI, 0, 0],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    torsoGroup.add(capeV3);
+  }
+
   body.add(torsoGroup);
 
   // Cabeça: gola grossa enrolada + capuz pontiagudo + máscara inferior + visor ciano (sem boca)
@@ -247,6 +294,49 @@ export function buildShadowVigilante({
     headGroup.add(eye);
   }
 
+  if (isV2) {
+    // V2: Dark indigo hood + flowing scarf tail
+    const scarfV2 = new THREE.Group();
+    scarfV2.name = 'IndigoHoodScarfV2';
+    scarfV2.add(
+      createToonPart(new THREE.BoxGeometry(0.095, 0.24, 0.024), cobaltMat, {
+        position: [-0.08, -0.14, -0.165],
+        rotation: [0.35, 0, -0.22],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.TorusGeometry(0.19, 0.026, 5, 12), cobaltMat, {
+        position: [0, -0.05, 0],
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    headGroup.add(scarfV2);
+  }
+
+  if (isV3) {
+    // V3: Cyan crystal hood crest
+    const crestV3 = new THREE.Group();
+    crestV3.name = 'CyanCrystalHoodCrestV3';
+    const cyanCrystalMat = toonMat(
+      isIncapacitated ? '#94a3b8' : '#67E8F9',
+      isIncapacitated ? undefined : '#06B6D4',
+      isIncapacitated ? 0 : 0.72,
+      true,
+    );
+    crestV3.add(
+      createToonPart(new THREE.OctahedronGeometry(0.048, 0), cyanCrystalMat, {
+        position: [0, 0.165, 0.145],
+        scale: [0.75, 1.45, 0.65],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.075, 0.022, 0.025), goldMat, {
+        position: [0, 0.125, 0.145],
+        outlineColor: pal.outline,
+      }),
+    );
+    headGroup.add(crestV3);
+  }
+
   body.add(headGroup);
 
   const sleeveGeo = makeCapsule(0.045, 0.14, 3, 6);
@@ -268,21 +358,59 @@ export function buildShadowVigilante({
   );
 
   const dartGroup = new THREE.Group();
-  dartGroup.name = 'penumbrim_dart';
-  dartGroup.add(
-    createToonPart(new THREE.OctahedronGeometry(0.032, 0), prismDartMat, {
-      position: [0, 0.042, 0],
-      scale: [0.85, 1.45, 0.65],
-      outlineColor: pal.outline,
-    }),
-    createToonPart(new THREE.TorusGeometry(0.014, 0.004, 5, 8), goldMat, {
-      position: [0, -0.02, 0],
-      outlineColor: pal.outline,
-    }),
+  dartGroup.name = isV3 ? 'GlowingCyanBladesV3_R' : isV2 ? 'DualDaggersV2_R' : 'penumbrim_dart';
+  const cyanBladeMat = toonMat(
+    isIncapacitated ? '#94a3b8' : '#67E8F9',
+    isIncapacitated ? undefined : '#06B6D4',
+    isIncapacitated ? 0 : 0.72,
+    true,
   );
+  if (isV3) {
+    dartGroup.add(
+      createToonPart(new THREE.ConeGeometry(0.026, 0.17, 4), cyanBladeMat, {
+        position: [0, 0.075, 0],
+        scale: [0.9, 1, 0.45],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.068, 0.014, 0.022), goldMat, {
+        position: [0, -0.008, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+  } else {
+    dartGroup.add(
+      createToonPart(new THREE.OctahedronGeometry(isV2 ? 0.036 : 0.032, 0), prismDartMat, {
+        position: [0, isV2 ? 0.055 : 0.042, 0],
+        scale: [0.85, isV2 ? 1.85 : 1.45, 0.65],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.TorusGeometry(0.014, 0.004, 5, 8), goldMat, {
+        position: [0, -0.02, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
   dartGroup.position.set(0.088, -0.165, 0.075);
   dartGroup.rotation.set(0.45, 0, -0.3);
   armR.add(dartGroup);
+
+  if (isV3) {
+    const pauldronR = new THREE.Group();
+    pauldronR.name = 'SpikedBronzePauldronsV3_R';
+    pauldronR.add(
+      createToonPart(new THREE.SphereGeometry(0.068, 6, 5, 0, Math.PI * 2, 0, Math.PI * 0.6), goldMat, {
+        position: [0.015, 0.015, 0],
+        rotation: [0, 0, -0.25],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.ConeGeometry(0.02, 0.075, 4), goldMat, {
+        position: [0.045, 0.068, 0],
+        rotation: [0, 0, -0.4],
+        outlineColor: pal.outline,
+      }),
+    );
+    armR.add(pauldronR);
+  }
 
   // Braço Esquerdo (-X): Dardo de pena escura com anel dourado conforme folha
   const armL = new THREE.Group();
@@ -301,22 +429,55 @@ export function buildShadowVigilante({
   );
 
   const featherDart = new THREE.Group();
-  featherDart.name = 'penumbrim_feather_dart';
-  featherDart.add(
-    createToonPart(new THREE.ConeGeometry(0.022, 0.095, 4), darkFeatherMat, {
-      position: [0, -0.042, 0],
-      rotation: [Math.PI, 0, 0],
-      scale: [1.1, 1, 0.5],
-      outlineColor: pal.outline,
-    }),
-    createToonPart(new THREE.TorusGeometry(0.014, 0.004, 5, 8), goldMat, {
-      position: [0, 0.012, 0],
-      outlineColor: pal.outline,
-    }),
-  );
+  featherDart.name = isV3 ? 'GlowingCyanBladesV3_L' : isV2 ? 'DualDaggersV2_L' : 'penumbrim_feather_dart';
+  if (isV3) {
+    featherDart.add(
+      createToonPart(new THREE.ConeGeometry(0.026, 0.17, 4), cyanBladeMat, {
+        position: [0, -0.075, 0],
+        rotation: [Math.PI, 0, 0],
+        scale: [0.9, 1, 0.45],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.068, 0.014, 0.022), goldMat, {
+        position: [0, 0.008, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+  } else {
+    featherDart.add(
+      createToonPart(new THREE.ConeGeometry(isV2 ? 0.025 : 0.022, isV2 ? 0.135 : 0.095, 4), darkFeatherMat, {
+        position: [0, isV2 ? -0.06 : -0.042, 0],
+        rotation: [Math.PI, 0, 0],
+        scale: [1.1, 1, 0.5],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.TorusGeometry(0.014, 0.004, 5, 8), goldMat, {
+        position: [0, 0.012, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
   featherDart.position.set(-0.086, -0.165, 0.072);
   featherDart.rotation.set(0.45, 0, 0.35);
   armL.add(featherDart);
+
+  if (isV3) {
+    const pauldronL = new THREE.Group();
+    pauldronL.name = 'SpikedBronzePauldronsV3_L';
+    pauldronL.add(
+      createToonPart(new THREE.SphereGeometry(0.068, 6, 5, 0, Math.PI * 2, 0, Math.PI * 0.6), goldMat, {
+        position: [-0.015, 0.015, 0],
+        rotation: [0, 0, 0.25],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.ConeGeometry(0.02, 0.075, 4), goldMat, {
+        position: [-0.045, 0.068, 0],
+        rotation: [0, 0, 0.4],
+        outlineColor: pal.outline,
+      }),
+    );
+    armL.add(pauldronL);
+  }
 
   body.add(armR, armL);
 

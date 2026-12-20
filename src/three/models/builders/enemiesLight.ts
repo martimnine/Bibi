@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import {
-  buildOrganicTailChain,
   makeSculptedLeaf,
-  makeSculptedMitten,
   makeTaperedTube,
 } from '../anatomyParts';
 import {

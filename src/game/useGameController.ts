@@ -39,6 +39,7 @@ import {
   canAddUnitToTeam,
   canCaptureEnemy,
   computeActiveSynergies,
+  deriveAlliedCrowdCount,
   getCharacterDef,
   getEffectiveActivatableKind,
   getEffectiveMaxEnergy,
@@ -47,6 +48,7 @@ import {
   getUnitCategory,
   isPowerEvolutionActive,
   isUnitXpUpgradeReady,
+  recordRunGameOverLoss,
   resolveStageVictoryRewards,
 } from './rules';
 import { createInitialSimState, stepSimulation } from './simulation';
@@ -129,6 +131,13 @@ export function useGameController() {
   const [lastVictoryReward, setLastVictoryReward] =
     useState<StageVictoryRewardBreakdown | null>(null);
   const victoryAwardedThisRunRef = useRef(false);
+  const runSeqRef = useRef(1);
+  const runIdRef = useRef('run-1');
+  const countedLossRunIdsRef = useRef<Set<string>>(new Set());
+  const [enemyLosses, setEnemyLosses] = useState<number>(
+    () => initialSave.crowd?.enemyLosses ?? 0,
+  );
+  const enemyLossesRef = useRef<number>(initialSave.crowd?.enemyLosses ?? 0);
   const [unlockedForms, setUnlockedForms] = useState<Record<string, number[]>>(
     () => initialSave.unlockedForms ?? { cipoalho: [1], lamparim: [1] },
   );
@@ -200,6 +209,7 @@ export function useGameController() {
       nextUnlockedForms?: Record<string, number[]>;
       nextActiveForms?: Record<string, number>;
       nextStageProgress?: Record<string, StageProgressRecord>;
+      nextEnemyLosses?: number;
     }) => {
       persistProgressSave({
         maxUnlockedIndex: params?.maxUnlocked ?? maxUnlockedRef.current,
@@ -214,6 +224,9 @@ export function useGameController() {
         unlockedForms: params?.nextUnlockedForms ?? unlockedForms,
         activeForms: params?.nextActiveForms ?? activeForms,
         stageProgress: params?.nextStageProgress ?? stageProgressRef.current,
+        crowd: {
+          enemyLosses: params?.nextEnemyLosses ?? enemyLossesRef.current,
+        },
       });
     },
     [
@@ -292,6 +305,7 @@ export function useGameController() {
       simRef.current = createInitialSimState(safeStageId, preservedUnits, activeForms);
       mentorTriggeredRef.current = createMentorTriggerState(true);
       victoryAwardedThisRunRef.current = false;
+      runIdRef.current = `run-${++runSeqRef.current}`;
       setLastVictoryReward(null);
       setStageId(safeStageId);
       setOwnedUnits(preservedUnits);
@@ -337,6 +351,7 @@ export function useGameController() {
       simRef.current = createInitialSimState(targetStageId, preservedUnits, activeForms);
       mentorTriggeredRef.current = createMentorTriggerState(false);
       victoryAwardedThisRunRef.current = false;
+      runIdRef.current = `run-${++runSeqRef.current}`;
       setLastVictoryReward(null);
       setStageId(targetStageId);
       setOwnedUnits(preservedUnits);
@@ -1351,6 +1366,19 @@ export function useGameController() {
             simRef.current.ownedUnits = clearRunPowerEvolutions(
               simRef.current.ownedUnits,
             );
+            const lossRes = recordRunGameOverLoss({
+              currentEnemyLosses: enemyLossesRef.current,
+              runId: runIdRef.current,
+              countedLossRunIds: countedLossRunIdsRef.current,
+            });
+            if (lossRes.counted) {
+              enemyLossesRef.current = lossRes.nextEnemyLosses;
+              setEnemyLosses(lossRes.nextEnemyLosses);
+              saveSnapshot({
+                nextEnemyLosses: lossRes.nextEnemyLosses,
+                nextOwnedUnits: [...simRef.current.ownedUnits],
+              });
+            }
             setStatus('gameover');
           },
           onVictory: (nextUnlockIndex) => {
@@ -1596,6 +1624,8 @@ export function useGameController() {
     handleUpdateSpawnPoint,
     centelhas,
     stageProgress,
+    alliedCrowdCount: deriveAlliedCrowdCount(stageProgress),
+    enemyCrowdCount: enemyLosses,
     lastVictoryReward,
     unlockedForms,
     activeForms,

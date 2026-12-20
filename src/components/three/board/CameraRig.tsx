@@ -549,10 +549,10 @@ export const CameraRig: React.FC<CameraRigProps> = ({
 
     if (isTitleMode) {
       const t = state.clock.elapsedTime * 0.2;
-      const radius = isPortrait ? 19.5 : 13.4;
+      const radius = isPortrait ? 15.2 : 13.4;
       state.camera.position.x = Math.sin(t) * radius;
       state.camera.position.z = Math.cos(t) * radius;
-      state.camera.position.y = isPortrait ? 14.2 : 9.6;
+      state.camera.position.y = isPortrait ? 10.8 : 9.6;
       state.camera.lookAt(0, 0.2, 0.2);
       return;
     }

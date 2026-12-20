@@ -46,7 +46,10 @@ export function buildLunarGolem({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#8D9AA6',
@@ -145,13 +148,53 @@ export function buildLunarGolem({
   }
 
   const coreGeo = makeCapsule(0.064, 0.125, 3, 7);
-  body.add(
-    createToonPart(coreGeo, iceCoreMat, {
-      position: [0, 0.305, 0.31],
-      scale: [1, 1, 0.72],
-      outlineColor: '#312e81',
-    }),
-  );
+  if (isV3) {
+    // V3: Bright hex core
+    const hexCoreMat = toonMat(
+      isIncapacitated ? '#cbd5e1' : '#67E8F9',
+      isIncapacitated ? undefined : '#22D3EE',
+      isIncapacitated ? 0 : 0.85,
+      true,
+    );
+    const hexCoreGroup = new THREE.Group();
+    hexCoreGroup.name = 'BrightHexCoreV3';
+    hexCoreGroup.position.set(0, 0.305, 0.315);
+    hexCoreGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.072, 0.072, 0.048, 6), hexCoreMat, {
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: '#312e81',
+      }),
+      createToonPart(new THREE.TorusGeometry(0.088, 0.012, 5, 6), lavenderCrystalMat, {
+        outlineColor: pal.outline,
+      }),
+    );
+    body.add(hexCoreGroup);
+  } else {
+    const cyanCoreMat = isV2
+      ? toonMat(
+          isIncapacitated ? '#cbd5e1' : '#38BDF8',
+          isIncapacitated ? undefined : '#06B6D4',
+          isIncapacitated ? 0 : 0.78,
+          true,
+        )
+      : iceCoreMat;
+    body.add(
+      createToonPart(coreGeo, cyanCoreMat, {
+        name: isV2 ? 'CyanRuneCoreV2' : 'lunar_core',
+        position: [0, 0.305, 0.31],
+        scale: isV2 ? [1.14, 1.14, 0.8] : [1, 1, 0.72],
+        outlineColor: '#312e81',
+      }),
+    );
+    if (isV2) {
+      body.add(
+        createToonPart(new THREE.TorusGeometry(0.082, 0.01, 5, 12), cyanCoreMat, {
+          position: [0, 0.305, 0.315],
+          outlineColor: '#312e81',
+        }),
+      );
+    }
+  }
 
   // Costas: 2 espigões dorsais superiores em Lavanda Cristal (esquerdo maior, direito menor) + 2 caroços rochosos inferiores
   const dorsalSpikeGeo = makeExtrudedShape(
@@ -177,6 +220,27 @@ export function buildLunarGolem({
       outlineColor: pal.outline,
     }),
   );
+
+  if (isV2) {
+    // V2: Extra purple crystal clusters on back/shoulders
+    const clusterV2 = new THREE.Group();
+    clusterV2.name = 'PurpleCrystalClustersV2';
+    for (const [cx, cy, cz, rx, rz, sc] of [
+      [-0.22, 0.48, -0.12, -0.3, 0.55, 0.85],
+      [0.22, 0.48, -0.12, -0.3, -0.55, 0.85],
+      [0, 0.52, -0.2, -0.5, 0, 1.05],
+    ] as const) {
+      clusterV2.add(
+        createToonPart(dorsalSpikeGeo, lavenderCrystalMat, {
+          position: [cx, cy, cz],
+          rotation: [rx, 0, rz],
+          scale: [sc, sc * 1.15, sc],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    body.add(clusterV2);
+  }
 
   const rockBumpGeo = makeBlob(0.076, 0.068, 0.064, 6, 5);
   body.add(
@@ -245,6 +309,36 @@ export function buildLunarGolem({
     offsetZ: 0.014,
     pad: 1.06,
   });
+
+  if (isV3) {
+    // V3: Floating crystal halo above head
+    const haloV3 = new THREE.Group();
+    haloV3.name = 'FloatingCrystalHaloV3';
+    haloV3.position.set(0, 0.34, 0);
+    const haloGlowMat = toonMat(
+      isIncapacitated ? '#94a3b8' : '#7DD3FC',
+      isIncapacitated ? undefined : '#38BDF8',
+      isIncapacitated ? 0 : 0.72,
+      true,
+    );
+    haloV3.add(
+      createToonPart(new THREE.TorusGeometry(0.16, 0.01, 5, 16), haloGlowMat, {
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      haloV3.add(
+        createToonPart(new THREE.OctahedronGeometry(0.026, 0), i % 2 === 0 ? lavenderCrystalMat : haloGlowMat, {
+          position: [Math.sin(ang) * 0.16, 0.01, Math.cos(ang) * 0.16],
+          scale: [0.7, 1.5, 0.7],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    headGroup.add(haloV3);
+  }
   body.add(headGroup);
 
   // Braços escuros (Marinho Escuro) descendo ao lado do corpo com punhos de pedra clara e ombreiras assimétricas

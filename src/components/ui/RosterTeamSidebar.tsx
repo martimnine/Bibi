@@ -282,7 +282,7 @@ export const RosterTeamSidebar: React.FC<RosterTeamSidebarProps> = ({
         }}
         title={`Toque para remover ${def.name} da equipe`}
         aria-label={`Remover ${def.name} da equipe`}
-        className={`relative group min-h-[48px] sm:min-h-[58px] rounded-xl px-1 py-1 flex flex-col items-center justify-center transition-all cursor-pointer ${
+        className={`relative group min-w-[74px] sm:min-w-0 shrink-0 snap-start min-h-[54px] sm:min-h-[58px] rounded-xl px-1.5 py-1 flex flex-col items-center justify-center transition-all cursor-pointer ${
           slotKind === 'pet'
             ? 'bg-[#D97706]/25 border border-[#FCD34D]/65 hover:bg-[#D97706]/40'
             : slotKind === 'special'
@@ -376,7 +376,7 @@ export const RosterTeamSidebar: React.FC<RosterTeamSidebarProps> = ({
             onDragEnter={(e) => handleDragOverZone(e, 'normal')}
             onDragLeave={(e) => handleDragLeaveZone(e, 'normal')}
             onDrop={(e) => handleDropZone(e, 'normal')}
-            className={`grid grid-cols-6 gap-1 sm:gap-1.5 rounded-xl transition-all ${
+            className={`flex overflow-x-auto snap-x snap-mandatory custom-scroll gap-1.5 sm:grid sm:grid-cols-6 rounded-xl transition-all ${
               dragOverZone === 'normal'
                 ? 'ring-2 ring-[#E8A317] bg-[#5B3A92]/40 p-1 -m-1'
                 : normalAcceptsDrag || normalAcceptsTap
@@ -396,7 +396,7 @@ export const RosterTeamSidebar: React.FC<RosterTeamSidebarProps> = ({
                       onClick={() => handleTapEquipZone('normal')}
                       aria-label={`Equipar ${selectedDef.name} no slot ${idx + 1}`}
                       title={`Toque para equipar ${selectedDef.name}`}
-                      className="min-h-[48px] sm:min-h-[58px] rounded-xl border-2 border-dashed border-[#E8A317] bg-[#E8A317]/20 hover:bg-[#E8A317]/35 text-[#F3E9D2] font-mono text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer animate-pulse transition-colors"
+                      className="min-w-[74px] sm:min-w-0 shrink-0 snap-start min-h-[54px] sm:min-h-[58px] rounded-xl border-2 border-dashed border-[#E8A317] bg-[#E8A317]/20 hover:bg-[#E8A317]/35 text-[#F3E9D2] font-mono text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer animate-pulse transition-colors"
                     >
                       <span className="text-xs leading-none text-[#E8A317]">+</span>
                       <span>{idx + 1}</span>
@@ -406,7 +406,7 @@ export const RosterTeamSidebar: React.FC<RosterTeamSidebarProps> = ({
                 return (
                   <div
                     key={`normal-empty-${idx}`}
-                    className={`min-h-[48px] sm:min-h-[58px] rounded-xl border border-dashed flex items-center justify-center font-mono text-[10px] transition-colors ${
+                    className={`min-w-[74px] sm:min-w-0 shrink-0 snap-start min-h-[54px] sm:min-h-[58px] rounded-xl border border-dashed flex items-center justify-center font-mono text-[10px] transition-colors ${
                       dragOverZone === 'normal'
                         ? 'border-[#E8A317] bg-[#E8A317]/20 text-[#F3E9D2] font-bold'
                         : normalAcceptsDrag
@@ -474,7 +474,7 @@ export const RosterTeamSidebar: React.FC<RosterTeamSidebarProps> = ({
                   return (
                     <div
                       key={`special-empty-${idx}`}
-                      className={`min-h-[48px] sm:min-h-[58px] rounded-xl border border-dashed flex items-center justify-center font-mono text-[10px] transition-colors ${
+                      className={`min-w-[74px] sm:min-w-0 shrink-0 snap-start min-h-[54px] sm:min-h-[58px] rounded-xl border border-dashed flex items-center justify-center font-mono text-[10px] transition-colors ${
                         dragOverZone === 'special'
                           ? 'border-[#5EEAD4] bg-[#0F766E]/30 text-[#FFFFFF] font-bold'
                           : specialAcceptsDrag
@@ -540,7 +540,7 @@ export const RosterTeamSidebar: React.FC<RosterTeamSidebarProps> = ({
                   return (
                     <div
                       key={`pet-empty-${idx}`}
-                      className={`min-h-[48px] sm:min-h-[58px] rounded-xl border border-dashed flex items-center justify-center font-mono text-[10px] transition-colors ${
+                      className={`min-w-[74px] sm:min-w-0 shrink-0 snap-start min-h-[54px] sm:min-h-[58px] rounded-xl border border-dashed flex items-center justify-center font-mono text-[10px] transition-colors ${
                         dragOverZone === 'pet'
                           ? 'border-[#FCD34D] bg-[#D97706]/30 text-[#FFFFFF] font-bold'
                           : petAcceptsDrag

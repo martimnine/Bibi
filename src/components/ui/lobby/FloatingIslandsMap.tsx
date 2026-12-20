@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Crown, Lock } from 'lucide-react';
 import { STAGE_ORDER } from '../../../game/constants';
 import { CreatureImage } from '../../../game/creatureArt';
-import type { BiomeType, StageDef, StageId } from '../../../types/game';
+import { getCharacterDef } from '../../../game/rules';
+import type { BiomeType, OwnedUnit, StageDef, StageId } from '../../../types/game';
 import { FieldStageBookmarkIcon } from '../icons/FieldNotebookIcons';
 import { Badge } from '../kit';
 
@@ -10,6 +11,8 @@ interface FloatingIslandsMapProps {
   chapterStages: StageDef[];
   selectedStageId: StageId;
   maxUnlockedIndex: number;
+  teamUnitIds?: string[];
+  ownedUnits?: OwnedUnit[];
   onSelectStage: (stageId: StageId) => void;
   onConfirmStage: (stageId: StageId) => void;
 }
@@ -125,6 +128,8 @@ export const FloatingIslandsMap: React.FC<FloatingIslandsMapProps> = ({
   chapterStages,
   selectedStageId,
   maxUnlockedIndex,
+  teamUnitIds = [],
+  ownedUnits = [],
   onSelectStage,
   onConfirmStage,
 }) => {
@@ -133,32 +138,84 @@ export const FloatingIslandsMap: React.FC<FloatingIslandsMapProps> = ({
     return idx >= 0 ? idx : 0;
   }, [chapterStages, selectedStageId]);
 
+  const activeGuardian = useMemo(() => {
+    const defs = teamUnitIds
+      .map((id) => ownedUnits.find((u) => u.instanceId === id))
+      .filter((u): u is OwnedUnit => Boolean(u))
+      .map((u) => getCharacterDef(u.characterId))
+      .filter((def) => Boolean(def));
+
+    if (defs.length === 0) {
+      return {
+        id: 'cipoalho',
+        name: 'Cipoalho',
+        primaryColor: '#72A24A',
+      };
+    }
+
+    const chosen = defs[Math.floor(Math.random() * defs.length)];
+    return {
+      id: chosen.id,
+      name: chosen.name,
+      primaryColor: chosen.primaryColor,
+    };
+  }, [teamUnitIds, ownedUnits]);
+
+  const isSelectedNewlyUnlocked =
+    selectedLocalIdx > 0 && STAGE_ORDER.indexOf(selectedStageId) === maxUnlockedIndex;
+  const initialStartIdx = isSelectedNewlyUnlocked ? selectedLocalIdx - 1 : selectedLocalIdx;
+
   const chapterKey = chapterStages[0]?.actNumber ?? 1;
   const prevChapterRef = useRef<number>(chapterKey);
-  const currentLocalIdxRef = useRef<number>(selectedLocalIdx);
+  const prevMaxUnlockedRef = useRef<number>(maxUnlockedIndex);
+  const currentLocalIdxRef = useRef<number>(initialStartIdx);
+  const lastPosRef = useRef<IslandPoint>(ISLAND_COORDS[initialStartIdx] ?? ISLAND_COORDS[0]);
   const islandRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  const [walkTargetIdx, setWalkTargetIdx] = useState<number>(selectedLocalIdx);
   const [guardianPos, setGuardianPos] = useState<IslandPoint>(
-    () => ISLAND_COORDS[selectedLocalIdx] ?? ISLAND_COORDS[0],
+    () => ISLAND_COORDS[initialStartIdx] ?? ISLAND_COORDS[0],
   );
   const [isWalking, setIsWalking] = useState(false);
-  const [facingLeft, setFacingLeft] = useState(selectedLocalIdx >= 5);
+  const [facingLeft, setFacingLeft] = useState(initialStartIdx >= 5);
+
+  useEffect(() => {
+    setWalkTargetIdx(selectedLocalIdx);
+  }, [selectedLocalIdx]);
+
+  useEffect(() => {
+    if (maxUnlockedIndex > prevMaxUnlockedRef.current) {
+      const newlyUnlockedId = STAGE_ORDER[maxUnlockedIndex];
+      const unlockedLocalIdx = chapterStages.findIndex((s) => s.id === newlyUnlockedId);
+      if (unlockedLocalIdx >= 0) {
+        if (currentLocalIdxRef.current === unlockedLocalIdx && unlockedLocalIdx > 0) {
+          currentLocalIdxRef.current = unlockedLocalIdx - 1;
+        }
+        setWalkTargetIdx(unlockedLocalIdx);
+      }
+    }
+    prevMaxUnlockedRef.current = maxUnlockedIndex;
+  }, [chapterStages, maxUnlockedIndex]);
 
   useEffect(() => {
     if (prevChapterRef.current !== chapterKey) {
       prevChapterRef.current = chapterKey;
-      currentLocalIdxRef.current = selectedLocalIdx;
-      setGuardianPos(ISLAND_COORDS[selectedLocalIdx] ?? ISLAND_COORDS[0]);
+      currentLocalIdxRef.current = walkTargetIdx;
+      const snapPt = ISLAND_COORDS[walkTargetIdx] ?? ISLAND_COORDS[0];
+      lastPosRef.current = snapPt;
+      setGuardianPos(snapPt);
       setIsWalking(false);
-      setFacingLeft(selectedLocalIdx >= 5);
+      setFacingLeft(walkTargetIdx >= 5);
       return;
     }
 
     const fromIdx = currentLocalIdxRef.current;
-    const toIdx = selectedLocalIdx;
+    const toIdx = walkTargetIdx;
 
     if (fromIdx === toIdx) {
-      setGuardianPos(ISLAND_COORDS[toIdx] ?? ISLAND_COORDS[0]);
+      const snapPt = ISLAND_COORDS[toIdx] ?? ISLAND_COORDS[0];
+      lastPosRef.current = snapPt;
+      setGuardianPos(snapPt);
       setIsWalking(false);
       return;
     }
@@ -195,19 +252,20 @@ export const FloatingIslandsMap: React.FC<FloatingIslandsMapProps> = ({
       const curveT = seg.reverse ? 1 - localT : localT;
       const nextPt = evalQuadBezier(p0, ctrl, p1, curveT);
 
-      setGuardianPos((prev) => {
-        const dx = nextPt.x - prev.x;
-        if (Math.abs(dx) > 0.04) {
-          setFacingLeft(dx < 0);
-        }
-        return nextPt;
-      });
+      const dx = nextPt.x - lastPosRef.current.x;
+      if (Math.abs(dx) > 0.04) {
+        setFacingLeft(dx < 0);
+      }
+      lastPosRef.current = nextPt;
+      setGuardianPos(nextPt);
 
       if (overallT < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
         currentLocalIdxRef.current = toIdx;
-        setGuardianPos(ISLAND_COORDS[toIdx] ?? ISLAND_COORDS[0]);
+        const endPt = ISLAND_COORDS[toIdx] ?? ISLAND_COORDS[0];
+        lastPosRef.current = endPt;
+        setGuardianPos(endPt);
         setIsWalking(false);
         setFacingLeft(toIdx >= 5 && toIdx < 9);
       }
@@ -217,7 +275,7 @@ export const FloatingIslandsMap: React.FC<FloatingIslandsMapProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
     };
-  }, [chapterKey, selectedLocalIdx]);
+  }, [chapterKey, walkTargetIdx]);
 
   useEffect(() => {
     const el = islandRefs.current[selectedLocalIdx];
@@ -444,7 +502,7 @@ export const FloatingIslandsMap: React.FC<FloatingIslandsMapProps> = ({
           );
         })}
 
-        {/* Animated Mini-Guardian (Cipoalho) Walking Across Bridges */}
+        {/* Animated Mini-Guardian from Active Team Walking Across Bridges */}
         <div
           className="pointer-events-none absolute z-30 flex flex-col items-center"
           style={{
@@ -455,26 +513,27 @@ export const FloatingIslandsMap: React.FC<FloatingIslandsMapProps> = ({
           aria-hidden="true"
         >
           <div
-            className={isWalking ? 'btd-guardian-walk' : 'btd-sprite-bob'}
             style={{
               transform: facingLeft ? 'scaleX(-1)' : undefined,
             }}
           >
-            <div
-              className="rounded-full p-0.5 border-2 border-[var(--ink)] bg-[var(--panel)]/90"
-              style={{
-                boxShadow:
-                  '0 0 12px rgba(255, 201, 60, 0.75), 0 3px 0 var(--ink)',
-              }}
-            >
-              <CreatureImage
-                characterId="cipoalho"
-                name="Cipoalho"
-                tipo="icone"
-                size={34}
-                fallbackColor="#72A24A"
-                className="rounded-full"
-              />
+            <div className={isWalking ? 'btd-guardian-walk' : 'btd-sprite-bob'}>
+              <div
+                className="rounded-full p-0.5 border-2 border-[var(--ink)] bg-[var(--panel)]/90"
+                style={{
+                  boxShadow:
+                    '0 0 12px rgba(255, 201, 60, 0.75), 0 3px 0 var(--ink)',
+                }}
+              >
+                <CreatureImage
+                  characterId={activeGuardian.id}
+                  name={activeGuardian.name}
+                  tipo="icone"
+                  size={34}
+                  fallbackColor={activeGuardian.primaryColor}
+                  className="rounded-full"
+                />
+              </div>
             </div>
           </div>
           <div className="w-6 h-1.5 rounded-full bg-[#120B2E]/65 blur-[1px] -mt-0.5" />

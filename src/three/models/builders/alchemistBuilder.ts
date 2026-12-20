@@ -19,7 +19,10 @@ export function buildAlchemist({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#434C63',
@@ -110,12 +113,25 @@ export function buildAlchemist({
   );
 
   // Avental frontal de pergaminho
-  torsoGroup.add(
-    createToonPart(new THREE.BoxGeometry(0.19, 0.25, 0.03), apronMat, {
+  const apronMesh = createToonPart(
+    new THREE.BoxGeometry(isV2 ? 0.22 : 0.19, isV2 ? 0.27 : 0.25, 0.032),
+    apronMat,
+    {
+      name: isV2 ? 'ParchmentApronV2' : 'alchemist_apron',
       position: [0, 0.32, 0.105],
       outlineColor: pal.outline,
-    }),
+    },
   );
+  torsoGroup.add(apronMesh);
+  if (isV2) {
+    torsoGroup.add(
+      createToonPart(new THREE.BoxGeometry(0.14, 0.08, 0.018), leatherMat, {
+        name: 'ApronPocketV2',
+        position: [0, 0.25, 0.125],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
 
   // Tiras cruzadas de couro na frente e laço atado nas costas
   const strapGeo = new THREE.BoxGeometry(0.026, 0.28, 0.02);
@@ -186,6 +202,58 @@ export function buildAlchemist({
     torsoGroup.add(flaskGroup);
   }
 
+  if (isV2) {
+    // V2: Flask belt/rack with extra side vials and brass rack bar
+    const rackGroup = new THREE.Group();
+    rackGroup.name = 'FlaskBeltRackV2';
+    rackGroup.add(
+      createToonPart(new THREE.TorusGeometry(0.175, 0.012, 5, 12), brassMat, {
+        position: [0, 0.34, 0],
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    for (const sx of [-1, 1]) {
+      const vial = createToonPart(new THREE.CylinderGeometry(0.014, 0.014, 0.075, 6), potionTealMat, {
+        position: [sx * 0.182, 0.34, -0.02],
+        outlineColor: pal.outline,
+      });
+      rackGroup.add(vial);
+    }
+    torsoGroup.add(rackGroup);
+  }
+
+  if (isV3) {
+    // V3: Glowing turquoise tubes backpack
+    const packV3 = new THREE.Group();
+    packV3.name = 'TurquoiseTubesBackpackV3';
+    packV3.position.set(0, 0.42, -0.155);
+    const tubeGlowMat = toonMat(
+      isIncapacitated ? '#94a3b8' : '#2DD4BF',
+      isIncapacitated ? undefined : '#06B6D4',
+      isIncapacitated ? 0 : 0.72,
+      true,
+    );
+    packV3.add(
+      createToonPart(new THREE.BoxGeometry(0.19, 0.21, 0.075), brassMat, {
+        outlineColor: pal.outline,
+      }),
+    );
+    for (const tx of [-0.056, 0, 0.056]) {
+      packV3.add(
+        createToonPart(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 6), tubeGlowMat, {
+          position: [tx, 0.03, -0.035],
+          outlineColor: pal.outline,
+        }),
+        createToonPart(new THREE.CylinderGeometry(0.026, 0.026, 0.024, 6), brassMat, {
+          position: [tx, 0.14, -0.035],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    torsoGroup.add(packV3);
+  }
+
   body.add(torsoGroup);
 
   // Cabeça, quepe plúmbeo com tira de couro e óculos de proteção
@@ -205,40 +273,95 @@ export function buildAlchemist({
   headGroup.add(createToonPart(headGeo, skinMat, { outlineColor: pal.outline }));
 
   const capGroup = new THREE.Group();
-  capGroup.name = 'alchemist_cap';
+  capGroup.name = isV3 ? 'PointedHoodV3' : isV2 ? 'AlchemistCapGogglesV2' : 'alchemist_cap';
   capGroup.position.set(0, 0.12, 0);
 
-  capGroup.add(
-    createToonPart(new THREE.CylinderGeometry(0.188, 0.212, 0.085, 10), coatMat, {
-      position: [0, 0.032, 0],
-      outlineColor: pal.outline,
-    }),
-    createToonPart(new THREE.CylinderGeometry(0.202, 0.208, 0.022, 10), leatherMat, {
-      position: [0, -0.002, 0],
-      outlineColor: pal.outline,
-    }),
-    createToonPart(new THREE.BoxGeometry(0.16, 0.015, 0.08), coatMat, {
-      position: [0, -0.012, 0.155],
-      rotation: [0.2, 0, 0],
-      outlineColor: pal.outline,
-    }),
-  );
-
-  // Óculos de proteção (goggles)
-  const goggleRimGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.026, 8);
-  const goggleLensGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.03, 8);
-  for (const sx of [-1, 1]) {
+  if (isV3) {
+    // V3: Pointed hood + brass mask & goggles
     capGroup.add(
-      createToonPart(goggleRimGeo, brassMat, {
-        position: [sx * 0.062, 0.042, 0.165],
-        rotation: [Math.PI / 2, 0, 0],
+      createToonPart(new THREE.ConeGeometry(0.225, 0.26, 8), cowlMat, {
+        position: [0, 0.075, -0.02],
+        rotation: [-0.22, 0, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.CylinderGeometry(0.198, 0.212, 0.06, 10), coatMat, {
+        position: [0, -0.02, -0.005],
         outlineColor: pal.outline,
       }),
     );
-    const lens = new THREE.Mesh(goggleLensGeo, potionTealMat);
-    lens.position.set(sx * 0.062, 0.042, 0.169);
-    lens.rotation.x = Math.PI / 2;
-    capGroup.add(lens);
+    const maskGroup = new THREE.Group();
+    maskGroup.name = 'BrassMaskGogglesV3';
+    maskGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.062, 0.048, 0.085, 6), brassMat, {
+        position: [0, -0.175, 0.165],
+        rotation: [Math.PI / 2.4, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    const goggleRimGeoV3 = new THREE.CylinderGeometry(0.042, 0.042, 0.032, 8);
+    const goggleLensGeoV3 = new THREE.CylinderGeometry(0.032, 0.032, 0.036, 8);
+    const glowLensMat = toonMat(
+      isIncapacitated ? '#94a3b8' : '#2DD4BF',
+      isIncapacitated ? undefined : '#06B6D4',
+      isIncapacitated ? 0 : 0.7,
+      true,
+    );
+    for (const sx of [-1, 1]) {
+      maskGroup.add(
+        createToonPart(goggleRimGeoV3, brassMat, {
+          position: [sx * 0.062, -0.09, 0.168],
+          rotation: [Math.PI / 2, 0, 0],
+          outlineColor: pal.outline,
+        }),
+        createToonPart(goggleLensGeoV3, glowLensMat, {
+          position: [sx * 0.062, -0.09, 0.172],
+          rotation: [Math.PI / 2, 0, 0],
+          outline: false,
+        }),
+      );
+    }
+    capGroup.add(maskGroup);
+  } else {
+    capGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.188, 0.212, 0.085, 10), coatMat, {
+        position: [0, 0.032, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.CylinderGeometry(0.202, 0.208, 0.022, 10), leatherMat, {
+        position: [0, -0.002, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(isV2 ? 0.185 : 0.16, 0.015, isV2 ? 0.105 : 0.08), coatMat, {
+        position: [0, -0.012, 0.155],
+        rotation: [0.2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+
+    // Óculos de proteção (goggles)
+    const goggleRimGeo = new THREE.CylinderGeometry(isV2 ? 0.044 : 0.038, isV2 ? 0.044 : 0.038, 0.028, 8);
+    const goggleLensGeo = new THREE.CylinderGeometry(isV2 ? 0.034 : 0.028, isV2 ? 0.034 : 0.028, 0.032, 8);
+    for (const sx of [-1, 1]) {
+      capGroup.add(
+        createToonPart(goggleRimGeo, brassMat, {
+          position: [sx * 0.062, 0.042, 0.165],
+          rotation: [Math.PI / 2, 0, 0],
+          outlineColor: pal.outline,
+        }),
+      );
+      const lens = new THREE.Mesh(goggleLensGeo, potionTealMat);
+      lens.position.set(sx * 0.062, 0.042, 0.169);
+      lens.rotation.x = Math.PI / 2;
+      capGroup.add(lens);
+    }
+    if (isV2) {
+      capGroup.add(
+        createToonPart(new THREE.BoxGeometry(0.04, 0.018, 0.02), brassMat, {
+          position: [0, 0.042, 0.175],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
   }
 
   headGroup.add(capGroup);

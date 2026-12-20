@@ -295,11 +295,13 @@ export const GameHud: React.FC<GameHudProps> = ({
           onResetCamera={onResetCamera}
         />
 
-        <MentorOverlay
-          message={mentorMessage}
-          enabled={mentorEnabled}
-          onDismiss={onDismissMentor}
-        />
+        {!(waveBannerVisible || bossTelegraphing) && (
+          <MentorOverlay
+            message={mentorMessage}
+            enabled={mentorEnabled}
+            onDismiss={onDismissMentor}
+          />
+        )}
 
         {/* Clearer Wave & Boss Banner (non-blocking) */}
         {(waveBannerVisible || bossTelegraphing) && (

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
+import { Badge, StrokeText } from './kit';
 import { FieldNoteQuillIcon } from './icons/FieldNotebookIcons';
 import { paginateMentorText } from '../../game/mentorPagination';
 import type { MentorMessage } from '../../types/game';
@@ -52,12 +53,12 @@ export const MentorOverlay: React.FC<MentorOverlayProps> = ({
     onDismissRef.current();
   };
 
-  const accentBorder =
+  const badgeTone =
     message?.expression === 'alert'
-      ? 'border-amber-400/60'
+      ? 'primary'
       : message?.expression === 'excited'
-        ? 'border-emerald-400/60'
-        : 'border-sky-400/50';
+        ? 'success'
+        : 'secondary';
 
   return (
     <AnimatePresence>
@@ -68,31 +69,37 @@ export const MentorOverlay: React.FC<MentorOverlayProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.97 }}
           transition={{ duration: 0.18, ease: 'easeOut' }}
-          className="pointer-events-auto w-full max-w-md mx-auto"
+          className="pointer-events-auto w-full max-w-md mx-auto px-1"
           role="status"
           aria-live="polite"
           data-testid="mentor-panel"
         >
           <div
-            className={`btd-hud-pill ${accentBorder} px-3 py-1.5 flex items-center gap-2`}
+            className="rounded-[16px] border-[3px] border-[var(--ink)] bg-[var(--panel-dark)] text-[var(--text)] px-2.5 py-1.5 flex items-center gap-2 font-kit-body"
+            style={{ boxShadow: '0 4px 0 var(--ink)' }}
           >
-            <FieldNoteQuillIcon className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-[10px] bg-[var(--panel)] border-2 border-[var(--ink)] shrink-0">
+              <FieldNoteQuillIcon className="w-3.5 h-3.5 text-[var(--primary)]" />
+            </span>
             <button
               type="button"
               onClick={handleAdvanceOrDismiss}
-              aria-label={
-                hasMorePages
-                  ? 'Avançar dica'
-                  : 'Fechar dica'
-              }
-              className="flex-1 min-w-0 text-left text-xs leading-snug text-[#FBF6E9] cursor-pointer py-0.5"
+              aria-label={hasMorePages ? 'Avançar dica' : 'Fechar dica'}
+              className="flex-1 min-w-0 text-left text-[11px] sm:text-xs leading-snug cursor-pointer py-0.5"
             >
-              <span className="font-bold text-amber-300 mr-1.5">
-                {message.title}:
+              <span className="inline-flex items-center gap-1.5 mr-1.5 align-middle">
+                <Badge tone={badgeTone} className="text-[9px] px-1.5 py-0">
+                  DICA
+                </Badge>
+                <StrokeText className="text-[11px] sm:text-xs text-[var(--primary)]" strokeWidth={1.2}>
+                  {message.title}
+                </StrokeText>
               </span>
-              <span className="text-[#E6D8B8]">{currentPageText}</span>
+              <span className="text-[var(--text)]/90 font-semibold">
+                {currentPageText}
+              </span>
               {pages.length > 1 && (
-                <span className="ml-1.5 font-mono-num text-[10px] text-sky-300">
+                <span className="ml-1.5 font-mono-num text-[10px] font-bold text-[var(--secondary)]">
                   ({pageIndex + 1}/{pages.length})
                 </span>
               )}
@@ -101,7 +108,7 @@ export const MentorOverlay: React.FC<MentorOverlayProps> = ({
               type="button"
               onClick={() => onDismissRef.current()}
               aria-label="Fechar dica"
-              className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-[#D9CCB0] hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-[10px] bg-[var(--panel)] border-2 border-[var(--ink)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>

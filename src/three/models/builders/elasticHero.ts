@@ -32,7 +32,10 @@ export function buildElasticHero({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#0B7A67',
@@ -88,10 +91,20 @@ export function buildElasticHero({
     );
     legPivot.add(
       createToonPart(kneePadGeo, coralMat, {
+        name: isV2 ? `KneePadsV2_${idx + 1}` : `knee_${idx + 1}`,
         position: [0, -0.055, 0.006],
+        scale: isV2 ? [1.22, 1.28, 1.25] : [1, 1, 1],
         outlineColor: pal.outline,
       }),
     );
+    if (isV2) {
+      legPivot.add(
+        createToonPart(new THREE.BoxGeometry(0.055, 0.028, 0.024), goldMat, {
+          position: [0, -0.055, 0.054],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
     legPivot.add(
       createToonPart(bootGeo, darkNavyMat, {
         position: [0, -0.24, 0.028],
@@ -149,6 +162,48 @@ export function buildElasticHero({
         outlineColor: pal.outline,
       }),
     );
+  }
+
+  if (isV2) {
+    // V2: Gold belt + grappling hooks
+    const beltV2 = new THREE.Group();
+    beltV2.name = 'GoldBeltHooksV2';
+    beltV2.add(
+      createToonPart(new THREE.TorusGeometry(0.145, 0.018, 4, 8), goldMat, {
+        position: [0, 0.355, 0],
+        rotation: [Math.PI / 2, 0, 0],
+        scale: [1.02, 0.88, 1],
+        outline: false,
+      }),
+    );
+    for (const sx of [-1, 1]) {
+      beltV2.add(
+        createToonPart(new THREE.ConeGeometry(0.022, 0.065, 4), goldMat, {
+          position: [sx * 0.165, 0.34, 0.04],
+          rotation: [0.4, 0, sx * -0.5],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    body.add(beltV2);
+  }
+
+  if (isV3) {
+    // V3: Navy/coral cape
+    const capeV3 = new THREE.Group();
+    capeV3.name = 'NavyCoralCapeV3';
+    capeV3.position.set(0, 0.38, -0.145);
+    capeV3.rotation.set(0.2, 0, 0);
+    capeV3.add(
+      createToonPart(new THREE.BoxGeometry(0.26, 0.36, 0.022), darkNavyMat, {
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.275, 0.044, 0.028), coralMat, {
+        position: [0, -0.168, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    body.add(capeV3);
   }
 
   // Gola coral fechada 360° no pescoço (sem ponta de lenço solta atrás)
@@ -239,6 +294,25 @@ export function buildElasticHero({
     offsetZ: 0.01,
     pad: 1.055,
   });
+
+  if (isV3) {
+    // V3: Gold-crested headband
+    const headbandV3 = new THREE.Group();
+    headbandV3.name = 'GoldCrestedHeadbandV3';
+    headbandV3.add(
+      createToonPart(new THREE.TorusGeometry(0.162, 0.016, 5, 14), coralMat, {
+        position: [0, 0.068, 0],
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.OctahedronGeometry(0.034, 0), goldMat, {
+        position: [0, 0.088, 0.164],
+        scale: [0.85, 1.3, 0.6],
+        outlineColor: pal.outline,
+      }),
+    );
+    headGroup.add(headbandV3);
+  }
   body.add(headGroup);
 
   // Braços em A: ombreira Esmeralda + manga Marinho Escuro + detalhes assimétricos nos pulsos
@@ -258,6 +332,39 @@ export function buildElasticHero({
         outlineColor: pal.outline,
       }),
     );
+
+    if (isV2) {
+      // V2: Teal/coral pauldrons
+      const pauldronV2 = new THREE.Group();
+      pauldronV2.name = `TealCoralPauldronsV2_${side > 0 ? 'L' : 'R'}`;
+      pauldronV2.add(
+        createToonPart(makeBlob(0.086, 0.062, 0.082, 5, 4), emeraldMat, {
+          position: [side * 0.025, 0.022, 0],
+          rotation: [0, 0, side * -0.25],
+          outlineColor: pal.outline,
+        }),
+        createToonPart(new THREE.BoxGeometry(0.075, 0.022, 0.085), coralMat, {
+          position: [side * 0.032, -0.004, 0],
+          rotation: [0, 0, side * -0.25],
+          outline: false,
+        }),
+      );
+      arm.add(pauldronV2);
+    }
+
+    if (isV3) {
+      // V3: Gold gauntlets
+      const gauntletV3 = new THREE.Group();
+      gauntletV3.name = `GoldGauntletsV3_${side > 0 ? 'L' : 'R'}`;
+      gauntletV3.add(
+        createToonPart(new THREE.CylinderGeometry(0.056, 0.048, 0.11, 7), goldMat, {
+          position: [side * 0.095, -0.175, 0.048],
+          rotation: [0.35, 0, side * 0.25],
+          outlineColor: pal.outline,
+        }),
+      );
+      arm.add(gauntletV3);
+    }
 
     const armTubeGeo = makeTaperedTube(
       `dobrim_arm_v3_${side > 0 ? 'L' : 'R'}`,

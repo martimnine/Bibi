@@ -49,7 +49,10 @@ export function buildBeekeeper({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#FAF3DE',
@@ -243,6 +246,57 @@ export function buildBeekeeper({
   flowerGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.013, 5, 5), honeyGoldMat));
   torsoGroup.add(flowerGroup);
 
+  if (isV2) {
+    // V2: Hive backpack on back
+    const hivePack = new THREE.Group();
+    hivePack.name = 'HiveBackpackV2';
+    hivePack.position.set(0, 0.43, -0.175);
+    hivePack.add(
+      createToonPart(makeBlob(0.115, 0.135, 0.095, 5, 4), strawMat, {
+        outlineColor: pal.outline,
+      }),
+    );
+    for (const ry of [-0.055, 0, 0.055]) {
+      hivePack.add(
+        createToonPart(new THREE.TorusGeometry(0.098, 0.015, 4, 8), honeyGoldMat, {
+          position: [0, ry, 0],
+          rotation: [Math.PI / 2, 0, 0],
+          outline: false,
+        }),
+      );
+    }
+    hivePack.add(
+      createToonPart(new THREE.CylinderGeometry(0.024, 0.024, 0.022, 6), darkStripeMat, {
+        position: [0, -0.01, -0.088],
+        rotation: [Math.PI / 2, 0, 0],
+        outline: false,
+      }),
+    );
+    torsoGroup.add(hivePack);
+  }
+
+  if (isV3) {
+    // V3: Cream/gold cape on back
+    const capeGroup = new THREE.Group();
+    capeGroup.name = 'CreamGoldCapeV3';
+    capeGroup.position.set(0, 0.36, -0.155);
+    capeGroup.rotation.set(0.18, 0, 0);
+    capeGroup.add(
+      createToonPart(new THREE.BoxGeometry(0.29, 0.36, 0.024), creamMat, {
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.305, 0.042, 0.03), honeyGoldMat, {
+        position: [0, -0.168, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.305, 0.042, 0.03), honeyGoldMat, {
+        position: [0, 0.168, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    torsoGroup.add(capeGroup);
+  }
+
   body.add(torsoGroup);
 
   // Cabeça e chapéu de apicultor
@@ -262,39 +316,99 @@ export function buildBeekeeper({
   headGroup.add(createToonPart(headGeo, creamMat, { outlineColor: pal.outline }));
 
   const hatGroup = new THREE.Group();
-  hatGroup.name = 'melirio_hat';
+  hatGroup.name = isV2 ? 'MelirioHatV2' : 'melirio_hat';
   hatGroup.position.set(0, 0.125, 0);
 
-  // Aba larga de palha + faixa mel
-  hatGroup.add(
-    createToonPart(new THREE.CylinderGeometry(0.28, 0.305, 0.032, 12), strawMat, {
-      outlineColor: pal.outline,
-    }),
-    createToonPart(makeBlob(0.185, 0.115, 0.185, 8, 5), strawMat, {
-      position: [0, 0.062, 0],
-      outlineColor: pal.outline,
-    }),
-    createToonPart(new THREE.CylinderGeometry(0.188, 0.194, 0.024, 10), honeyGoldMat, {
-      position: [0, 0.024, 0],
-      outlineColor: pal.outline,
-    }),
-  );
+  if (isV3) {
+    // V3: Honeycomb crown
+    const crownGroup = new THREE.Group();
+    crownGroup.name = 'HoneycombCrownV3';
+    const glowHoneyMat = toonMat(
+      isIncapacitated ? '#94a3b8' : '#FDE047',
+      isIncapacitated ? undefined : '#F59E0B',
+      isIncapacitated ? 0 : 0.65,
+      true,
+    );
+    crownGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.165, 0.175, 0.042, 6), honeyGoldMat, {
+        position: [0, 0.015, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      crownGroup.add(
+        createToonPart(new THREE.CylinderGeometry(0.036, 0.042, 0.075, 6), waxYellowMat, {
+          position: [Math.sin(ang) * 0.135, 0.062, Math.cos(ang) * 0.135],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    crownGroup.add(
+      createToonPart(new THREE.OctahedronGeometry(0.044, 0), glowHoneyMat, {
+        position: [0, 0.088, 0.142],
+        scale: [0.9, 1.2, 0.7],
+        outlineColor: pal.outline,
+      }),
+    );
+    hatGroup.add(crownGroup);
+  } else {
+    // Aba larga de palha + faixa mel
+    hatGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.28, 0.305, 0.032, 12), strawMat, {
+        outlineColor: pal.outline,
+      }),
+      createToonPart(makeBlob(0.185, 0.115, 0.185, 8, 5), strawMat, {
+        position: [0, 0.062, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.CylinderGeometry(0.188, 0.194, 0.024, 10), honeyGoldMat, {
+        position: [0, 0.024, 0],
+        outlineColor: pal.outline,
+      }),
+    );
 
-  // Véu translúcido ao redor da aba traseira/lateral e rolinho lateral
-  const veilMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.27, 0.285, 0.145, 12, 1, true, Math.PI * 0.28, Math.PI * 1.44),
-    veilMat,
-  );
-  veilMesh.position.set(0, -0.065, 0);
-  hatGroup.add(veilMesh);
+    // Véu translúcido ao redor da aba traseira/lateral e rolinho lateral
+    const veilMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        0.27,
+        0.285,
+        isV2 ? 0.175 : 0.145,
+        12,
+        1,
+        true,
+        isV2 ? 0 : Math.PI * 0.28,
+        isV2 ? Math.PI * 2 : Math.PI * 1.44,
+      ),
+      veilMat,
+    );
+    veilMesh.name = isV2 ? 'MelirioVeilV2' : 'melirio_veil';
+    veilMesh.position.set(0, isV2 ? -0.075 : -0.065, 0);
+    hatGroup.add(veilMesh);
 
-  hatGroup.add(
-    createToonPart(new THREE.CylinderGeometry(0.024, 0.024, 0.08, 6), creamMat, {
-      position: [-0.215, 0.038, 0.03],
-      rotation: [0.3, 0.2, 0.85],
-      outlineColor: pal.outline,
-    }),
-  );
+    if (isV2) {
+      // V2: Extra honeycomb badge + layered hat rim
+      hatGroup.add(
+        createToonPart(new THREE.CylinderGeometry(0.315, 0.325, 0.018, 8), honeyGoldMat, {
+          position: [0, -0.014, 0],
+          outlineColor: pal.outline,
+        }),
+        createToonPart(new THREE.CylinderGeometry(0.036, 0.036, 0.02, 6), waxYellowMat, {
+          position: [0, 0.04, 0.192],
+          rotation: [Math.PI / 2, 0, 0],
+          outline: false,
+        }),
+      );
+    }
+
+    hatGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.024, 0.024, 0.08, 6), creamMat, {
+        position: [-0.215, 0.038, 0.03],
+        rotation: [0.3, 0.2, 0.85],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
 
   headGroup.add(hatGroup);
 
@@ -331,30 +445,58 @@ export function buildBeekeeper({
     }),
   );
 
-  // Pegador de mel estriado com gota dourada
+  // Pegador de mel estriado com gota dourada (V2 upgraded dipper, V3 glowing honey scepter)
   const staffGroup = new THREE.Group();
-  staffGroup.name = 'melirio_dipper';
-  staffGroup.add(
-    createToonPart(new THREE.CylinderGeometry(0.013, 0.013, 0.36, 6), woodBrownMat, {
-      outlineColor: pal.outline,
-    }),
-  );
-  for (const ry of [0.125, 0.152, 0.179]) {
+  staffGroup.name = isV3 ? 'GlowingHoneyScepterV3' : isV2 ? 'HoneyDipperV2' : 'melirio_dipper';
+  if (isV3) {
+    const scepterGlowMat = toonMat(
+      isIncapacitated ? '#94a3b8' : '#FEF08A',
+      isIncapacitated ? undefined : '#F59E0B',
+      isIncapacitated ? 0 : 0.72,
+      true,
+    );
     staffGroup.add(
-      createToonPart(new THREE.TorusGeometry(0.026, 0.01, 5, 8), honeyGoldMat, {
-        position: [0, ry, 0],
-        rotation: [Math.PI / 2, 0, 0],
+      createToonPart(new THREE.CylinderGeometry(0.015, 0.013, 0.46, 6), honeyGoldMat, {
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.CylinderGeometry(0.046, 0.032, 0.052, 6), honeyGoldMat, {
+        position: [0, 0.23, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.OctahedronGeometry(0.056, 0), scepterGlowMat, {
+        position: [0, 0.305, 0],
+        scale: [0.95, 1.25, 0.95],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.TorusGeometry(0.068, 0.01, 5, 10), waxYellowMat, {
+        position: [0, 0.305, 0],
+        rotation: [0.4, 0.3, 0],
         outlineColor: pal.outline,
       }),
     );
+  } else {
+    staffGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.013, 0.013, isV2 ? 0.42 : 0.36, 6), woodBrownMat, {
+        outlineColor: pal.outline,
+      }),
+    );
+    for (const ry of [0.125, 0.152, 0.179]) {
+      staffGroup.add(
+        createToonPart(new THREE.TorusGeometry(isV2 ? 0.032 : 0.026, 0.011, 5, 8), honeyGoldMat, {
+          position: [0, ry + (isV2 ? 0.02 : 0), 0],
+          rotation: [Math.PI / 2, 0, 0],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    staffGroup.add(
+      createToonPart(new THREE.SphereGeometry(isV2 ? 0.024 : 0.016, 5, 5), waxYellowMat, {
+        position: [0, isV2 ? 0.24 : 0.21, 0],
+        scale: [0.9, 1.35, 0.9],
+        outline: false,
+      }),
+    );
   }
-  staffGroup.add(
-    createToonPart(new THREE.SphereGeometry(0.016, 5, 5), waxYellowMat, {
-      position: [0, 0.21, 0],
-      scale: [0.9, 1.35, 0.9],
-      outline: false,
-    }),
-  );
   staffGroup.position.set(0.08, -0.12, 0.08);
   staffGroup.rotation.set(0.4, 0, -0.3);
   armR.add(staffGroup);

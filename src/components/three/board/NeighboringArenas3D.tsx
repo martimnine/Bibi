@@ -1,12 +1,22 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { STAGE_ORDER, STAGES } from '../../../game/constants';
-import type { BiomeType, StageId } from '../../../types/game';
+import { STAGE_ORDER, STAGES, gridCellToWorld } from '../../../game/constants';
+import { getCharacterDef } from '../../../game/rules';
+import { disposeObject3D } from '../../../three/disposeObject3D';
+import {
+  loadKenneyKitBatch,
+  type KenneyKitBatch,
+} from '../../../three/kenneyKitLoader';
+import { applyProceduralAnimation } from '../../../three/models/rigAnimations';
+import { buildProceduralModel } from '../../../three/proceduralModels';
+import type { BiomeType, OwnedUnit, StageId } from '../../../types/game';
 
 export interface NeighboringArenas3DProps {
   stageId: StageId;
   maxUnlockedIndex: number;
+  teamUnitIds?: string[];
+  ownedUnits?: OwnedUnit[];
   boardW: number;
   boardD: number;
   isSoftwareGl?: boolean;
@@ -139,15 +149,137 @@ interface NeighborSpec {
   position: [number, number, number];
   rotY: number;
   locked: boolean;
+  completed: boolean;
   bridgeStart: [number, number, number];
   bridgeEnd: [number, number, number];
 }
+
+function pickBridgeTravelerCharacterId(
+  teamUnitIds: string[],
+  ownedUnits: OwnedUnit[],
+): string {
+  const activeTeam =
+    teamUnitIds.length > 0
+      ? ownedUnits.filter((unit) => teamUnitIds.includes(unit.instanceId))
+      : [];
+  const pool = activeTeam.length > 0 ? activeTeam : ownedUnits;
+  if (pool.length === 0) return 'cipoalho';
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  return picked?.characterId || 'cipoalho';
+}
+
+const BridgeGuardianTraveler: React.FC<{
+  characterId: string;
+  bridgeLength: number;
+  celebrationNonce: number;
+  isSoftwareGl: boolean;
+}> = ({ characterId, bridgeLength, celebrationNonce, isSoftwareGl }) => {
+  const walkerRef = useRef<THREE.Group>(null);
+  const cycleTimeRef = useRef(0);
+  const elapsedRef = useRef(0);
+
+  const rig = useMemo(() => {
+    const def = getCharacterDef(characterId);
+    const built = buildProceduralModel(
+      def.archetype,
+      def.primaryColor,
+      def.accentColor,
+      0.37,
+      1,
+    );
+    built.root.traverse((obj) => {
+      obj.raycast = NO_RAYCAST;
+    });
+    return built;
+  }, [characterId]);
+
+  useEffect(() => {
+    applyProceduralAnimation(rig, 'Walk', 0.35, 0, 1.1, 1, 0);
+    return () => {
+      disposeObject3D(rig.root, {
+        disposeTextures: false,
+        disposeGeometries: true,
+      });
+    };
+  }, [rig]);
+
+  useEffect(() => {
+    if (celebrationNonce > 0) {
+      cycleTimeRef.current = 0;
+      if (walkerRef.current) {
+        walkerRef.current.visible = true;
+      }
+    }
+  }, [celebrationNonce]);
+
+  useFrame((_, delta) => {
+    if (isSoftwareGl || !walkerRef.current) return;
+    if (celebrationNonce <= 0) {
+      walkerRef.current.visible = false;
+      return;
+    }
+
+    const dt = Math.min(0.05, delta);
+    elapsedRef.current += dt;
+    cycleTimeRef.current += dt;
+
+    const walkDuration = 4.2;
+    const holdDuration = 0.65;
+    if (cycleTimeRef.current > walkDuration + holdDuration) {
+      walkerRef.current.visible = false;
+      return;
+    }
+
+    walkerRef.current.visible = true;
+    const isWalking = cycleTimeRef.current < walkDuration;
+    const t = Math.min(1, cycleTimeRef.current / walkDuration);
+    const u = 0.04 + t * 0.92;
+
+    const span = Math.max(0.8, bridgeLength - 0.48);
+    const zPos = (u - 0.5) * span;
+    const archY = Math.sin(u * Math.PI) * 0.18 + 0.055;
+
+    walkerRef.current.position.set(0, archY, zPos);
+    walkerRef.current.rotation.y = 0;
+
+    applyProceduralAnimation(
+      rig,
+      isWalking ? 'Walk' : 'Idle',
+      elapsedRef.current,
+      0,
+      1.15,
+      1,
+      0,
+    );
+  });
+
+  return (
+    <group
+      ref={walkerRef}
+      position={[0, 0.235, 0]}
+      scale={0.66}
+      raycast={NO_RAYCAST}
+    >
+      <primitive object={rig.root} />
+    </group>
+  );
+};
 
 const WoodenBridge3D: React.FC<{
   start: [number, number, number];
   end: [number, number, number];
   locked: boolean;
-}> = ({ start, end, locked }) => {
+  travelerCharacterId?: string | null;
+  celebrationNonce?: number;
+  isSoftwareGl?: boolean;
+}> = ({
+  start,
+  end,
+  locked,
+  travelerCharacterId = null,
+  celebrationNonce = 0,
+  isSoftwareGl = false,
+}) => {
   const { mid, length, yaw, pitch } = useMemo(() => {
     const dx = end[0] - start[0];
     const dy = end[1] - start[1];
@@ -289,7 +421,500 @@ const WoodenBridge3D: React.FC<{
             </React.Fragment>
           );
         })}
+
+        {!locked && travelerCharacterId && (
+          <BridgeGuardianTraveler
+            characterId={travelerCharacterId}
+            bridgeLength={length}
+            celebrationNonce={celebrationNonce}
+            isSoftwareGl={isSoftwareGl}
+          />
+        )}
       </group>
+    </group>
+  );
+};
+
+const MiniEntrancePortal: React.FC<{
+  position: [number, number, number];
+  rotY: number;
+  biome: BiomeType;
+  locked: boolean;
+}> = ({ position, rotY, biome, locked }) => {
+  const pillarColor = locked
+    ? '#120b2e'
+    : biome === 'snow'
+      ? '#64748b'
+      : biome === 'castle' || biome === 'graveyard'
+        ? '#30204E'
+        : biome === 'coast' || biome === 'arid'
+          ? '#855836'
+          : '#57534e';
+  const trimPurple = locked ? '#1a1238' : '#5B3A92';
+  const capGold = locked ? '#251a4a' : biome === 'snow' ? '#e2e8f0' : '#E8A317';
+  const ringColor = locked ? '#251a4a' : '#B9A5E8';
+  const vortexColor = locked ? '#17102e' : '#F6F4EF';
+
+  return (
+    <group position={position} rotation={[0, rotY, 0]} scale={[0.72, 0.72, 0.72]}>
+      {/* Recessed portal threshold disc + ring */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0.04]} raycast={NO_RAYCAST}>
+        <circleGeometry args={[0.34, 16]} />
+        <meshBasicMaterial
+          color={locked ? '#0b071a' : '#30204E'}
+          transparent
+          opacity={0.9}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0.04]} raycast={NO_RAYCAST}>
+        <ringGeometry args={[0.3, 0.46, 18]} />
+        <meshBasicMaterial
+          color={ringColor}
+          transparent
+          opacity={locked ? 0.4 : 0.88}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Flanking stepped pillars */}
+      {([-0.42, 0.42] as const).map((px, idx) => (
+        <group key={`portal-pillar-${idx}`} position={[px, 0, -0.06]}>
+          <mesh position={[0, 0.06, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.2, 0.12, 0.22]} />
+            <meshStandardMaterial color={locked ? '#0d081f' : '#30204E'} roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.26, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.15, 0.34, 0.17]} />
+            <meshStandardMaterial color={pillarColor} roughness={0.75} />
+          </mesh>
+          <mesh position={[0, 0.38, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.17, 0.05, 0.19]} />
+            <meshStandardMaterial color={trimPurple} roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.46, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.2, 0.07, 0.21]} />
+            <meshStandardMaterial
+              color={capGold}
+              roughness={locked ? 0.8 : 0.35}
+              metalness={locked ? 0.05 : 0.25}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Archway & keystone crest */}
+      <mesh position={[0, 0.1, -0.06]} raycast={NO_RAYCAST}>
+        <torusGeometry args={[0.42, 0.065, 8, 16, Math.PI]} />
+        <meshStandardMaterial
+          color={trimPurple}
+          emissive={trimPurple}
+          emissiveIntensity={locked ? 0.08 : 0.45}
+          roughness={0.4}
+        />
+      </mesh>
+      <mesh position={[0, 0.54, -0.06]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[0.18, 0.12, 0.16]} />
+        <meshStandardMaterial
+          color={capGold}
+          roughness={locked ? 0.8 : 0.32}
+          metalness={locked ? 0.05 : 0.25}
+        />
+      </mesh>
+
+      {/* Portal vortex core */}
+      <mesh position={[0, 0.27, -0.08]} raycast={NO_RAYCAST}>
+        <ringGeometry args={[0.08, 0.27, 6]} />
+        <meshBasicMaterial
+          color={vortexColor}
+          transparent
+          opacity={locked ? 0.25 : 0.72}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
+  );
+};
+
+const BiomeLandmarkProp: React.FC<{
+  biome: BiomeType;
+  palette: BiomeVisualPalette;
+  locked: boolean;
+  index: number;
+}> = ({ biome, palette, locked, index }) => {
+  if (biome === 'snow') {
+    const snowCap = locked ? '#1a1430' : '#f1f5f9';
+    return (
+      <group>
+        <mesh position={[0, 0.18, 0]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.07, 0.1, 0.36, 6]} />
+          <meshStandardMaterial color={palette.trunk} roughness={0.88} />
+        </mesh>
+        <mesh position={[0, 0.46, 0]} raycast={NO_RAYCAST}>
+          <coneGeometry args={[0.4, 0.44, 7]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.84} />
+        </mesh>
+        <mesh position={[0, 0.74, 0]} raycast={NO_RAYCAST}>
+          <coneGeometry args={[0.31, 0.38, 7]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.84} />
+        </mesh>
+        <mesh position={[0, 0.94, 0]} raycast={NO_RAYCAST}>
+          <coneGeometry args={[0.2, 0.24, 7]} />
+          <meshStandardMaterial color={snowCap} roughness={0.65} />
+        </mesh>
+      </group>
+    );
+  }
+
+  if (biome === 'arid') {
+    if (index % 2 === 1) {
+      // Layered mesa rock
+      return (
+        <group>
+          <mesh position={[0, 0.14, 0]} raycast={NO_RAYCAST}>
+            <cylinderGeometry args={[0.34, 0.42, 0.28, 6]} />
+            <meshStandardMaterial color={palette.rock} roughness={0.9} />
+          </mesh>
+          <mesh position={[0.04, 0.36, -0.02]} raycast={NO_RAYCAST}>
+            <cylinderGeometry args={[0.24, 0.31, 0.2, 6]} />
+            <meshStandardMaterial color={palette.foliageB} roughness={0.88} />
+          </mesh>
+          <mesh position={[0.02, 0.52, 0]} raycast={NO_RAYCAST}>
+            <cylinderGeometry args={[0.15, 0.21, 0.14, 6]} />
+            <meshStandardMaterial color={palette.rock} roughness={0.9} />
+          </mesh>
+        </group>
+      );
+    }
+    // Multi-arm cactus
+    return (
+      <group>
+        <mesh position={[0, 0.42, 0]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.11, 0.14, 0.84, 6]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.85} />
+        </mesh>
+        {/* Left arm */}
+        <mesh position={[-0.18, 0.44, 0]} rotation={[0, 0, Math.PI / 2]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.065, 0.065, 0.22, 6]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.85} />
+        </mesh>
+        <mesh position={[-0.27, 0.58, 0]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.065, 0.065, 0.3, 6]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.85} />
+        </mesh>
+        {/* Right arm */}
+        <mesh position={[0.17, 0.34, 0]} rotation={[0, 0, Math.PI / 2]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.06, 0.06, 0.2, 6]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.85} />
+        </mesh>
+        <mesh position={[0.25, 0.48, 0]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.06, 0.06, 0.28, 6]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.85} />
+        </mesh>
+      </group>
+    );
+  }
+
+  if (biome === 'town') {
+    if (index % 2 === 0) {
+      // Cozy cottage with pitched roof
+      const wallColor = locked ? '#17112b' : '#f3ead8';
+      const roofColor = locked ? '#1f163b' : '#c94a38';
+      const windowGlow = locked ? '#1e1538' : '#fde047';
+      return (
+        <group rotation={[0, index * 0.6, 0]}>
+          <mesh position={[0, 0.22, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.52, 0.44, 0.46]} />
+            <meshStandardMaterial color={wallColor} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 0.58, 0]} rotation={[0, Math.PI / 4, 0]} raycast={NO_RAYCAST}>
+            <coneGeometry args={[0.42, 0.34, 4]} />
+            <meshStandardMaterial color={roofColor} roughness={0.75} />
+          </mesh>
+          <mesh position={[0.14, 0.64, 0.1]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.09, 0.2, 0.09]} />
+            <meshStandardMaterial color={palette.rock} roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 0.24, 0.235]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.14, 0.14, 0.02]} />
+            <meshStandardMaterial
+              color={windowGlow}
+              emissive={windowGlow}
+              emissiveIntensity={locked ? 0.1 : 0.7}
+              roughness={0.4}
+            />
+          </mesh>
+        </group>
+      );
+    }
+    // Town tree
+    return (
+      <group>
+        <mesh position={[0, 0.2, 0]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.08, 0.11, 0.4, 6]} />
+          <meshStandardMaterial color={palette.trunk} roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.52, 0]} raycast={NO_RAYCAST}>
+          <dodecahedronGeometry args={[0.32, 0]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.82} />
+        </mesh>
+      </group>
+    );
+  }
+
+  if (biome === 'graveyard') {
+    if (index % 2 === 0) {
+      // Spooky tombstone + glowing wisp
+      const wispColor = locked ? '#251a4a' : '#c084fc';
+      return (
+        <group rotation={[0, (index - 1) * 0.35, 0]}>
+          <mesh position={[0, 0.05, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.38, 0.1, 0.24]} />
+            <meshStandardMaterial color={palette.plinth} roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.3, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.28, 0.44, 0.12]} />
+            <meshStandardMaterial color={palette.rock} roughness={0.86} />
+          </mesh>
+          <mesh position={[0, 0.54, 0]} raycast={NO_RAYCAST}>
+            <cylinderGeometry args={[0.14, 0.14, 0.12, 8]} />
+            <meshStandardMaterial color={palette.rock} roughness={0.86} />
+          </mesh>
+          {/* Glowing wisp */}
+          <mesh position={[0.22, 0.58, 0.14]} raycast={NO_RAYCAST}>
+            <octahedronGeometry args={[0.09, 0]} />
+            <meshStandardMaterial
+              color={wispColor}
+              emissive={wispColor}
+              emissiveIntensity={locked ? 0.18 : 1.05}
+              roughness={0.25}
+            />
+          </mesh>
+        </group>
+      );
+    }
+    // Gnarled dark spire / dead tree
+    return (
+      <group>
+        <mesh position={[0, 0.32, 0]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.06, 0.12, 0.64, 6]} />
+          <meshStandardMaterial color={palette.trunk} roughness={0.9} />
+        </mesh>
+        <mesh position={[-0.14, 0.46, 0]} rotation={[0, 0, 0.65]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.03, 0.05, 0.28, 5]} />
+          <meshStandardMaterial color={palette.trunk} roughness={0.9} />
+        </mesh>
+        <mesh position={[0.12, 0.52, 0.05]} rotation={[0, 0, -0.55]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.03, 0.05, 0.24, 5]} />
+          <meshStandardMaterial color={palette.trunk} roughness={0.9} />
+        </mesh>
+      </group>
+    );
+  }
+
+  if (biome === 'castle') {
+    // Castle tower with battlements + optional side wall
+    return (
+      <group>
+        <mesh position={[0, 0.4, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.42, 0.8, 0.42]} />
+          <meshStandardMaterial color={palette.rock} roughness={0.82} />
+        </mesh>
+        {/* Battlement rim & merlons */}
+        <mesh position={[0, 0.84, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.48, 0.08, 0.48]} />
+          <meshStandardMaterial color={palette.rim} roughness={0.78} />
+        </mesh>
+        {(
+          [
+            [-0.18, -0.18],
+            [0.18, -0.18],
+            [-0.18, 0.18],
+            [0.18, 0.18],
+          ] as const
+        ).map(([mx, mz], mIdx) => (
+          <mesh key={`merlon-${mIdx}`} position={[mx, 0.93, mz]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.1, 0.1, 0.1]} />
+            <meshStandardMaterial color={palette.rock} roughness={0.8} />
+          </mesh>
+        ))}
+        {index % 2 === 0 && (
+          <mesh position={[0, 1.04, 0]} raycast={NO_RAYCAST}>
+            <coneGeometry args={[0.26, 0.36, 4]} />
+            <meshStandardMaterial color={palette.foliageB} roughness={0.72} />
+          </mesh>
+        )}
+      </group>
+    );
+  }
+
+  // forest, grassland, coast: lush trees + mossy bushes
+  if (biome === 'forest' && index % 2 === 1) {
+    // Mossy stone & bush cluster
+    return (
+      <group>
+        <mesh position={[-0.1, 0.16, 0]} raycast={NO_RAYCAST}>
+          <dodecahedronGeometry args={[0.22, 0]} />
+          <meshStandardMaterial color={palette.rock} roughness={0.88} />
+        </mesh>
+        <mesh position={[0.14, 0.18, 0.06]} raycast={NO_RAYCAST}>
+          <dodecahedronGeometry args={[0.2, 0]} />
+          <meshStandardMaterial color={palette.foliageB} roughness={0.82} />
+        </mesh>
+        <mesh position={[0, 0.24, -0.08]} raycast={NO_RAYCAST}>
+          <dodecahedronGeometry args={[0.18, 0]} />
+          <meshStandardMaterial color={palette.foliageA} roughness={0.82} />
+        </mesh>
+      </group>
+    );
+  }
+
+  return (
+    <group>
+      <mesh position={[0, 0.2, 0]} raycast={NO_RAYCAST}>
+        <cylinderGeometry args={[0.08, 0.11, 0.4, 6]} />
+        <meshStandardMaterial color={palette.trunk} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 0.56, 0]} raycast={NO_RAYCAST}>
+        <coneGeometry args={[0.38, 0.62, 7]} />
+        <meshStandardMaterial
+          color={index % 2 === 0 ? palette.foliageA : palette.foliageB}
+          roughness={0.82}
+        />
+      </mesh>
+      {biome === 'forest' && (
+        <mesh position={[0, 0.84, 0]} raycast={NO_RAYCAST}>
+          <coneGeometry args={[0.26, 0.42, 7]} />
+          <meshStandardMaterial color={palette.foliageB} roughness={0.82} />
+        </mesh>
+      )}
+    </group>
+  );
+};
+
+const _miniDummy = new THREE.Object3D();
+const LOCKED_SILHOUETTE_MAT = new THREE.MeshStandardMaterial({
+  color: '#181326',
+  roughness: 0.9,
+  metalness: 0.05,
+});
+
+const MiniKenneyInstancedGroup: React.FC<{
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  items: { x: number; y: number; z: number; rotY: number; scale: number }[];
+}> = ({ geometry, material, items }) => {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      _miniDummy.position.set(it.x, it.y, it.z);
+      _miniDummy.rotation.set(0, it.rotY, 0);
+      _miniDummy.scale.setScalar(it.scale);
+      _miniDummy.updateMatrix();
+      mesh.setMatrixAt(i, _miniDummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [items]);
+
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[geometry, material, items.length]}
+      dispose={null}
+      raycast={NO_RAYCAST}
+    />
+  );
+};
+
+const MiniKenneyStageLayer: React.FC<{
+  stageIndex: number;
+  locked: boolean;
+}> = ({ stageIndex, locked }) => {
+  const stageId = STAGE_ORDER[stageIndex];
+  const stage = stageId ? STAGES[stageId] : undefined;
+  const [batch, setBatch] = useState<KenneyKitBatch | null>(null);
+
+  const { groups, uniqueModels, miniScale } = useMemo(() => {
+    if (!stage) {
+      return {
+        groups: [] as { model: string; items: { x: number; y: number; z: number; rotY: number; scale: number }[] }[],
+        uniqueModels: [] as string[],
+        miniScale: 0.45,
+      };
+    }
+    const layout = stage.gridLayout;
+    const map = new Map<string, { x: number; y: number; z: number; rotY: number; scale: number }[]>();
+    const push = (model: string, item: { x: number; y: number; z: number; rotY: number; scale: number }) => {
+      const arr = map.get(model);
+      if (arr) arr.push(item);
+      else map.set(model, [item]);
+    };
+
+    for (const cell of layout.cells) {
+      const [wx, wz] = gridCellToWorld(cell.col, cell.row, layout);
+      const rotY = THREE.MathUtils.degToRad(cell.rotYDeg);
+      push(cell.model, { x: wx, y: 0, z: wz, rotY, scale: layout.tileSize });
+      if (cell.propModel) {
+        const isPath = cell.kind === 'start' || cell.kind === 'path' || cell.kind === 'end';
+        push(cell.propModel, {
+          x: wx,
+          y: isPath ? layout.pathFloorY : layout.grassTopY,
+          z: wz,
+          rotY,
+          scale: layout.tileSize,
+        });
+      }
+    }
+
+    const fullW = layout.cols * layout.tileSize;
+    const fullD = layout.rows * layout.tileSize;
+    const scale = Math.min(ISLAND_W / Math.max(1, fullW), ISLAND_D / Math.max(1, fullD));
+
+    return {
+      groups: Array.from(map.entries()).map(([model, items]) => ({ model, items })),
+      uniqueModels: Array.from(map.keys()),
+      miniScale: scale,
+    };
+  }, [stage]);
+
+  useEffect(() => {
+    if (uniqueModels.length === 0) return;
+    let cancelled = false;
+    let loaded: KenneyKitBatch | null = null;
+    loadKenneyKitBatch(uniqueModels).then((res) => {
+      if (cancelled) {
+        res.dispose();
+        return;
+      }
+      loaded = res;
+      setBatch(res);
+    });
+    return () => {
+      cancelled = true;
+      loaded?.dispose();
+    };
+  }, [uniqueModels]);
+
+  if (!batch) return null;
+
+  return (
+    <group position={[0, 0.05, 0]} scale={[miniScale, miniScale, miniScale]}>
+      {groups.map(({ model, items }) => {
+        const entry = batch.entries[model];
+        if (!entry) return null;
+        return (
+          <MiniKenneyInstancedGroup
+            key={`${stageIndex}-${model}`}
+            geometry={entry.geometry}
+            material={locked ? LOCKED_SILHOUETTE_MAT : entry.material}
+            items={items}
+          />
+        );
+      })}
     </group>
   );
 };
@@ -298,6 +923,7 @@ const NeighborIslandMesh: React.FC<{
   spec: NeighborSpec;
   isSoftwareGl: boolean;
 }> = ({ spec, isSoftwareGl }) => {
+  const showKenneyMini = !isSoftwareGl && !spec.key.startsWith('neighbor-next2-');
   const palette = spec.locked ? LOCKED_PALETTE : BIOME_PALETTES[spec.biome];
   const floatRef = useRef<THREE.Group>(null);
 
@@ -305,13 +931,14 @@ const NeighborIslandMesh: React.FC<{
     if (isSoftwareGl || !floatRef.current) return;
     const t = clock.getElapsedTime();
     floatRef.current.position.y =
-      1.15 + Math.sin(t * 1.8 + spec.stageIndex) * 0.09;
+      1.05 + Math.sin(t * 1.8 + spec.stageIndex) * 0.08;
     floatRef.current.rotation.y = t * 0.55;
   });
 
-  const isArid = spec.biome === 'arid';
-  const isGraveOrCastle =
-    spec.biome === 'graveyard' || spec.biome === 'castle';
+  const hasWaterLandmark = spec.biome === 'grassland' || spec.biome === 'coast';
+  const waterColor = spec.locked ? '#15102c' : '#38bdf8';
+  const foamColor = spec.locked ? '#241b45' : '#e0f2fe';
+  const farolColor = spec.completed ? '#facc15' : palette.beacon;
 
   return (
     <group position={spec.position} rotation={[0, spec.rotY, 0]}>
@@ -339,34 +966,64 @@ const NeighborIslandMesh: React.FC<{
         <meshStandardMaterial color={palette.rim} roughness={0.7} />
       </mesh>
 
-      {/* Top biome ground */}
-      <mesh position={[0, 0.08, 0]} raycast={NO_RAYCAST}>
-        <boxGeometry args={[ISLAND_W, 0.09, ISLAND_D]} />
+      {/* Top biome ground (instant base while Kenney miniature loads) */}
+      <mesh position={[0, 0.06, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[ISLAND_W, 0.05, ISLAND_D]} />
         <meshStandardMaterial color={palette.ground} roughness={0.82} />
       </mesh>
 
-      {/* Stylized winding path ribbon */}
-      <mesh position={[-1.0, 0.135, 0.35]} raycast={NO_RAYCAST}>
-        <boxGeometry args={[2.9, 0.04, 0.92]} />
-        <meshStandardMaterial color={palette.path} roughness={0.85} />
-      </mesh>
-      <mesh position={[0.5, 0.135, -0.25]} raycast={NO_RAYCAST}>
-        <boxGeometry args={[1.1, 0.04, 2.2]} />
-        <meshStandardMaterial color={palette.path} roughness={0.85} />
-      </mesh>
-      <mesh position={[1.4, 0.135, -1.0]} raycast={NO_RAYCAST}>
-        <boxGeometry args={[1.9, 0.04, 0.92]} />
-        <meshStandardMaterial color={palette.path} roughness={0.85} />
-      </mesh>
+      {/* Real Kenney 3D Kit miniature of the nearest neighboring stages */}
+      {showKenneyMini && (
+        <MiniKenneyStageLayer stageIndex={spec.stageIndex} locked={spec.locked} />
+      )}
 
-      {/* Stylized Biome Props (Trees / Cacti / Towers) */}
+      {/* Miniature Entrance Portal at start of winding path */}
+      <MiniEntrancePortal
+        position={[-2.2, 0.155, 0.35]}
+        rotY={Math.PI / 2}
+        biome={spec.biome}
+        locked={spec.locked}
+      />
+
+      {/* River strip + miniature waterfall for grassland / coast */}
+      {hasWaterLandmark && (
+        <group position={[-0.35, 0.138, 1.82]}>
+          <mesh raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.78, 0.036, 1.48]} />
+            <meshStandardMaterial
+              color={waterColor}
+              roughness={0.22}
+              metalness={0.1}
+            />
+          </mesh>
+          {/* Waterfall lip foam */}
+          <mesh position={[0, 0.01, 0.72]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.72, 0.06, 0.09]} />
+            <meshBasicMaterial color={foamColor} transparent opacity={spec.locked ? 0.35 : 0.85} />
+          </mesh>
+          {/* Cascading waterfall sheet down front plinth */}
+          <mesh position={[0, -0.44, 0.76]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.68, 0.86, 0.05]} />
+            <meshStandardMaterial
+              color={waterColor}
+              emissive={waterColor}
+              emissiveIntensity={spec.locked ? 0.05 : 0.28}
+              transparent
+              opacity={spec.locked ? 0.45 : 0.82}
+              roughness={0.2}
+            />
+          </mesh>
+        </group>
+      )}
+
+      {/* Biome-specific 3D Landmarks */}
       {(
         [
           [-2.1, -1.45, 1.05],
-          [-1.3, -1.65, 0.85],
-          [1.95, 1.35, 1.1],
-          [2.25, 0.65, 0.82],
-          [-2.05, 1.5, 0.92],
+          [-1.2, -1.65, 0.88],
+          [1.9, 1.35, 1.08],
+          [2.2, 0.55, 0.85],
+          [-2.0, 1.55, 0.94],
         ] as const
       ).map(([tx, tz, sc], idx) => (
         <group
@@ -374,49 +1031,21 @@ const NeighborIslandMesh: React.FC<{
           position={[tx, 0.12, tz]}
           scale={[sc, sc, sc]}
         >
-          {isArid ? (
-            <mesh position={[0, 0.42, 0]} raycast={NO_RAYCAST}>
-              <cylinderGeometry args={[0.14, 0.17, 0.84, 6]} />
-              <meshStandardMaterial color={palette.foliageA} roughness={0.85} />
-            </mesh>
-          ) : isGraveOrCastle ? (
-            <>
-              <mesh position={[0, 0.38, 0]} raycast={NO_RAYCAST}>
-                <boxGeometry args={[0.38, 0.76, 0.38]} />
-                <meshStandardMaterial color={palette.rock} roughness={0.82} />
-              </mesh>
-              <mesh position={[0, 0.86, 0]} raycast={NO_RAYCAST}>
-                <coneGeometry args={[0.34, 0.38, 4]} />
-                <meshStandardMaterial
-                  color={palette.foliageB}
-                  roughness={0.78}
-                />
-              </mesh>
-            </>
-          ) : (
-            <>
-              <mesh position={[0, 0.22, 0]} raycast={NO_RAYCAST}>
-                <cylinderGeometry args={[0.09, 0.12, 0.44, 6]} />
-                <meshStandardMaterial color={palette.trunk} roughness={0.85} />
-              </mesh>
-              <mesh position={[0, 0.64, 0]} raycast={NO_RAYCAST}>
-                <coneGeometry args={[0.42, 0.78, 7]} />
-                <meshStandardMaterial
-                  color={idx % 2 === 0 ? palette.foliageA : palette.foliageB}
-                  roughness={0.82}
-                />
-              </mesh>
-            </>
-          )}
+          <BiomeLandmarkProp
+            biome={spec.biome}
+            palette={palette}
+            locked={spec.locked}
+            index={idx}
+          />
         </group>
       ))}
 
       {/* Stylized Rocks */}
       {(
         [
-          [0.1, 1.55, 0.34],
-          [-0.45, -1.5, 0.28],
-          [2.1, -1.6, 0.3],
+          [0.45, 1.55, 0.3],
+          [-0.35, -1.5, 0.28],
+          [2.25, -1.8, 0.3],
         ] as const
       ).map(([rx, rz, rs], idx) => (
         <mesh
@@ -430,21 +1059,60 @@ const NeighborIslandMesh: React.FC<{
         </mesh>
       ))}
 
-      {/* Farol Pedestal & Mini Beacon / Dark Lock Silhouette */}
-      <group position={[1.45, 0.16, -1.0]}>
-        <mesh position={[0, 0.16, 0]} raycast={NO_RAYCAST}>
-          <cylinderGeometry args={[0.34, 0.42, 0.32, 8]} />
+      {/* Farol (Defense Beacon) / Golden Victory Crest / Dark Lock Silhouette */}
+      <group position={[1.95, 0.155, -1.0]}>
+        {/* Ground halo ring */}
+        <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+          <ringGeometry args={[0.34, 0.48, 20]} />
+          <meshBasicMaterial
+            color={spec.locked ? '#1e1342' : farolColor}
+            transparent
+            opacity={spec.locked ? 0.35 : 0.78}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* Stepped pedestal */}
+        <mesh position={[0, 0.12, 0]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.32, 0.4, 0.24, 8]} />
           <meshStandardMaterial
             color={spec.locked ? '#100a24' : '#30204E'}
             roughness={0.7}
           />
         </mesh>
-        <group ref={floatRef} position={[0, 1.15, 0]}>
+        <mesh position={[0, 0.27, 0]} raycast={NO_RAYCAST}>
+          <cylinderGeometry args={[0.24, 0.28, 0.07, 8]} />
+          <meshStandardMaterial
+            color={spec.locked ? '#1b1433' : '#E8A317'}
+            roughness={spec.locked ? 0.8 : 0.35}
+            metalness={spec.locked ? 0.05 : 0.25}
+          />
+        </mesh>
+
+        {/* Victory banner mast on completed stages */}
+        {spec.completed && !spec.locked && (
+          <group position={[-0.36, 0.08, -0.24]}>
+            <mesh position={[0, 0.42, 0]} raycast={NO_RAYCAST}>
+              <cylinderGeometry args={[0.028, 0.032, 0.84, 6]} />
+              <meshStandardMaterial color="#E8A317" roughness={0.35} metalness={0.3} />
+            </mesh>
+            <mesh position={[0.16, 0.7, 0]} raycast={NO_RAYCAST}>
+              <boxGeometry args={[0.3, 0.18, 0.03]} />
+              <meshStandardMaterial
+                color="#facc15"
+                emissive="#f59e0b"
+                emissiveIntensity={0.45}
+                roughness={0.4}
+              />
+            </mesh>
+          </group>
+        )}
+
+        <group ref={floatRef} position={[0, 1.05, 0]}>
           {spec.locked ? (
             <>
               {/* Dark silhouette lock crystal */}
               <mesh raycast={NO_RAYCAST}>
-                <octahedronGeometry args={[0.34, 0]} />
+                <octahedronGeometry args={[0.32, 0]} />
                 <meshStandardMaterial
                   color="#120B2E"
                   emissive="#1e1342"
@@ -452,21 +1120,57 @@ const NeighborIslandMesh: React.FC<{
                   roughness={0.6}
                 />
               </mesh>
-              <mesh position={[0, 0.44, 0]} raycast={NO_RAYCAST}>
-                <torusGeometry args={[0.16, 0.045, 8, 16, Math.PI]} />
+              <mesh position={[0, 0.42, 0]} raycast={NO_RAYCAST}>
+                <torusGeometry args={[0.15, 0.042, 8, 16, Math.PI]} />
                 <meshStandardMaterial color="#251a4a" roughness={0.7} />
               </mesh>
             </>
+          ) : spec.completed ? (
+            <>
+              {/* Golden Victory Crest */}
+              <mesh raycast={NO_RAYCAST}>
+                <octahedronGeometry args={[0.36, 0]} />
+                <meshStandardMaterial
+                  color="#facc15"
+                  emissive="#f59e0b"
+                  emissiveIntensity={0.75}
+                  roughness={0.22}
+                  metalness={0.35}
+                />
+              </mesh>
+              <mesh rotation={[Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+                <torusGeometry args={[0.48, 0.04, 6, 18]} />
+                <meshStandardMaterial
+                  color="#E8A317"
+                  emissive="#fbbf24"
+                  emissiveIntensity={0.45}
+                  roughness={0.3}
+                  metalness={0.35}
+                />
+              </mesh>
+            </>
           ) : (
-            <mesh raycast={NO_RAYCAST}>
-              <octahedronGeometry args={[0.36, 0]} />
-              <meshStandardMaterial
-                color={palette.beacon}
-                emissive={palette.beacon}
-                emissiveIntensity={0.65}
-                roughness={0.25}
-              />
-            </mesh>
+            <>
+              {/* Active Farol Crystal */}
+              <mesh raycast={NO_RAYCAST}>
+                <octahedronGeometry args={[0.34, 0]} />
+                <meshStandardMaterial
+                  color={palette.beacon}
+                  emissive={palette.beacon}
+                  emissiveIntensity={0.65}
+                  roughness={0.25}
+                />
+              </mesh>
+              <mesh rotation={[Math.PI / 3, 0, 0]} raycast={NO_RAYCAST}>
+                <torusGeometry args={[0.45, 0.032, 6, 16]} />
+                <meshStandardMaterial
+                  color={palette.beacon}
+                  emissive={palette.beacon}
+                  emissiveIntensity={0.4}
+                  roughness={0.35}
+                />
+              </mesh>
+            </>
           )}
         </group>
       </group>
@@ -495,10 +1199,28 @@ const NeighborIslandMesh: React.FC<{
 export const NeighboringArenas3D: React.FC<NeighboringArenas3DProps> = ({
   stageId,
   maxUnlockedIndex,
+  teamUnitIds = [],
+  ownedUnits = [],
   boardW,
   boardD,
   isSoftwareGl = false,
 }) => {
+  const prevMaxUnlockedRef = useRef(maxUnlockedIndex);
+  const [celebrationNonce, setCelebrationNonce] = useState(0);
+  const [travelerCharacterId, setTravelerCharacterId] = useState(() =>
+    pickBridgeTravelerCharacterId(teamUnitIds, ownedUnits),
+  );
+
+  useEffect(() => {
+    if (maxUnlockedIndex > prevMaxUnlockedRef.current) {
+      setCelebrationNonce((n) => n + 1);
+      setTravelerCharacterId(
+        pickBridgeTravelerCharacterId(teamUnitIds, ownedUnits),
+      );
+    }
+    prevMaxUnlockedRef.current = maxUnlockedIndex;
+  }, [maxUnlockedIndex, teamUnitIds, ownedUnits]);
+
   const neighbors = useMemo(() => {
     const currentIndex = STAGE_ORDER.indexOf(stageId);
     if (currentIndex < 0) return [] as NeighborSpec[];
@@ -520,6 +1242,7 @@ export const NeighboringArenas3D: React.FC<NeighboringArenas3DProps> = ({
           position: pos,
           rotY: 0.14,
           locked: prevIdx > maxUnlockedIndex,
+          completed: prevIdx < currentIndex,
           bridgeStart: [-(hw + 0.22), -0.02, -hd * 0.35],
           bridgeEnd: [pos[0] + ISLAND_W * 0.48, pos[1] + 0.08, pos[2] + 0.35],
         });
@@ -539,6 +1262,7 @@ export const NeighboringArenas3D: React.FC<NeighboringArenas3DProps> = ({
           position: nextPos,
           rotY: -0.12,
           locked: nextIdx > maxUnlockedIndex,
+          completed: nextIdx < currentIndex,
           bridgeStart: [hw + 0.22, -0.02, 0.75],
           bridgeEnd: [nextPos[0] - ISLAND_W * 0.48, nextPos[1] + 0.08, nextPos[2] - 0.15],
         });
@@ -558,6 +1282,7 @@ export const NeighboringArenas3D: React.FC<NeighboringArenas3DProps> = ({
           position: pos2,
           rotY: 0.18,
           locked: next2Idx > maxUnlockedIndex,
+          completed: next2Idx < currentIndex,
           bridgeStart: [nextPos[0] + 1.1, nextPos[1] + 0.08, nextPos[2] - ISLAND_D * 0.48],
           bridgeEnd: [pos2[0] - 1.2, pos2[1] + 0.08, pos2[2] + ISLAND_D * 0.48],
         });
@@ -569,6 +1294,11 @@ export const NeighboringArenas3D: React.FC<NeighboringArenas3DProps> = ({
 
   if (neighbors.length === 0) return null;
 
+  const unlockedNext = neighbors.find(
+    (spec) => !spec.locked && spec.key.startsWith('neighbor-next1-'),
+  );
+  const travelerBridgeKey = celebrationNonce > 0 ? (unlockedNext?.key ?? null) : null;
+
   return (
     <group>
       {neighbors.map((spec) => (
@@ -577,6 +1307,11 @@ export const NeighboringArenas3D: React.FC<NeighboringArenas3DProps> = ({
             start={spec.bridgeStart}
             end={spec.bridgeEnd}
             locked={spec.locked}
+            travelerCharacterId={
+              spec.key === travelerBridgeKey ? travelerCharacterId : null
+            }
+            celebrationNonce={celebrationNonce}
+            isSoftwareGl={isSoftwareGl}
           />
           <NeighborIslandMesh spec={spec} isSoftwareGl={isSoftwareGl} />
         </React.Fragment>

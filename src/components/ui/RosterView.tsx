@@ -99,7 +99,9 @@ export const RosterView: React.FC<RosterViewProps> = ({
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(true);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+  );
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(
     () => teamUnitIds[0] ?? ownedUnits[0]?.instanceId ?? null,
   );
@@ -240,7 +242,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar criatura..."
+                placeholder="Buscar..."
                 aria-label="Buscar criatura"
                 className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-[#24163D] border border-[#5B3A92] text-sm text-[#F3E9D2] placeholder:text-[#B9A5E8]/70 focus:outline-none focus:ring-2 focus:ring-[#E8A317]"
               />

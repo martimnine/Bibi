@@ -425,10 +425,8 @@ export function sculptHeadPoint(
   rz: number,
   opts: HeadSculptOptions = {},
 ): [number, number, number] {
-  const safeRx = rx || 0.18;
   const safeRy = ry || 0.18;
   const safeRz = rz || 0.18;
-  const nx = x / safeRx;
   const ny = y / safeRy;
   const nz = z / safeRz;
 

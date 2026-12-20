@@ -53,7 +53,10 @@ export function buildPactScribe({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#221B46',
@@ -211,6 +214,8 @@ export function buildPactScribe({
   );
 
   // Chapéu horizontal reto com copa cilíndrica fechada (sem z-fighting polar)
+  const hatGroup = new THREE.Group();
+  hatGroup.name = isV3 ? 'ChancellorHatFarolV3' : isV2 ? 'PurpleHatWaxSealV2' : 'pactario_hat';
   const hatBrimGeo = makeSculptedLathe(
     'pactario_hat_brim_v3',
     [
@@ -224,9 +229,10 @@ export function buildPactScribe({
     undefined,
     10,
   );
-  headGroup.add(
+  hatGroup.add(
     createToonPart(hatBrimGeo, violetMat, {
       position: [0, 0.088, 0],
+      scale: isV3 ? [1.14, 1.1, 1.14] : isV2 ? [1.08, 1.05, 1.08] : [1, 1, 1],
       outlineColor: pal.outline,
     }),
   );
@@ -244,9 +250,10 @@ export function buildPactScribe({
     undefined,
     10,
   );
-  headGroup.add(
+  hatGroup.add(
     createToonPart(hatCrownGeo, violetMat, {
       position: [0, 0.11, 0],
+      scale: isV3 ? [1.02, 1.85, 1.02] : [1, 1, 1],
       outlineColor: pal.outline,
     }),
   );
@@ -262,12 +269,45 @@ export function buildPactScribe({
     undefined,
     10,
   );
-  headGroup.add(
+  hatGroup.add(
     createToonPart(hatBandGeo, goldMat, {
       position: [0, 0.112, 0],
       outlineColor: pal.outline,
     }),
   );
+
+  if (isV2) {
+    // V2: Wax seal badge on hat
+    const waxSealMat = toonMat(isIncapacitated ? '#475569' : '#B91C1C', undefined, 0.45, true);
+    hatGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.036, 0.036, 0.014, 8), waxSealMat, {
+        position: [0, 0.145, 0.156],
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
+
+  if (isV3) {
+    // V3: Farol emblem on tall chancellor hat
+    const farolGlowMat = toonMat(
+      isIncapacitated ? '#94a3b8' : '#FEF08A',
+      isIncapacitated ? undefined : '#FACC15',
+      isIncapacitated ? 0 : 0.72,
+      true,
+    );
+    hatGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.018, 0.028, 0.075, 6), goldMat, {
+        position: [0, 0.185, 0.156],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.OctahedronGeometry(0.026, 0), farolGlowMat, {
+        position: [0, 0.232, 0.156],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
+  headGroup.add(hatGroup);
 
   const earGeo = makeBlob(0.026, 0.036, 0.02, 5, 4);
   for (const sx of [-1, 1]) {
@@ -338,18 +378,25 @@ export function buildPactScribe({
 
   // Caderno de Campo retangular na mão esquerda (capa marrom + página creme)
   const notebookGroup = new THREE.Group();
-  notebookGroup.name = 'FieldNotebook';
+  notebookGroup.name = isV3 ? 'GlowingTomeV3' : isV2 ? 'LedgerV2' : 'FieldNotebook';
   notebookGroup.position.set(0.115, -0.205, 0.135);
   notebookGroup.rotation.set(-0.22, -0.35, 0.08);
+  const tomeGlowMat = toonMat(
+    isIncapacitated ? '#94a3b8' : '#FEF08A',
+    isIncapacitated ? undefined : '#FACC15',
+    isIncapacitated ? 0 : 0.72,
+    true,
+  );
   const coverGeo = makeExtrudedShape(
     'pactario_notebook_cover_v3',
     makeNotebookCoverShape(),
-    0.018,
+    isV2 || isV3 ? 0.026 : 0.018,
     0.004,
     1,
   );
   notebookGroup.add(
-    createToonPart(coverGeo, leatherMat, {
+    createToonPart(coverGeo, isV3 ? violetMat : leatherMat, {
+      scale: isV3 ? [1.2, 1.2, 1.1] : isV2 ? [1.14, 1.14, 1] : [1, 1, 1],
       outlineColor: pal.outline,
     }),
   );
@@ -361,13 +408,46 @@ export function buildPactScribe({
     1,
   );
   notebookGroup.add(
-    createToonPart(pageGeo, creamMat, {
-      position: [0, 0, 0.014],
-      scale: [0.85, 0.88, 1],
+    createToonPart(pageGeo, isV3 ? tomeGlowMat : creamMat, {
+      position: [0, 0, 0.016],
+      scale: isV3 ? [1.0, 1.02, 1] : [0.85, 0.88, 1],
       outlineColor: pal.outline,
     }),
   );
+  if (isV2 || isV3) {
+    notebookGroup.add(
+      createToonPart(new THREE.BoxGeometry(0.036, 0.024, 0.036), goldMat, {
+        position: [0.078, 0, 0.008],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
   armL.add(notebookGroup);
+
+  if (isV3) {
+    // V3: Rolled scrolls on back
+    const scrollsBack = new THREE.Group();
+    scrollsBack.name = 'ScrollsBackV3';
+    scrollsBack.position.set(0, 0.42, -0.15);
+    for (const [sx, rz] of [
+      [-0.04, 0.28],
+      [0.04, -0.25],
+    ] as const) {
+      scrollsBack.add(
+        createToonPart(new THREE.CylinderGeometry(0.026, 0.026, 0.24, 7), creamMat, {
+          position: [sx, 0, 0],
+          rotation: [0, 0, rz],
+          outlineColor: pal.outline,
+        }),
+        createToonPart(new THREE.CylinderGeometry(0.03, 0.03, 0.028, 7), goldMat, {
+          position: [sx, 0, 0],
+          rotation: [0, 0, rz],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    body.add(scrollsBack);
+  }
 
   const armR = new THREE.Group();
   armR.name = 'arm_R';
@@ -408,7 +488,7 @@ export function buildPactScribe({
     }),
   );
 
-  // Pena erguida na mão direita (haste Ouro Vivo + pluma Creme Claro)
+  // Pena erguida na mão direita (haste Ouro Vivo + pluma Creme Claro ou Ouro V2/V3)
   const quillShaftGeo = makeCapsule(0.011, 0.145, 2, 5);
   armR.add(
     createToonPart(quillShaftGeo, goldMat, {
@@ -425,9 +505,11 @@ export function buildPactScribe({
     1,
   );
   armR.add(
-    createToonPart(quillPlumeGeo, creamMat, {
+    createToonPart(quillPlumeGeo, isV2 || isV3 ? goldMat : creamMat, {
+      name: isV2 ? 'GoldenQuillV2' : isV3 ? 'GoldenQuillV3' : 'pactario_quill',
       position: [-0.112, -0.048, 0.12],
       rotation: [0.12, 0.18, 0.08],
+      scale: isV2 || isV3 ? [1.25, 1.25, 1.2] : [1, 1, 1],
       outlineColor: pal.outline,
     }),
   );

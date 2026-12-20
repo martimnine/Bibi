@@ -70,7 +70,10 @@ export function buildCofrelo({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#7D91A3',
@@ -261,10 +264,68 @@ export function buildCofrelo({
   crestGeo.center();
   vaultShellPivot.add(
     createToonPart(crestGeo, goldMat, {
-      position: [0, 0.365, -0.01],
+      name: isV3 ? 'GoldenCrownCrestV3' : 'cofrelo_crest',
+      position: [0, isV3 ? 0.39 : 0.365, -0.01],
+      scale: isV3 ? [1.32, 1.48, 1.25] : [1, 1, 1],
       outlineColor: pal.outline,
     }),
   );
+
+  if (isV2) {
+    // V2: Steel-plated vault shell + golden padlock
+    const padlockV2 = new THREE.Group();
+    padlockV2.name = 'VaultShellPadlockV2';
+    // Steel armor ribs over shell
+    for (const rx of [-0.11, 0.11]) {
+      padlockV2.add(
+        createToonPart(new THREE.BoxGeometry(0.036, 0.22, 0.395), silverMat, {
+          position: [rx, 0.175, 0],
+          outline: false,
+        }),
+      );
+    }
+    // Golden padlock on front face of shell
+    padlockV2.add(
+      createToonPart(new THREE.BoxGeometry(0.095, 0.095, 0.045), goldMat, {
+        position: [0, 0.135, 0.195],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.TorusGeometry(0.032, 0.01, 4, 8, Math.PI), silverMat, {
+        position: [0, 0.185, 0.195],
+        outline: false,
+      }),
+    );
+    vaultShellPivot.add(padlockV2);
+  }
+
+  if (isV3) {
+    // V3: Gold-ribbed dome vault shell + gear emblem
+    const goldVaultV3 = new THREE.Group();
+    goldVaultV3.name = 'GoldRibbedVaultV3';
+    for (const rx of [-0.1, 0.1]) {
+      goldVaultV3.add(
+        createToonPart(new THREE.TorusGeometry(0.195, 0.018, 3, 7, Math.PI), goldMat, {
+          position: [rx, 0.125, 0],
+          rotation: [0, Math.PI / 2, 0],
+          outline: false,
+        }),
+      );
+    }
+    // Gear emblem on front & sides
+    goldVaultV3.add(
+      createToonPart(new THREE.CylinderGeometry(0.068, 0.068, 0.032, 6), goldMat, {
+        position: [0, 0.165, 0.195],
+        rotation: [Math.PI / 2, 0, 0],
+        outline: false,
+      }),
+      createToonPart(new THREE.CylinderGeometry(0.032, 0.032, 0.042, 6), darkNavyMat, {
+        position: [0, 0.165, 0.198],
+        rotation: [Math.PI / 2, 0, 0],
+        outline: false,
+      }),
+    );
+    vaultShellPivot.add(goldVaultV3);
+  }
 
   body.add(vaultShellPivot);
 
@@ -316,7 +377,19 @@ export function buildCofrelo({
     );
     headPivot.add(
       createToonPart(hornGeo, goldMat, {
+        name: isV2 ? `VaultHornsV2_${sx > 0 ? 'L' : 'R'}` : undefined,
+        scale: isV2 || isV3 ? [1.28, 1.32, 1.28] : [1, 1, 1],
         outlineColor: pal.outline,
+      }),
+    );
+  }
+
+  if (isV3) {
+    headPivot.add(
+      createToonPart(new THREE.CylinderGeometry(0.055, 0.068, 0.045, 6), goldMat, {
+        name: 'HeadCrownCrestV3',
+        position: [0, 0.115, 0.02],
+        outline: false,
       }),
     );
   }

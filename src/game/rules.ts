@@ -130,5 +130,17 @@ export {
   getStageBiome,
   type BiomeBossSlamProfile,
 } from './rules/biomeBossRules';
+export {
+  ALLIED_CROWD_SPECIES,
+  ENEMY_CROWD_SPECIES,
+  computeVisibleCrowdAssignments,
+  deriveAlliedCrowdCount,
+  recordRunGameOverLoss,
+  stableCrowdHash,
+  type AlliedCrowdSpecies,
+  type CrowdSeatAssignment,
+  type CrowdSide,
+  type EnemyCrowdSpecies,
+} from './rules/crowdProgressRules';
 
 

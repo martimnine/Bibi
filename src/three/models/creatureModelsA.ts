@@ -4,7 +4,6 @@ import {
   createDrawnFaceRig,
   createFxRing,
   createToonPart,
-  getCachedGeometry,
   makeBlob,
   makeCapsule,
   makeExtrudedShape,

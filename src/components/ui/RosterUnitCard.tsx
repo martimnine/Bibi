@@ -103,9 +103,6 @@ export const RosterUnitCard: React.FC<RosterUnitCardProps> = ({
   const inSpecialTeam = specialTeamUnitIds.includes(unit.instanceId);
   const inPetTeam = petTeamUnitIds.includes(unit.instanceId);
   const inActiveTeam = inNormalTeam || inSpecialTeam || inPetTeam;
-  const isPlaced = placedTowers.some(
-    (t) => t.unitInstanceId === unit.instanceId,
-  );
   const promoteCost =
     unit.starLevel === 1
       ? PROMOTE_TIER2_COST

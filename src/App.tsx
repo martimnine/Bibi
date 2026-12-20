@@ -1,12 +1,19 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { INITIAL_LIVES, STAGES } from './game/constants';
+import type { BoardCursorMode } from './game/rules';
 import { useGameController } from './game/useGameController';
 import { useGamepadController } from './hooks/useGamepadController';
 import { syncActiveFormsForThumbnails } from './three/creatureThumbnailRenderer';
 import { useGlbLibrary } from './three/useGlbLibrary';
+import { BoardCursorOverlay } from './components/three/board/BoardCursorOverlay';
 import { TitleScreen } from './components/ui/TitleScreen';
-import { GameHud } from './components/ui/GameHud';
 import type { TrailerCameraPose } from './trailer/trailerTimeline';
+
+const GameHud = lazy(() =>
+  import('./components/ui/GameHud').then((m) => ({
+    default: m.GameHud,
+  })),
+);
 
 const TrailerDirector = lazy(() =>
   import('./trailer/TrailerDirector').then((m) => ({
@@ -135,6 +142,7 @@ export function App() {
 
   const currentStage = STAGES[ctrl.stageId];
   const isTitle = ctrl.status === 'title';
+  const [boardCursorMode, setBoardCursorMode] = useState<BoardCursorMode>('normal');
   const showStudio = true;
   const isBoardPaused =
     ctrl.status !== 'playing' ||
@@ -152,11 +160,18 @@ export function App() {
 
   return (
     <div className="relative w-screen h-[100dvh] overflow-hidden bg-[#2B1D47] text-[#F3E9D2] select-none">
+      <BoardCursorOverlay
+        enabled={true}
+        mode={isTitle || isBoardPaused ? 'normal' : boardCursorMode}
+      />
       {!isTitle && (
         <Suspense fallback={<SceneLoadingFallback />}>
           <TacticalBoardScene
             stageId={ctrl.stageId}
             maxUnlockedIndex={ctrl.maxUnlockedIndex}
+            alliedCrowdCount={ctrl.alliedCrowdCount}
+            enemyCrowdCount={ctrl.enemyCrowdCount}
+            onCursorModeChange={setBoardCursorMode}
             isSoftwareGl={ctrl.isSoftwareGl}
             isTitleMode={isTitle}
             isPaused={isBoardPaused}
@@ -169,6 +184,7 @@ export function App() {
             selectedTeamUnitId={ctrl.selectedTeamUnitId}
             placedTowers={ctrl.placedTowers}
             ownedUnits={ctrl.ownedUnits}
+            teamUnitIds={ctrl.teamUnitIds}
             synergies={ctrl.synergies}
             enemies={ctrl.enemies}
             projectiles={ctrl.projectiles}
@@ -254,7 +270,8 @@ export function App() {
       )}
 
       {!isTitle && ctrl.activeTab === 'play' && (!isTrailerMode || showTrailerHud) && (
-        <GameHud
+        <Suspense fallback={null}>
+          <GameHud
           stageId={ctrl.stageId}
           waveIndex={ctrl.waveIndex}
           waveActive={ctrl.waveActive}
@@ -323,6 +340,7 @@ export function App() {
           onClearSlotSelection={() => ctrl.setSelectedSlotId(null)}
           onResetCamera={() => ctrl.setCameraPresetNonce((n) => n + 1)}
         />
+        </Suspense>
       )}
 
       {ctrl.activeTab === 'roster' && (
@@ -437,6 +455,8 @@ export function App() {
             open={ctrl.stageSelectorOpen}
             currentStageId={ctrl.stageId}
             maxUnlockedIndex={ctrl.maxUnlockedIndex}
+            teamUnitIds={ctrl.teamUnitIds}
+            ownedUnits={ctrl.ownedUnits}
             onSelectStage={(id) => ctrl.handleSelectStage(id, true)}
             onClose={() => ctrl.setStageSelectorOpen(false)}
           />

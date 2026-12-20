@@ -347,7 +347,7 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
               </span>
               <span className="text-[var(--text-muted)]">·</span>
               <span className="text-[var(--text-muted)] text-[11px] font-bold">
-                {selectedTowerDef.roleLabel ?? selectedTowerDef.unitClass}
+                {selectedTowerDef.roleLabel || selectedTowerDef.unitClass}
               </span>
             </div>
           </div>
@@ -915,36 +915,20 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
       {/* Promote & Recall Actions */}
       <div className="grid grid-cols-3 gap-2 pt-0.5">
         {selectedTowerUnit.starLevel < 3 ? (
-          xpUpgradeReady && onEvolveUnitByXp ? (
-            <GameButton
-              variant="primary"
-              size="md"
-              styleVariant="sleek"
-              onClick={() => {
-                triggerHaptic(20);
-                onEvolveUnitByXp(selectedTowerUnit.instanceId);
-              }}
-              icon={<FieldPromoteIcon className="w-4 h-4" />}
-              className="col-span-2 px-3 text-xs sm:text-sm"
-            >
-              Evoluir {selectedTowerUnit.starLevel + 1}★ (XP · 0 Ouro)
-            </GameButton>
-          ) : (
-            <GameButton
-              variant="primary"
-              size="md"
-              styleVariant="sleek"
-              disabled={gold < promoteCost}
-              onClick={() => {
-                triggerHaptic(20);
-                onPromoteTower(selectedTower.slotId);
-              }}
-              icon={<FieldPromoteIcon className="w-4 h-4" />}
-              className="col-span-2 px-3 text-xs sm:text-sm"
-            >
-              Promover {selectedTowerUnit.starLevel + 1}★ ({promoteCost} Ouro)
-            </GameButton>
-          )
+          <GameButton
+            variant="primary"
+            size="md"
+            styleVariant="sleek"
+            disabled={gold < promoteCost}
+            onClick={() => {
+              triggerHaptic(20);
+              onPromoteTower(selectedTower.slotId);
+            }}
+            icon={<FieldPromoteIcon className="w-4 h-4" />}
+            className="col-span-2 px-3 text-xs sm:text-sm"
+          >
+            Promover {selectedTowerUnit.starLevel + 1}★ ({promoteCost} Ouro)
+          </GameButton>
         ) : (
           <div className="col-span-2 min-h-[48px] px-3 rounded-[12px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] text-[var(--primary)] font-kit-display text-xs flex items-center justify-center">
             Nível Máximo (3★)

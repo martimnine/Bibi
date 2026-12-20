@@ -29,7 +29,10 @@ export function buildPotiraArcher({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncapacitated = primaryColor === '#64748b';
   const pal: CreaturePalette = {
     base: isIncapacitated ? primaryColor : '#2F6B43',
@@ -272,6 +275,32 @@ export function buildPotiraArcher({
     }),
   );
 
+  if (isV2) {
+    // V2: Quiver with gold band & extra arrow
+    quiverGroup.add(
+      createToonPart(new THREE.CylinderGeometry(0.056, 0.054, 0.028, 7), goldMat, {
+        name: 'QuiverV2',
+        position: [0, 0.08, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
+
+  if (isV3) {
+    // V3: Gold-trimmed quiver
+    const goldQuiverV3 = new THREE.Group();
+    goldQuiverV3.name = 'GoldTrimmedQuiverV3';
+    for (const qy of [-0.08, 0.08, 0.13]) {
+      goldQuiverV3.add(
+        createToonPart(new THREE.CylinderGeometry(0.058, 0.056, 0.024, 7), goldMat, {
+          position: [0, qy, 0],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    quiverGroup.add(goldQuiverV3);
+  }
+
   const arrowShaftGeo = makeCapsule(0.007, 0.125, 1, 5);
   const fletchGeo = makeBlob(0.022, 0.03, 0.007, 4, 3);
   const arrowOffsets: [number, number, number, number][] = [
@@ -371,10 +400,55 @@ export function buildPotiraArcher({
   );
   headGroup.add(
     createToonPart(headbandGeo, headbandMat, {
+      name: isV2 ? 'LavenderHeadbandV2' : 'potira_headband',
       position: [0, 0.044, -0.002],
+      scale: isV2 ? [1.06, 1.35, 1.06] : [1, 1, 1],
       outlineColor: pal.outline,
     }),
   );
+  if (isV2) {
+    headGroup.add(
+      createToonPart(new THREE.ConeGeometry(0.02, 0.085, 4), goldMat, {
+        name: 'HeadbandFeatherV2',
+        position: [-0.145, 0.095, -0.01],
+        rotation: [-0.25, 0, 0.35],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
+  if (isV3) {
+    // V3: Purple hooded cape (hood on headGroup, cape on body)
+    const hoodV3 = new THREE.Group();
+    hoodV3.name = 'PurpleHoodedCapeV3_Hood';
+    hoodV3.add(
+      createToonPart(new THREE.SphereGeometry(0.175, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.62), violetMat, {
+        position: [0, 0.025, -0.015],
+        rotation: [-0.22, 0, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.ConeGeometry(0.072, 0.13, 4), violetMat, {
+        position: [0, 0.14, -0.155],
+        rotation: [-1.1, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    headGroup.add(hoodV3);
+
+    const capeV3 = new THREE.Group();
+    capeV3.name = 'PurpleHoodedCapeV3';
+    capeV3.position.set(0, 0.36, -0.145);
+    capeV3.rotation.set(0.22, 0, 0);
+    capeV3.add(
+      createToonPart(new THREE.BoxGeometry(0.27, 0.36, 0.022), violetMat, {
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.285, 0.036, 0.026), goldMat, {
+        position: [0, -0.168, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    body.add(capeV3);
+  }
   // Gomos sutis da trança ao longo da testa
   const braidSegGeo = makeBlob(0.026, 0.016, 0.014, 4, 3);
   for (let i = -3; i <= 3; i++) {
@@ -543,11 +617,27 @@ export function buildPotiraArcher({
       outwardNormals: true,
     },
   );
+  const violetGlowMat = toonMat(
+    isIncapacitated ? '#94a3b8' : '#C084FC',
+    isIncapacitated ? undefined : '#A855F7',
+    isIncapacitated ? 0 : 0.78,
+    true,
+  );
+  const bowLimbMat = isV3 ? violetGlowMat : isV2 ? violetMat : bowWoodMat;
   bowGroup.add(
-    createToonPart(bowWoodGeo, bowWoodMat, {
+    createToonPart(bowWoodGeo, bowLimbMat, {
+      name: isV3 ? 'GlowingVioletBowV3' : isV2 ? 'PurpleGoldBowV2' : 'potira_bow_limb',
       outlineColor: pal.outline,
     }),
   );
+  if (isV2 || isV3) {
+    bowGroup.add(
+      createToonPart(new THREE.BoxGeometry(0.032, 0.095, 0.036), goldMat, {
+        position: [0, 0, 0.022],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
 
   // Pontas recurvas em Ouro Vivo
   const tipGeo = makeTaperedTube(

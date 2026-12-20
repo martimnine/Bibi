@@ -516,3 +516,163 @@ test('Cipoalho V3 (3★ Ápice) builds distinct 3D model, stays grounded <= 5000
 test('marulhinho uses original procedural 3D model by default', () => {
   assert.strictEqual(hasBundledCreatureGlb('marulhinho'), false);
 });
+
+test('all 13 camp-form guardians build cleanly at formLevel 1, 2, and 3 with distinct V2/V3 meshes', () => {
+  const formGuardians: Array<{
+    id: string;
+    archetype: ModelArchetype;
+    primary: string;
+    accent: string;
+    v2Names: string[];
+    v3Names: string[];
+  }> = [
+    {
+      id: 'melirio',
+      archetype: 'beekeeper',
+      primary: '#FAF3DE',
+      accent: '#F5D033',
+      v2Names: ['MelirioHatV2', 'MelirioVeilV2', 'HiveBackpackV2', 'HoneyDipperV2'],
+      v3Names: ['HoneycombCrownV3', 'CreamGoldCapeV3', 'GlowingHoneyScepterV3'],
+    },
+    {
+      id: 'alquimista',
+      archetype: 'alchemist',
+      primary: '#434C63',
+      accent: '#22C55E',
+      v2Names: ['AlchemistCapGogglesV2', 'ParchmentApronV2', 'FlaskBeltRackV2'],
+      v3Names: ['PointedHoodV3', 'BrassMaskGogglesV3', 'TurquoiseTubesBackpackV3'],
+    },
+    {
+      id: 'marulhinho',
+      archetype: 'tide_master',
+      primary: '#1B4A6B',
+      accent: '#2ABDB4',
+      v2Names: ['AquaTrimmedCapeV2', 'ShellClaspV2', 'CrystalStaffWaterRingV2'],
+      v3Names: ['AquaCrystalCrownV3', 'GoldShellClaspV3', 'TridentCrystalStaffV3'],
+    },
+    {
+      id: 'penumbrim',
+      archetype: 'shadow_vigilante',
+      primary: '#27233D',
+      accent: '#C7E8FA',
+      v2Names: ['IndigoHoodScarfV2', 'LeatherVestV2', 'DualDaggersV2_R', 'DualDaggersV2_L'],
+      v3Names: [
+        'CyanCrystalHoodCrestV3',
+        'SpikedBronzePauldronsV3_R',
+        'SpikedBronzePauldronsV3_L',
+        'JaggedCapeV3',
+        'GlowingCyanBladesV3_R',
+        'GlowingCyanBladesV3_L',
+      ],
+    },
+    {
+      id: 'nevoar',
+      archetype: 'mist_guardian',
+      primary: '#5D9CE6',
+      accent: '#1747B8',
+      v2Names: ['FluffyMistCollarV2', 'DarkIndigoHaloRingV2'],
+      v3Names: ['IceMoonHaloV3', 'FlowingCloakV3'],
+    },
+    {
+      id: 'pactario',
+      archetype: 'pact_scribe',
+      primary: '#221B46',
+      accent: '#E8B923',
+      v2Names: ['PurpleHatWaxSealV2', 'GoldenQuillV2', 'LedgerV2'],
+      v3Names: ['ChancellorHatFarolV3', 'GlowingTomeV3', 'ScrollsBackV3'],
+    },
+    {
+      id: 'dobrim',
+      archetype: 'elastic_hero',
+      primary: '#0B7A67',
+      accent: '#EE7084',
+      v2Names: ['TealCoralPauldronsV2_L', 'TealCoralPauldronsV2_R', 'GoldBeltHooksV2', 'KneePadsV2_1'],
+      v3Names: ['GoldCrestedHeadbandV3', 'NavyCoralCapeV3', 'GoldGauntletsV3_L', 'GoldGauntletsV3_R'],
+    },
+    {
+      id: 'conchelo',
+      archetype: 'shell_chime',
+      primary: '#23CBE8',
+      accent: '#1A264D',
+      v2Names: ['TallDorsalFinV2', 'DarkSpiralShellV2'],
+      v3Names: ['TripleCrystalCrownV3', 'GoldNautilusShellV3', 'ConcheloCapeV3'],
+    },
+    {
+      id: 'bumbatu',
+      archetype: 'vine_drummer',
+      primary: '#0E6833',
+      accent: '#18223D',
+      v2Names: ['WoodenPauldronsV2_L', 'WoodenPauldronsV2_R', 'WaistDrumSticksV2'],
+      v3Names: ['GoldHeadbandLeafCrestV3', 'DualRuneDrumsV3'],
+    },
+    {
+      id: 'birutim',
+      archetype: 'gale_harpist',
+      primary: '#23B56C',
+      accent: '#19243E',
+      v2Names: ['TealScarfV2', 'GoldenHarpV2'],
+      v3Names: ['ThreeLeafCrownV3', 'SkyBlueCapeRibbonsV3', 'TwinWingedHarpsV3_L', 'TwinWingedHarpsV3_R'],
+    },
+    {
+      id: 'cofrelo',
+      archetype: 'treasure_shell',
+      primary: '#7D91A3',
+      accent: '#E8B923',
+      v2Names: ['VaultShellPadlockV2', 'VaultHornsV2_L', 'VaultHornsV2_R'],
+      v3Names: ['GoldRibbedVaultV3', 'GoldenCrownCrestV3'],
+    },
+    {
+      id: 'lunalito',
+      archetype: 'lunar_golem',
+      primary: '#8D9AA6',
+      accent: '#1A2236',
+      v2Names: ['PurpleCrystalClustersV2', 'CyanRuneCoreV2'],
+      v3Names: ['FloatingCrystalHaloV3', 'BrightHexCoreV3'],
+    },
+    {
+      id: 'potira',
+      archetype: 'forest_archer',
+      primary: '#2F6B43',
+      accent: '#5B3A92',
+      v2Names: ['LavenderHeadbandV2', 'QuiverV2', 'PurpleGoldBowV2'],
+      v3Names: ['PurpleHoodedCapeV3', 'GoldTrimmedQuiverV3', 'GlowingVioletBowV3'],
+    },
+  ];
+
+  for (const g of formGuardians) {
+    const m1 = createCreatureModel(g.id, g.primary, g.accent, [], 1);
+    const m2 = createCreatureModel(g.id, g.primary, g.accent, [], 2);
+    const m3 = createCreatureModel(g.id, g.primary, g.accent, [], 3);
+
+    for (const name of g.v2Names) {
+      assert.strictEqual(m1.mesh.getObjectByName(name), undefined, `${g.id} V1 should not have ${name}`);
+      assert.ok(m2.mesh.getObjectByName(name), `${g.id} V2 should have ${name}`);
+      assert.strictEqual(m3.mesh.getObjectByName(name), undefined, `${g.id} V3 should not have V2-only ${name}`);
+    }
+    for (const name of g.v3Names) {
+      assert.strictEqual(m1.mesh.getObjectByName(name), undefined, `${g.id} V1 should not have ${name}`);
+      assert.strictEqual(m2.mesh.getObjectByName(name), undefined, `${g.id} V2 should not have ${name}`);
+      assert.ok(m3.mesh.getObjectByName(name), `${g.id} V3 should have ${name}`);
+    }
+
+    for (const [lvl, mdl] of [
+      [1, m1],
+      [2, m2],
+      [3, m3],
+    ] as const) {
+      assertAllVerticesFinite(mdl.mesh, `${g.id}-v${lvl}`);
+      const tris = countModelTriangles(mdl.mesh);
+      assert.ok(tris > 0 && tris <= 5000, `${g.id} V${lvl} tris=${tris} out of range`);
+      const box = new THREE.Box3().setFromObject(mdl.mesh);
+      assert.ok(
+        box.min.y >= -0.15 && box.min.y <= 0.15,
+        `${g.id} V${lvl} min.y=${box.min.y} not grounded`,
+      );
+      const rig = buildProceduralModel(g.archetype, g.primary, g.accent, 0.25, lvl);
+      assert.strictEqual(rig.formLevel, lvl);
+      for (const state of allStates) {
+        applyProceduralAnimation(rig, state, 1.0, 0.5, 1.0, lvl, 0.1);
+      }
+    }
+  }
+});

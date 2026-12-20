@@ -326,7 +326,10 @@ export function buildVineDrummer({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncap = primaryColor.toLowerCase() === '#64748b';
   const pal = buildPalette(
     isIncap ? primaryColor : '#0E6833',
@@ -440,10 +443,14 @@ export function buildVineDrummer({
 
   // Tambor inclinado à frente na cintura com tampo creme pele
   const drumGroup = new THREE.Group();
-  drumGroup.name = 'CrestGroup';
+  drumGroup.name = isV3 ? 'DualRuneDrumsV3' : isV2 ? 'WaistDrumSticksV2' : 'CrestGroup';
   drumGroup.position.set(0, 0.24, 0.245);
   drumGroup.rotation.x = 0.34;
-  drumGroup.scale.set(1.34, 1.24, 1.3);
+  drumGroup.scale.set(
+    isV2 || isV3 ? 1.4 : 1.34,
+    isV2 || isV3 ? 1.28 : 1.24,
+    isV2 || isV3 ? 1.35 : 1.3,
+  );
   const drumShellGeo = makeSculptedLathe(
     'drummer_drum_sheet_v1',
     [
@@ -476,6 +483,38 @@ export function buildVineDrummer({
       outline: false,
     }),
   );
+
+  if (isV3) {
+    // V3: Dual rune-glowing drums (rune rim + side drums)
+    const runeGlowMat = toonMat(
+      isIncap ? '#94a3b8' : '#4ADE80',
+      isIncap ? undefined : '#22C55E',
+      isIncap ? 0 : 0.72,
+      true,
+    );
+    drumGroup.add(
+      createToonPart(new THREE.TorusGeometry(0.175, 0.012, 5, 14), runeGlowMat, {
+        position: [0, 0.082, 0],
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    for (const sx of [-1, 1]) {
+      const sideDrum = new THREE.Group();
+      sideDrum.position.set(sx * 0.21, 0.02, -0.05);
+      sideDrum.rotation.z = sx * -0.4;
+      sideDrum.add(
+        createToonPart(new THREE.CylinderGeometry(0.085, 0.072, 0.11, 8), woodMat, {
+          outlineColor: pal.outline,
+        }),
+        createToonPart(new THREE.CylinderGeometry(0.088, 0.088, 0.014, 8), runeGlowMat, {
+          position: [0, 0.056, 0],
+          outlineColor: pal.outline,
+        }),
+      );
+      drumGroup.add(sideDrum);
+    }
+  }
   body.add(drumGroup);
 
   // Cabeça grande menta claro facetada + penacho em leque de 5 lâminas
@@ -528,6 +567,27 @@ export function buildVineDrummer({
       }),
     );
   });
+
+  if (isV3) {
+    // V3: Gold headband + leaf crest
+    const goldMat = toonMat(isIncap ? '#94a3b8' : '#EAB308', undefined, 0.3, true);
+    const headbandV3 = new THREE.Group();
+    headbandV3.name = 'GoldHeadbandLeafCrestV3';
+    headbandV3.add(
+      createToonPart(new THREE.TorusGeometry(0.205, 0.018, 5, 14), goldMat, {
+        position: [0, 0.075, 0],
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(plumeGeo, goldMat, {
+        position: [0, 0.14, 0.185],
+        rotation: [0.35, 0, 0],
+        scale: [0.85, 0.9, 0.85],
+        outlineColor: pal.outline,
+      }),
+    );
+    headGroup.add(headbandV3);
+  }
   body.add(headGroup);
 
   // Braços com ombreiras/mangas marinho escuro, antebraço verde floresta e mãos esféricas menta claro
@@ -579,6 +639,34 @@ export function buildVineDrummer({
         outlineColor: pal.outline,
       }),
     );
+
+    if (isV2) {
+      // V2: Wooden pauldrons + drumsticks
+      arm.add(
+        createToonPart(makeBlob(0.088, 0.065, 0.085, 6, 5), woodMat, {
+          name: `WoodenPauldronsV2_${sign > 0 ? 'L' : 'R'}`,
+          position: [sign * 0.028, 0.015, 0],
+          rotation: [0, 0, sign * -0.22],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+
+    if (isV2 || isV3) {
+      const stickGeo = new THREE.CylinderGeometry(0.01, 0.012, 0.22, 5);
+      arm.add(
+        createToonPart(stickGeo, woodMat, {
+          name: isV3 ? `DrumstickV3_${sign > 0 ? 'L' : 'R'}` : `DrumstickV2_${sign > 0 ? 'L' : 'R'}`,
+          position: [sign * 0.145, -0.14, 0.088],
+          rotation: [1.15, 0, sign * -0.25],
+          outlineColor: pal.outline,
+        }),
+        createToonPart(new THREE.SphereGeometry(0.022, 6, 5), drumHeadMat, {
+          position: [sign * 0.168, -0.095, 0.175],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
     body.add(arm);
     return arm;
   };

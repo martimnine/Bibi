@@ -7,7 +7,7 @@ import {
   loadKenneyKitBatch,
   type KenneyKitBatch,
 } from '../../../three/kenneyKitLoader';
-import type { KenneyGridCell, StageId } from '../../../types/game';
+import type { KenneyGridCell, OwnedUnit, StageId } from '../../../types/game';
 import {
   AnimatedPathChevrons,
   BridgeCurrentZone3D,
@@ -22,10 +22,15 @@ import {
 } from './BoardLandmarks';
 import { StylizedSkyDome } from './StylizedSkyDome';
 import { NeighboringArenas3D } from './NeighboringArenas3D';
+import { ArenaCrowds3D } from './ArenaCrowds3D';
 
 interface KenneyMapBoardProps {
   stageId: StageId;
   maxUnlockedIndex?: number;
+  teamUnitIds?: string[];
+  ownedUnits?: OwnedUnit[];
+  alliedCrowdCount?: number;
+  enemyCrowdCount?: number;
   isSoftwareGl: boolean;
   livesRatio: number;
   onGroundPointerMove: (e: ThreeEvent<PointerEvent>) => void;
@@ -131,6 +136,10 @@ const InstancedModelGroup: React.FC<{
 export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
   stageId,
   maxUnlockedIndex = 0,
+  teamUnitIds = [],
+  ownedUnits = [],
+  alliedCrowdCount = 0,
+  enemyCrowdCount = 0,
   isSoftwareGl,
   livesRatio,
   onGroundPointerMove,
@@ -293,6 +302,21 @@ export const KenneyMapBoard: React.FC<KenneyMapBoardProps> = ({
       <NeighboringArenas3D
         stageId={stageId}
         maxUnlockedIndex={maxUnlockedIndex}
+        teamUnitIds={teamUnitIds}
+        ownedUnits={ownedUnits}
+        boardW={boardW}
+        boardD={boardD}
+        isSoftwareGl={isSoftwareGl}
+      />
+
+      {/* Two-Sided Cheering Crowds (Torcida Aliada & Torcida Inimiga) */}
+      <ArenaCrowds3D
+        stageId={stageId}
+        maxUnlockedIndex={maxUnlockedIndex}
+        alliedCrowdCount={alliedCrowdCount}
+        enemyCrowdCount={enemyCrowdCount}
+        teamUnitIds={teamUnitIds}
+        ownedUnits={ownedUnits}
         boardW={boardW}
         boardD={boardD}
         isSoftwareGl={isSoftwareGl}

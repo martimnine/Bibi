@@ -1,4 +1,5 @@
 import React, { useState, useMemo, lazy, Suspense } from 'react';
+import { Swords } from 'lucide-react';
 import {
   computeLobbyMetrics,
   computeLobbyShowcaseIds,
@@ -50,6 +51,12 @@ const SettingsModal = lazy(() =>
 const LoreCodexModal = lazy(() =>
   import('./lobby/LoreCodexModal').then((m) => ({
     default: m.LoreCodexModal,
+  })),
+);
+
+const OnlineArenaModal = lazy(() =>
+  import('./lobby/OnlineArenaModal').then((m) => ({
+    default: m.OnlineArenaModal,
   })),
 );
 
@@ -188,6 +195,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [captureModalOpen, setCaptureModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loreOpen, setLoreOpen] = useState(false);
+  const [onlineArenaOpen, setOnlineArenaOpen] = useState(false);
 
   const metrics = useMemo(
     () =>
@@ -284,8 +292,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </button>
 
-        {/* 2. Crônicas & Settings Triggers (Top-Right on Mobile Row 1 & Far-Right on Desktop) */}
+        {/* 2. Arena Online, Crônicas & Settings Triggers (Top-Right on Mobile Row 1 & Far-Right on Desktop) */}
         <div className="btd-lobby-actions col-start-2 justify-self-end md:col-start-auto md:order-4 flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            data-testid="lobby-online-arena-btn"
+            onClick={() => setOnlineArenaOpen(true)}
+            aria-label="Abrir Arena Online de Duelo"
+            title="Arena Online"
+            className="btd-lobby-pill inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[48px] h-12 px-3 sm:px-3.5 shrink-0 rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--panel)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer transition-transform active:translate-y-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            style={{ boxShadow: '0 4px 0 var(--ink)' }}
+          >
+            <Swords className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--primary)] shrink-0" />
+            <StrokeText
+              as="span"
+              strokeWidth={1.5}
+              className="btd-lobby-sublabel hidden xl:inline text-xs whitespace-nowrap"
+            >
+              Arena Online
+            </StrokeText>
+          </button>
           <button
             type="button"
             data-testid="lobby-lore-btn"
@@ -331,7 +357,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
             <div className="flex flex-col gap-1 text-left min-w-0">
               <div className="flex items-center gap-2 whitespace-nowrap">
-                <span className="font-kit-display text-xs sm:text-sm text-[var(--text)] truncate" style={{ textShadow: '0 1.5px 0 var(--ink)' }}>
+                <span className="font-kit-display text-[11px] sm:text-sm text-[var(--text)] truncate" style={{ textShadow: '0 1.5px 0 var(--ink)' }}>
                   Cap. {chapterPad} · {metrics.chapterTitle}
                 </span>
                 <span className="hidden md:inline font-kit-display text-[11px] text-[var(--primary)] tabular-nums">
@@ -377,7 +403,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 {centelhas}
               </span>
-              <span className="btd-lobby-sublabel font-kit-body text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap truncate">
+              <span className="btd-lobby-sublabel font-kit-body text-[9px] sm:text-[10px] font-bold uppercase tracking-normal sm:tracking-wider text-[var(--text-muted)] whitespace-nowrap">
                 CENTELHAS
               </span>
             </div>
@@ -402,7 +428,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 {metrics.captureCharges}C · {metrics.capturedUnitsCount}
               </span>
-              <span className="btd-lobby-sublabel font-kit-body text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap truncate">
+              <span className="btd-lobby-sublabel font-kit-body text-[9px] sm:text-[10px] font-bold uppercase tracking-normal sm:tracking-wider text-[var(--text-muted)] whitespace-nowrap">
                 CARGAS
               </span>
             </div>
@@ -427,7 +453,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 {metrics.ownedSpeciesCount}/{metrics.totalRosterSpecies}
               </span>
-              <span className="btd-lobby-sublabel font-kit-body text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap">
+              <span className="btd-lobby-sublabel font-kit-body text-[9px] sm:text-[10px] font-bold uppercase tracking-normal sm:tracking-wider text-[var(--text-muted)] whitespace-nowrap">
                 ELENCO
               </span>
             </div>
@@ -484,7 +510,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               data-open-stages="true"
               data-testid="dock-play-btn"
               onClick={onOpenStageSelector}
-              className="dock-play-btn lobby-play-breathe relative -mt-5 sm:-mt-8 min-h-[72px] sm:min-h-[96px] flex flex-col items-center justify-center gap-1 py-2 sm:py-3 px-1.5 sm:px-3 rounded-[14px] bg-[var(--primary)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer overflow-hidden transition-transform active:translate-y-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text)]"
+              className="dock-play-btn lobby-play-breathe relative -mt-5 sm:-mt-8 min-h-[76px] sm:min-h-[96px] flex flex-col items-center justify-center gap-1.5 pt-2 pb-2.5 sm:py-3 px-1.5 sm:px-3 rounded-[14px] bg-[var(--primary)] text-[var(--text)] border-[3px] border-[var(--ink)] cursor-pointer overflow-hidden transition-transform active:translate-y-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text)]"
               style={{ boxShadow: '0 6px 0 var(--primary-shadow), 0 9px 0 var(--ink)' }}
             >
               <span
@@ -607,6 +633,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <LoreCodexModal
             open={loreOpen}
             onClose={() => setLoreOpen(false)}
+          />
+        </Suspense>
+      )}
+      {onlineArenaOpen && (
+        <Suspense fallback={null}>
+          <OnlineArenaModal
+            open={onlineArenaOpen}
+            captureCharges={captureCharges}
+            ownedUnits={ownedUnits}
+            teamUnitIds={teamUnitIds}
+            onClose={() => setOnlineArenaOpen(false)}
           />
         </Suspense>
       )}

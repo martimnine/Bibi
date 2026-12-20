@@ -189,8 +189,8 @@ export const TeamDock: React.FC<TeamDockProps> = ({
               ? 'btd-landscape-dock-special-slot min-h-[54px] p-1'
               : 'btd-landscape-dock-slot min-h-[62px] p-1'
             : isSpecialSlot
-              ? 'min-h-[52px] min-w-[48px] px-0.5 py-1'
-              : 'min-h-[64px] min-w-[48px] px-0.5 py-1'
+              ? 'min-h-[52px] min-w-[48px] px-1 py-1'
+              : 'min-h-[64px] min-w-[72px] shrink-0 snap-start px-1.5 py-1'
         } ${
           isIncapacitated
             ? 'bg-[var(--panel-dark)] border-[var(--danger)] opacity-75'
@@ -228,16 +228,12 @@ export const TeamDock: React.FC<TeamDockProps> = ({
           )}
           {xpUpgradeReady && !isIncapacitated && (
             <span
-              className={`absolute -bottom-1 -right-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--ink)] border-2 border-[var(--ink)] text-[8px] font-kit-display transition-transform ${
+              className={`absolute -bottom-1 -right-2 inline-flex items-center px-1 py-0 rounded-full bg-[var(--primary)] text-[var(--ink)] border border-[var(--ink)] text-[8px] font-kit-display leading-tight transition-transform ${
                 newlyReadyUnitIds[unit.instanceId] ? 'scale-110' : ''
               }`}
               title="Melhoria disponível — clique no personagem"
             >
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--ink)] opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[var(--ink)]" />
-              </span>
-              <span>↑</span>
+              ↑
             </span>
           )}
           {isPlaced && !isIncapacitated && (
@@ -475,7 +471,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
 
         {mobilePortraitTab === 'team' && (
           <div
-            className="pointer-events-auto rounded-[18px] border-[3px] border-[var(--ink)] bg-[var(--panel)] p-1.5 grid grid-cols-6 gap-1"
+            className="pointer-events-auto rounded-[18px] border-[3px] border-[var(--ink)] bg-[var(--panel)] p-1.5 flex items-stretch gap-1.5 overflow-x-auto snap-x snap-mandatory custom-scroll"
             style={{ boxShadow: '0 6px 0 var(--ink)' }}
             aria-label="Time ativo de 6 personagens"
           >

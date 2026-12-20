@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import {
-  makeSculptedLeaf,
   makeSculptedMitten,
   makeTaperedTube,
 } from '../anatomyParts';

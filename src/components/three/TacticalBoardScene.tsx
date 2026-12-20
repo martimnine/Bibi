@@ -63,6 +63,9 @@ export interface TacticalBoardSceneProps {
   selectedTeamUnitId: string | null;
   placedTowers: PlacedTower[];
   ownedUnits: OwnedUnit[];
+  teamUnitIds?: string[];
+  alliedCrowdCount?: number;
+  enemyCrowdCount?: number;
   synergies: ActiveSynergy[];
   enemies: EnemyInstance[];
   projectiles: ProjectileInstance[];
@@ -98,6 +101,7 @@ export interface TacticalBoardSceneProps {
     slotId: string,
     worldPos: [number, number, number],
   ) => void;
+  onCursorModeChange?: (mode: BoardCursorMode) => void;
 }
 
 interface HoverCellState extends BoardCellInteraction {
@@ -122,6 +126,9 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
   selectedTeamUnitId,
   placedTowers,
   ownedUnits,
+  teamUnitIds = [],
+  alliedCrowdCount = 0,
+  enemyCrowdCount = 0,
   synergies,
   enemies,
   projectiles,
@@ -151,6 +158,7 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
   onCaptureEnemy,
   onStepSimulation,
   onUpdateSpawnPoint,
+  onCursorModeChange,
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const pulseNonceRef = useRef(0);
@@ -325,6 +333,10 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
   const cursorMode: BoardCursorMode =
     !isPlacementMode || !hoverInteraction ? 'normal' : hoverInteraction.cursorState;
 
+  useEffect(() => {
+    onCursorModeChange?.(cursorMode);
+  }, [cursorMode, onCursorModeChange]);
+
   const activeGroundCell: CellHighlightSpec | null = touchHighlight
     ? touchHighlight
     : isPlacementMode && hoverInteraction
@@ -347,8 +359,8 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
       data-testid="tactical-3d-viewport"
     >
       <Canvas
-        shadows={!isSoftwareGl}
-        dpr={isSoftwareGl ? 1 : isNarrowTouch ? [1, 1.5] : [1, 2]}
+        shadows={!isSoftwareGl && !isNarrowTouch}
+        dpr={isSoftwareGl ? 1 : isNarrowTouch ? [1, 1.25] : [1, 1.5]}
         frameloop={isSoftwareGl ? 'demand' : 'always'}
         camera={{ position: [0, 12.6, 11.4], fov: 44, near: 0.1, far: 120 }}
         gl={{
@@ -398,6 +410,10 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
         <KenneyMapBoard
           stageId={stageId}
           maxUnlockedIndex={maxUnlockedIndex}
+          teamUnitIds={teamUnitIds}
+          ownedUnits={ownedUnits}
+          alliedCrowdCount={alliedCrowdCount}
+          enemyCrowdCount={enemyCrowdCount}
           isSoftwareGl={isSoftwareGl}
           livesRatio={livesRatio}
           onGroundPointerMove={handleGroundPointerMove}
@@ -488,13 +504,6 @@ export const TacticalBoardScene: React.FC<TacticalBoardSceneProps> = ({
       {!isTitleMode && (
         <DamageNumbersOverlay slotRefs={damageNumberSlotRefs} />
       )}
-
-      <BoardCursorOverlay
-        viewportRef={viewportRef}
-        enabled={customCursorEnabled}
-        mode={cursorMode}
-        onVisibilityChange={setCursorVisible}
-      />
     </div>
   );
 };

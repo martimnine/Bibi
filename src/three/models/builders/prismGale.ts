@@ -278,7 +278,10 @@ export function buildGaleHarpist({
   legs,
   primaryColor,
   accentColor,
+  formLevel = 1,
 }: ModelBuildContext): ModelBuildOutput {
+  const isV2 = formLevel === 2;
+  const isV3 = formLevel >= 3;
   const isIncap = primaryColor.toLowerCase() === '#64748b';
   const pal = buildPalette(
     isIncap ? primaryColor : '#23B56C',
@@ -336,12 +339,50 @@ export function buildGaleHarpist({
       outwardNormals: true,
     },
   );
+  const goldHarpMat = toonMat(isIncap ? '#94a3b8' : '#EAB308', undefined, 0.3, true);
+  const tealScarfMat = toonMat(isIncap ? '#64748b' : '#14B8A6', undefined, 0.45, true);
+  const skyBlueMat = toonMat(isIncap ? '#94a3b8' : '#38BDF8', undefined, 0.4, true);
+
   body.add(
-    createToonPart(scarfWrapGeo, navyMat, {
+    createToonPart(scarfWrapGeo, isV2 ? tealScarfMat : navyMat, {
+      name: isV2 ? 'TealScarfV2' : 'birutim_scarf',
       position: [0, 0.456, 0],
       outlineColor: pal.outline,
     }),
   );
+  if (isV2) {
+    body.add(
+      createToonPart(new THREE.BoxGeometry(0.085, 0.22, 0.024), tealScarfMat, {
+        name: 'TealScarfTailV2',
+        position: [-0.07, 0.35, -0.145],
+        rotation: [0.22, 0, -0.18],
+        outlineColor: pal.outline,
+      }),
+    );
+  }
+  if (isV3) {
+    // V3: Sky-blue ribbons/cape
+    const capeV3 = new THREE.Group();
+    capeV3.name = 'SkyBlueCapeRibbonsV3';
+    capeV3.position.set(0, 0.31, -0.155);
+    capeV3.rotation.set(0.2, 0, 0);
+    capeV3.add(
+      createToonPart(new THREE.BoxGeometry(0.28, 0.34, 0.022), skyBlueMat, {
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.045, 0.28, 0.018), iceMat, {
+        position: [-0.14, 0.02, -0.02],
+        rotation: [0, 0, -0.22],
+        outlineColor: pal.outline,
+      }),
+      createToonPart(new THREE.BoxGeometry(0.045, 0.28, 0.018), iceMat, {
+        position: [0.14, 0.02, -0.02],
+        rotation: [0, 0, 0.22],
+        outlineColor: pal.outline,
+      }),
+    );
+    body.add(capeV3);
+  }
 
   // Cabeça branco gelo facetada + orelhas élficas longas inclinadas para cima + broto verde musgo único
   const headGroup = new THREE.Group();
@@ -410,6 +451,34 @@ export function buildGaleHarpist({
     outlineColor: pal.outline,
   });
   headGroup.add(earL, earR, sprout);
+
+  if (isV3) {
+    // V3: 3-leaf crown
+    const crownV3 = new THREE.Group();
+    crownV3.name = 'ThreeLeafCrownV3';
+    crownV3.add(
+      createToonPart(new THREE.TorusGeometry(0.165, 0.014, 5, 14), goldHarpMat, {
+        position: [0, 0.095, 0],
+        rotation: [Math.PI / 2, 0, 0],
+        outlineColor: pal.outline,
+      }),
+    );
+    for (const [lx, rx, rz] of [
+      [0, 0.15, 0],
+      [-0.085, 0.12, 0.42],
+      [0.085, 0.12, -0.42],
+    ] as const) {
+      crownV3.add(
+        createToonPart(sproutGeo, tunicMat, {
+          position: [lx, 0.145, 0.135],
+          rotation: [rx, 0, rz],
+          scale: [0.85, 0.95, 0.85],
+          outlineColor: pal.outline,
+        }),
+      );
+    }
+    headGroup.add(crownV3);
+  }
   body.add(headGroup);
 
   // Braço direito (-X) em manga marinho escuro com mão esférica branco gelo
@@ -462,8 +531,11 @@ export function buildGaleHarpist({
   harpArm.add(createToonPart(armLGeo, navyMat, { outlineColor: pal.outline }));
 
   const harpGroup = new THREE.Group();
+  harpGroup.name = isV3 ? 'TwinWingedHarpsV3_L' : isV2 ? 'GoldenHarpV2' : 'birutim_harp';
   harpGroup.position.set(0.05, -0.085, 0.015);
   harpGroup.rotation.y = 0.06;
+
+  const harpFrameMat = isV2 || isV3 ? goldHarpMat : navyMat;
 
   const harpBowGeo = makeTaperedTube(
     'birutim_harp_bow_sheet_v2',
@@ -483,7 +555,7 @@ export function buildGaleHarpist({
       outwardNormals: true,
     },
   );
-  harpGroup.add(createToonPart(harpBowGeo, navyMat, { outlineColor: pal.outline }));
+  harpGroup.add(createToonPart(harpBowGeo, harpFrameMat, { outlineColor: pal.outline }));
 
   const harpPillarGeo = makeTaperedTube(
     'birutim_harp_pillar_sheet_v2',
@@ -499,7 +571,7 @@ export function buildGaleHarpist({
       outwardNormals: true,
     },
   );
-  harpGroup.add(createToonPart(harpPillarGeo, navyMat, { outlineColor: pal.outline }));
+  harpGroup.add(createToonPart(harpPillarGeo, harpFrameMat, { outlineColor: pal.outline }));
 
   const stringGeo = makeCapsule(0.0045, 0.26, 2, 4);
   for (const [sx, sy, lenScale] of [
@@ -515,6 +587,22 @@ export function buildGaleHarpist({
         outline: false,
       }),
     );
+  }
+  if (isV3) {
+    // V3: Wing on left harp + second winged harp on right arm
+    harpGroup.add(
+      createToonPart(elfEarGeo, skyBlueMat, {
+        position: [0.16, 0.08, 0],
+        rotation: [0, 0, -0.55],
+        scale: [0.85, 0.95, 0.85],
+        outlineColor: pal.outline,
+      }),
+    );
+    const harpR = harpGroup.clone();
+    harpR.name = 'TwinWingedHarpsV3_R';
+    harpR.position.set(-0.05, -0.085, 0.015);
+    harpR.scale.set(-1, 1, 1);
+    armR.add(harpR);
   }
   harpArm.add(harpGroup);
 

@@ -62,6 +62,10 @@ export interface SaveProgressV4 {
   updatedAt: number;
 }
 
+export interface CrowdProgressRecord {
+  enemyLosses: number;
+}
+
 export interface SaveProgressV5 {
   schemaVersion: 5;
   maxUnlockedIndex: number;
@@ -71,7 +75,18 @@ export interface SaveProgressV5 {
   unlockedForms?: Record<string, number[]>;
   activeForms?: Record<string, number>;
   stageProgress?: Record<string, StageProgressRecord>;
+  crowd?: CrowdProgressRecord;
   updatedAt: number;
+}
+
+function sanitizeCrowdProgress(raw: unknown): CrowdProgressRecord {
+  if (!raw || typeof raw !== 'object') return { enemyLosses: 0 };
+  const rec = raw as Record<string, unknown>;
+  const enemyLosses =
+    typeof rec.enemyLosses === 'number' && Number.isFinite(rec.enemyLosses)
+      ? Math.max(0, Math.floor(rec.enemyLosses))
+      : 0;
+  return { enemyLosses };
 }
 
 export type SaveProgress = SaveProgressV5;
@@ -353,6 +368,7 @@ export function migrateRawSaveData(
         const unlockedForms = sanitizeUnlockedForms(record.unlockedForms);
         const activeForms = sanitizeActiveForms(record.activeForms);
         const stageProgress = sanitizeStageProgress(record.stageProgress);
+        const crowd = sanitizeCrowdProgress(record.crowd);
         const updatedAt =
           typeof record.updatedAt === 'number' && Number.isFinite(record.updatedAt)
             ? record.updatedAt
@@ -366,6 +382,7 @@ export function migrateRawSaveData(
           unlockedForms,
           activeForms,
           stageProgress,
+          crowd,
           updatedAt,
         };
       }
@@ -384,6 +401,7 @@ export function migrateRawSaveData(
         unlockedForms: { cipoalho: [1], lamparim: [1] },
         activeForms: { cipoalho: 1, lamparim: 1 },
         stageProgress: {},
+        crowd: { enemyLosses: 0 },
         updatedAt: Date.now(),
       };
     }
@@ -396,6 +414,7 @@ export function migrateRawSaveData(
     unlockedForms: { cipoalho: [1], lamparim: [1] },
     activeForms: { cipoalho: 1, lamparim: 1 },
     stageProgress: {},
+    crowd: { enemyLosses: 0 },
     updatedAt: 0,
   };
 }
@@ -467,6 +486,7 @@ export function persistProgressSave(
   const unlockedForms = sanitizeUnlockedForms(save.unlockedForms);
   const activeForms = sanitizeActiveForms(save.activeForms);
   const stageProgress = sanitizeStageProgress(save.stageProgress);
+  const crowd = sanitizeCrowdProgress(save.crowd);
 
   const payload: SaveProgressV5 = {
     schemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
@@ -477,6 +497,7 @@ export function persistProgressSave(
     unlockedForms,
     activeForms,
     stageProgress,
+    crowd,
     updatedAt: save.updatedAt ?? Date.now(),
   };
 
