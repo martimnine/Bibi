@@ -5,7 +5,6 @@ import {
   Copy,
   Flame,
   Layers,
-  PackageOpen,
   Play,
   Shield,
   Sparkles,
@@ -18,13 +17,23 @@ import {
 } from 'lucide-react';
 import { CreatureImage } from '../../../game/creatureArt';
 import { STARTER_CHARACTER_IDS } from '../../../game/constants';
+import { getStitchCardByIdOrName } from '../../../game/online/stitchCardsData';
+import {
+  STITCH_PACKS,
+  buildPulledRevealCards,
+  type StitchPackDef,
+  type StitchPackRevealCard,
+} from '../../../game/online/stitchPacksData';
+import { PackOpening3DModal } from './PackOpening3DModal';
+import { StitchCard3D } from './StitchCard3D';
 import {
   ARENA_WEATHER_OPTIONS,
-  CARD_PACK_TIERS,
   CARD_RARITY_ORDER,
   CARD_RARITY_RATES,
   TFT_MAX_BOARD_UNITS,
+  buildAllAlbumCards,
   computeTftBoardSynergies,
+  getCardArchetype,
   getCardCharacterPullPercent,
   getRecommendedRowForClass,
   getTftStarUpgradeCost,
@@ -34,7 +43,6 @@ import {
   openCardPack,
   saveCollectedCards,
   type ArenaWeatherId,
-  type CardPackTier,
   type CardRarity,
   type CollectibleGuardianCard,
   type TftBoardUnit,
@@ -100,6 +108,14 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
   const [packFeedback, setPackFeedback] = useState<string | null>(null);
   const [showcase3DCard, setShowcase3DCard] =
     useState<CollectibleGuardianCard | null>(null);
+  const [packOpeningSession, setPackOpeningSession] = useState<{
+    pack: StitchPackDef;
+    revealCards: StitchPackRevealCard[];
+  } | null>(null);
+  const [cardShelfMode, setCardShelfMode] = useState<'album' | 'collection'>(
+    'album',
+  );
+  const albumCards = useMemo(() => buildAllAlbumCards(), []);
 
   const arena = useOnlineArena({
     captureCharges,
@@ -162,17 +178,17 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
 
   if (!open) return null;
 
-  const handleBuyCardPack = (tier: CardPackTier) => {
+  const handleBuyStitchPack = (pack: StitchPackDef) => {
     if (onSpendCentelhas) {
-      const paid = onSpendCentelhas(tier.costCentelhas);
+      const paid = onSpendCentelhas(pack.costCentelhas);
       if (!paid) {
         setPackFeedback(
-          `Centelhas insuficientes (${centelhas}/${tier.costCentelhas}). Vença fases da campanha para ganhar mais!`,
+          `Centelhas insuficientes (${centelhas}/${pack.costCentelhas}). Vença fases da campanha para ganhar mais!`,
         );
         return;
       }
     }
-    const pulledList = openCardPack(tier.id);
+    const pulledList = openCardPack('farol');
     const nextCards = [...pulledList, ...collectedCards].slice(0, 90);
     setCollectedCards(nextCards);
     saveCollectedCards(nextCards);
@@ -187,8 +203,12 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
     }
     setCardFlipped(false);
     setPackFeedback(
-      `${tier.name} aberto! +${pulledList.length} cartinha(s) adicionada(s) à coleção.`,
+      `${pack.name} aberto! +${pulledList.length} cartinha(s) adicionada(s) à coleção.`,
     );
+    setPackOpeningSession({
+      pack,
+      revealCards: buildPulledRevealCards(pack, pulledList),
+    });
   };
 
   const renderRaritySeals = (rarity: CardRarity) => {
@@ -638,28 +658,51 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                         })}
                       </div>
 
-                      <div className="space-y-1.5 pt-1">
-                        {CARD_PACK_TIERS.map((tier) => {
+                      <div className="space-y-2 pt-1">
+                        {STITCH_PACKS.map((pack) => {
                           const canAfford =
-                            !onSpendCentelhas || centelhas >= tier.costCentelhas;
+                            !onSpendCentelhas || centelhas >= pack.costCentelhas;
                           return (
-                            <GameButton
-                              key={tier.id}
-                              variant={tier.id === 'farol' ? 'primary' : 'secondary'}
-                              size="md"
+                            <button
+                              key={pack.id}
+                              type="button"
                               disabled={!canAfford}
-                              icon={<PackageOpen className="w-4 h-4" />}
-                              onClick={() => handleBuyCardPack(tier)}
-                              className="w-full justify-between"
-                              data-testid={`arena-open-pack-${tier.id}`}
+                              onClick={() => handleBuyStitchPack(pack)}
+                              data-testid={`arena-open-pack-${pack.id}`}
+                              className={`w-full rounded-[12px] border-[3px] border-[var(--ink)] p-2 flex items-center justify-between gap-2.5 text-left transition-transform ${
+                                canAfford
+                                  ? 'bg-[var(--panel)] hover:-translate-y-0.5 cursor-pointer'
+                                  : 'bg-[var(--panel)] opacity-55 cursor-not-allowed'
+                              }`}
+                              style={{
+                                boxShadow: canAfford ? `0 0 12px ${pack.accent}33` : undefined,
+                              }}
                             >
-                              <span>
-                                {tier.name} ({tier.subtitle})
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <img
+                                  src={pack.img}
+                                  alt={pack.name}
+                                  className="w-9 h-14 rounded-[4px] object-cover shrink-0 border border-white/15"
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-xs font-black text-[var(--text)] truncate">
+                                    {pack.name}
+                                  </p>
+                                  <p className="text-[10px] font-semibold text-[var(--text-muted)] truncate">
+                                    {pack.sub}
+                                  </p>
+                                </div>
+                              </div>
+                              <span
+                                className="px-2.5 py-1 rounded-[8px] text-xs font-black shrink-0 border border-[var(--ink)]"
+                                style={{
+                                  background: pack.accent,
+                                  color: '#0b101b',
+                                }}
+                              >
+                                {pack.costCentelhas} ✦
                               </span>
-                              <span className="font-black">
-                                {tier.costCentelhas} ✦
-                              </span>
-                            </GameButton>
+                            </button>
                           );
                         })}
                       </div>
@@ -670,8 +713,39 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                       )}
                     </div>
 
-                    {/* Design-Sheet Faithful Card Preview (Click to flip Frente / Verso) */}
+                    {/* Prévia 3D Interativa (Protótipo Stitch) */}
                     {selectedPreviewCard && (() => {
+                      const stitchMatch =
+                        getStitchCardByIdOrName(selectedPreviewCard.characterId) ??
+                        getStitchCardByIdOrName(selectedPreviewCard.name);
+                      if (stitchMatch) {
+                        return (
+                          <div className="rounded-[16px] border-2 border-[var(--ink)] bg-[var(--panel-dark)] p-3.5 flex flex-col items-center gap-3">
+                            <StitchCard3D
+                              card={stitchMatch}
+                              size="sm"
+                              flipped={cardFlipped}
+                              onToggleFlip={() => setCardFlipped((f) => !f)}
+                            />
+                            <div className="flex items-center justify-center gap-2 flex-wrap w-full">
+                              <GameButton
+                                variant="secondary"
+                                size="md"
+                                onClick={() => setCardFlipped((f) => !f)}
+                              >
+                                {cardFlipped ? 'Ver Frente' : 'Virar Verso'}
+                              </GameButton>
+                              <GameButton
+                                variant="primary"
+                                size="md"
+                                onClick={() => setShowcase3DCard(selectedPreviewCard)}
+                              >
+                                Ampliar 3D
+                              </GameButton>
+                            </div>
+                          </div>
+                        );
+                      }
                       const meta = CARD_RARITY_RATES[selectedPreviewCard.rarity];
                       const isLightParchment = selectedPreviewCard.rarity === 'comum';
                       return (
@@ -782,12 +856,51 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                     })()}
                   </div>
 
-                  {/* Right: Collected Cards Grid */}
-                  <div className="lg:col-span-7">
+                  {/* Right: Álbum Completo (Base, Vigia/Farol & Horda) + Minha Coleção */}
+                  <div className="lg:col-span-7 space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="inline-flex rounded-[10px] border-2 border-[var(--ink)] bg-[var(--panel-dark)] p-0.5 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setCardShelfMode('album')}
+                          className={`px-2.5 py-1 rounded-[8px] text-xs font-black cursor-pointer transition-colors ${
+                            cardShelfMode === 'album'
+                              ? 'bg-[var(--primary)] text-[var(--ink)]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                          }`}
+                        >
+                          Álbum Completo ({albumCards.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCardShelfMode('collection')}
+                          className={`px-2.5 py-1 rounded-[8px] text-xs font-black cursor-pointer transition-colors ${
+                            cardShelfMode === 'collection'
+                              ? 'bg-[var(--primary)] text-[var(--ink)]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                          }`}
+                        >
+                          Minha Coleção ({collectedCards.length})
+                        </button>
+                      </div>
+                      <span className="text-[10px] font-bold text-[var(--text-muted)]">
+                        Clique em qualquer carta para abrir em 3D (Camadas Parallax)
+                      </span>
+                    </div>
+
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-80 overflow-y-auto pr-1">
-                      {collectedCards.map((card) => {
+                      {(cardShelfMode === 'album' ? albumCards : collectedCards).map((card) => {
                         const meta = CARD_RARITY_RATES[card.rarity];
+                        const arch = card.cardArchetype ?? getCardArchetype(card.characterId);
                         const isPicked = selectedPreviewCard?.cardId === card.cardId;
+                        const archTag =
+                          arch === 'horda'
+                            ? card.isBoss
+                              ? 'BOSS'
+                              : 'HORDA'
+                            : arch === 'vigia_farol'
+                              ? 'FAROL'
+                              : 'BASE';
                         return (
                           <button
                             key={card.cardId}
@@ -803,7 +916,13 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                             style={{
                               borderColor: meta.borderColor,
                               backgroundColor:
-                                card.rarity === 'comum' ? '#3a291a' : meta.textBoxBg,
+                                arch === 'horda'
+                                  ? '#1f2937'
+                                  : arch === 'vigia_farol'
+                                    ? '#0f172a'
+                                    : card.rarity === 'comum'
+                                      ? '#3a291a'
+                                      : meta.textBoxBg,
                               boxShadow: isPicked
                                 ? `0 0 12px ${meta.glowColor}`
                                 : undefined,
@@ -811,7 +930,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                           >
                             <div className="w-full flex items-center justify-between text-[9px] font-black uppercase">
                               <span style={{ color: meta.accentColor }}>
-                                {meta.label}
+                                {archTag}
                               </span>
                               <span className="inline-flex items-center gap-0.5 text-[var(--primary)]">
                                 <Star className="w-2.5 h-2.5 fill-current" />
@@ -831,7 +950,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                               {card.name}
                             </p>
                             <p className="text-[10px] font-bold text-[#cbd5e1]">
-                              ATK {card.atk} / DEF {card.def}
+                              PV {card.pv ?? Math.round(card.def * 0.25)} · {meta.label}
                             </p>
                           </button>
                         );
@@ -1204,6 +1323,12 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
       <Card3DShowcaseModal
         card={showcase3DCard}
         onClose={() => setShowcase3DCard(null)}
+      />
+
+      <PackOpening3DModal
+        pack={packOpeningSession?.pack ?? null}
+        revealCards={packOpeningSession?.revealCards ?? []}
+        onClose={() => setPackOpeningSession(null)}
       />
     </div>
   );

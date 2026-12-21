@@ -18,9 +18,11 @@ import {
   applyRemoveTftUnit,
   applyUpgradeTftUnitStar,
   applyWeatherFlip,
+  buildAllAlbumCards,
   computeAiRivalAction,
   computeTftBoardSynergies,
   createInitialDuelState,
+  getCardArchetype,
   getCardCharacterPullPercent,
   getWeatherFlipCost,
   openCardPack,
@@ -293,7 +295,8 @@ test('OnlineArenaModal keeps hooks before early return and renders TFT lobby UI 
   assert.ok(openHtml.includes('Jogar vs Rival IA (Duelo ao vivo)'));
   assert.ok(openHtml.includes('Cartinhas de Duelo'));
   assert.ok(openHtml.includes('Pacotes com Centelhas'));
-  assert.ok(openHtml.includes('Pacote Básico'));
+  assert.ok(openHtml.includes('Pacote Base • Bosque'));
+  assert.ok(openHtml.includes('Pacote Dourado • Lendário'));
   assert.ok(openHtml.includes('Super Rara'));
   assert.ok(openHtml.includes('Ultra Rara'));
   assert.ok(openHtml.includes('Criar Sala'));
@@ -324,4 +327,12 @@ test('collectible guardian cards have 100% total across 6 rarities and Centelhas
     CARD_RARITY_RATES[farolPack[0].rarity].tierNumber >=
       CARD_RARITY_RATES.super_rara.tierNumber,
   );
+
+  const album = buildAllAlbumCards();
+  assert.ok(album.length >= 30);
+  assert.equal(getCardArchetype('prismara'), 'vigia_farol');
+  assert.equal(getCardArchetype('bordao'), 'horda');
+  assert.equal(getCardArchetype('cipoalho'), 'base');
+  assert.ok(album.some((c) => c.characterId === 'prismara'));
+  assert.ok(album.some((c) => c.characterId === 'bordao' && c.isBoss));
 });

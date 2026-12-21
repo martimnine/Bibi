@@ -989,6 +989,7 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
         const isVeilZone = hz.kind === 'resonance';
         const isLunarAnchor = hz.kind === 'lunar_anchor';
         const isFlareBeacon = hz.kind === 'flare_beacon';
+        const isSeloRefracao = hz.kind === 'selo_refracao';
         const ringColor = isEmberTrail
           ? emberCooling
             ? '#3f3f46'
@@ -1001,7 +1002,9 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
                 ? '#7EE2D8'
                 : isLunarAnchor || isFlareBeacon
                   ? '#B9A5E8'
-                  : hz.color;
+                  : isSeloRefracao
+                    ? '#2DD4BF'
+                    : hz.color;
         const fillColor = isEmberTrail
           ? emberCooling
             ? '#27272a'
@@ -1129,6 +1132,49 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
                   side={THREE.DoubleSide}
                 />
               </mesh>
+            )}
+            {isSeloRefracao && (
+              <group>
+                <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, hz.age * 1.1]} renderOrder={3}>
+                  <ringGeometry args={[hz.radius * 0.62, hz.radius * 0.88, 6]} />
+                  <meshBasicMaterial
+                    color="#2DD4BF"
+                    transparent
+                    opacity={0.82 * remainingRatio}
+                    depthWrite={false}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+                <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, -hz.age * 1.6]} renderOrder={3}>
+                  <ringGeometry args={[hz.radius * 0.3, hz.radius * 0.46, 6]} />
+                  <meshBasicMaterial
+                    color="#99f6e4"
+                    transparent
+                    opacity={0.7 * remainingRatio}
+                    depthWrite={false}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+                {[0, 1, 2, 3, 4, 5].map((idx) => {
+                  const ang = (idx / 6) * Math.PI * 2 + hz.age * 0.9;
+                  const dist = hz.radius * 0.75;
+                  return (
+                    <mesh
+                      key={idx}
+                      geometry={sharedProjGeo}
+                      position={[Math.cos(ang) * dist, 0.08 + Math.sin(hz.age * 4 + idx) * 0.04, Math.sin(ang) * dist]}
+                      scale={0.42}
+                    >
+                      <meshBasicMaterial
+                        color={idx % 2 === 0 ? '#2DD4BF' : '#99f6e4'}
+                        transparent
+                        opacity={0.88 * remainingRatio}
+                        depthWrite={false}
+                      />
+                    </mesh>
+                  );
+                })}
+              </group>
             )}
             {isFloralZone &&
               [0, 1, 2, 3, 4, 5].map((idx) => {
@@ -1420,6 +1466,28 @@ export const TowersAndEnemiesLayer: React.FC<TowersAndEnemiesLayerProps> = ({
                   color={proj.isSpecial ? '#a855f7' : '#6366f1'}
                   transparent
                   opacity={0.72}
+                  depthWrite={false}
+                />
+              </mesh>
+            </group>
+          );
+        }
+        if (proj.kind === 'sigil_dart') {
+          return (
+            <group
+              key={proj.id}
+              position={[proj.x, proj.y, proj.z]}
+              rotation={[0, yaw, 0]}
+              scale={proj.isSpecial ? 1.35 : 1.05}
+            >
+              <mesh geometry={sharedDartGeo}>
+                <meshBasicMaterial color={proj.isSpecial ? '#99f6e4' : '#2DD4BF'} />
+              </mesh>
+              <mesh geometry={sharedProjGeo} position={[0, 0, -0.18]} scale={[0.42, 0.42, 2.0]}>
+                <meshBasicMaterial
+                  color="#2DD4BF"
+                  transparent
+                  opacity={0.68}
                   depthWrite={false}
                 />
               </mesh>

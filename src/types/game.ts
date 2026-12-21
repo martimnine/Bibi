@@ -48,7 +48,8 @@ export type ModelArchetype =
   | 'root_matriarch'
   | 'ember_polearm'
   | 'frajola_shadow'
-  | 'schnauzer_sentinel';
+  | 'schnauzer_sentinel'
+  | 'sigil_cartographer';
 
 export type AnimationClipName =
   | 'Idle'
@@ -85,7 +86,8 @@ export type SpecialPowerKind =
   | 'swarm_harvest'
   | 'tide_wave'
   | 'alchemy_splash'
-  | 'shadow_strike';
+  | 'shadow_strike'
+  | 'selo_refracao';
 
 export type PassiveTraitKind =
   | 'couraca_cratera'
@@ -473,7 +475,8 @@ export interface HazardZoneInstance {
     | 'slow_gel'
     | 'lunar_anchor'
     | 'flare_beacon'
-    | 'ember_trail';
+    | 'ember_trail'
+    | 'selo_refracao';
   color: string;
   sourceCharacterId: string;
   sourceUnitInstanceId?: string;
@@ -538,7 +541,7 @@ export interface ProjectileInstance {
   appliesSlow: number;
   appliesPoisonDps: number;
   sourceUnitInstanceId: string;
-  kind: 'orb' | 'spores' | 'chime' | 'bolt' | 'drum' | 'prism' | 'gale' | 'veil' | 'arrow' | 'bee_swarm' | 'water_jet' | 'flask' | 'dart';
+  kind: 'orb' | 'spores' | 'chime' | 'bolt' | 'drum' | 'prism' | 'gale' | 'veil' | 'arrow' | 'bee_swarm' | 'water_jet' | 'flask' | 'dart' | 'sigil_dart';
   specialPower?: SpecialPowerConfig;
   isEvolution?: boolean;
   alchemyMixIndex?: number;
@@ -615,7 +618,8 @@ export type PowerVfxKind =
   | 'cipo_elo'
   | 'casulo_de_raizes'
   | 'rastro_de_brasa'
-  | 'lanterna_guardia';
+  | 'lanterna_guardia'
+  | 'selo_refracao';
 
 export interface PowerVfxInstance {
   id: string;

@@ -1216,6 +1216,37 @@ export const CARD_PACK_TIERS: readonly CardPackTier[] = [
   },
 ];
 
+export type CardArchetype = 'base' | 'vigia_farol' | 'horda';
+
+const VIGIA_FAROL_IDS = new Set([
+  'prismara',
+  'potira',
+  'lamparim',
+  'bumbatu',
+  'lunatito',
+  'pactario',
+]);
+
+const HORDA_IDS = new Set([
+  'tiquim-cap',
+  'assovio-cap',
+  'lajota-cap',
+  'bordao',
+  'escudeco',
+  'rastreiro',
+  'desatador',
+  'berranteiro',
+  'quebra_selo',
+  'sussurio',
+  'cascalho',
+]);
+
+export function getCardArchetype(characterId: string): CardArchetype {
+  if (HORDA_IDS.has(characterId)) return 'horda';
+  if (VIGIA_FAROL_IDS.has(characterId)) return 'vigia_farol';
+  return 'base';
+}
+
 export interface CollectibleGuardianCard {
   cardId: string;
   characterId: string;
@@ -1230,6 +1261,12 @@ export interface CollectibleGuardianCard {
   atk: number;
   def: number;
   obtainedAt: number;
+  cardArchetype?: CardArchetype;
+  pv?: number;
+  abilityName?: string;
+  attackName?: string;
+  attackDamage?: number;
+  isBoss?: boolean;
 }
 
 export const ARENA_CARDS_STORAGE_KEY = 'bibitopia_arena_cards_v1';
@@ -1258,13 +1295,21 @@ export function buildCollectibleCardForCharacter(
   const rechargeSec = Number(
     (1 / Math.max(0.25, def.attackSpeed ?? 1)).toFixed(1),
   );
+  const cardArchetype = getCardArchetype(def.id);
+  const pv = Math.round(110 + (def.bonusHp ?? 0) * 1.6 + (def.cost ?? 40) * 0.9);
+  const attackDamage = Math.round((def.baseDamage ?? 24) * 2.5);
   return {
     cardId: `${def.id}-${rarity}-${obtainedAt}-${Math.floor(Math.random() * 1000)}`,
     characterId: def.id,
     name: def.name,
     faction: def.faction,
     elementLabel: def.elementLabel ?? def.unitClass,
-    roleLabel: `Guardião · ${def.unitClass}`,
+    roleLabel:
+      cardArchetype === 'vigia_farol'
+        ? `Vigia · ${def.unitClass}`
+        : cardArchetype === 'horda'
+          ? `Horda · ${def.unitClass}`
+          : `Guardião · ${def.unitClass}`,
     effectText:
       def.specialDescription ??
       `Defende o Farol com energia de ${def.elementLabel ?? def.faction}.`,
@@ -1274,7 +1319,146 @@ export function buildCollectibleCardForCharacter(
     atk,
     def: defStat,
     obtainedAt,
+    cardArchetype,
+    pv,
+    abilityName: def.specialAttackName ?? def.basicAttackName ?? 'Habilidade',
+    attackName: def.basicAttackName ?? 'Ataque Básico',
+    attackDamage,
+    isBoss: def.id === 'bordao',
   };
+}
+
+interface HordaCardTemplate {
+  id: string;
+  name: string;
+  rarity: CardRarity;
+  pv: number;
+  atk: number;
+  def: number;
+  abilityName: string;
+  attackName: string;
+  attackDamage: number;
+  effectText: string;
+  isBoss?: boolean;
+}
+
+const HORDA_EXTRA_TEMPLATES: readonly HordaCardTemplate[] = [
+  {
+    id: 'bordao',
+    name: 'Bordão CHEFE',
+    rarity: 'lendaria',
+    pv: 360,
+    atk: 1920,
+    def: 1450,
+    abilityName: 'A Forma Desperta do Chefe',
+    attackName: 'Abalo Sísmico',
+    attackDamage: 160,
+    effectText: 'Regra de Guardião Chefe: esmaga a trilha e empurra defensores.',
+    isBoss: true,
+  },
+  {
+    id: 'escudeco',
+    name: 'Escudeco',
+    rarity: 'super_rara',
+    pv: 220,
+    atk: 1050,
+    def: 1620,
+    abilityName: 'Carapaça Blindada',
+    attackName: 'Investida de Escudo',
+    attackDamage: 80,
+    effectText: 'Bloqueia projéteis leves enquanto mantém o escudo erguido.',
+  },
+  {
+    id: 'quebra_selo',
+    name: 'Quebra-Selo',
+    rarity: 'epica',
+    pv: 210,
+    atk: 1420,
+    def: 1180,
+    abilityName: 'Ruptura de Vigia',
+    attackName: 'Golpe Rúnico',
+    attackDamage: 120,
+    effectText: 'Drena energia dos guardiões próximos ao selo corrompido.',
+  },
+  {
+    id: 'rastreiro',
+    name: 'Rastreiro',
+    rarity: 'rara',
+    pv: 150,
+    atk: 1180,
+    def: 890,
+    abilityName: 'Faro da Horda',
+    attackName: 'Salto Furtivo',
+    attackDamage: 85,
+    effectText: 'Avança rapidamente pelas curvas da trilha buscando brechas.',
+  },
+  {
+    id: 'desatador',
+    name: 'Desatador',
+    rarity: 'super_rara',
+    pv: 185,
+    atk: 1240,
+    def: 1100,
+    abilityName: 'Imunidade a Controle',
+    attackName: 'Pulso Dissipador',
+    attackDamage: 95,
+    effectText: 'Resiste a desaceleração e quebra raízes na trilha.',
+  },
+  {
+    id: 'berranteiro',
+    name: 'Berranteiro',
+    rarity: 'rara',
+    pv: 175,
+    atk: 1120,
+    def: 1040,
+    abilityName: 'Chamado da Horda',
+    attackName: 'Berrante Sônico',
+    attackDamage: 90,
+    effectText: 'Acelera aliados da Horda ao redor ao soar o berrante.',
+  },
+];
+
+export function buildAllAlbumCards(): CollectibleGuardianCard[] {
+  const rosterCards = CHARACTER_ROSTER.map((def, idx) => {
+    const arch = getCardArchetype(def.id);
+    const rarity: CardRarity =
+      arch === 'vigia_farol'
+        ? def.id === 'prismara' || def.id === 'potira'
+          ? 'ultra_rara'
+          : 'super_rara'
+        : arch === 'horda'
+          ? 'rara'
+          : def.unitCategory === 'Heróis' || def.unitCategory === 'Elementares'
+            ? 'epica'
+            : 'comum';
+    return buildCollectibleCardForCharacter(def, rarity, 1000 + idx);
+  });
+
+  const hordaCards: CollectibleGuardianCard[] = HORDA_EXTRA_TEMPLATES.map(
+    (tpl, idx) => ({
+      cardId: `album-${tpl.id}`,
+      characterId: tpl.id,
+      name: tpl.name,
+      faction: 'Combate',
+      elementLabel: tpl.isBoss ? 'Chefe' : 'Horda',
+      roleLabel: tpl.isBoss ? 'Chefe Supremo' : 'Inimigo da Horda',
+      effectText: tpl.effectText,
+      range: 2.0,
+      rechargeSec: 2.0,
+      rarity: tpl.rarity,
+      atk: tpl.atk,
+      def: tpl.def,
+      obtainedAt: 2000 + idx,
+      cardArchetype: 'horda',
+      pv: tpl.pv,
+      abilityName: tpl.abilityName,
+      attackName: tpl.attackName,
+      attackDamage: tpl.attackDamage,
+      isBoss: tpl.isBoss,
+    }),
+  );
+
+  return [...rosterCards, ...hordaCards];
 }
 
 export function rollCollectibleCard(

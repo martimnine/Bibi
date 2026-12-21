@@ -23,6 +23,7 @@ export const CREATURE_SCALE_MAP: Record<string, number> = {
   marulhinho: 0.98,
   alquimista: 1.04,
   penumbrim: 1.05,
+  prismara: 1.04,
 
   // Pesados / Sentinelas / Chefes / Novos inimigos
   raizena: 1.18,

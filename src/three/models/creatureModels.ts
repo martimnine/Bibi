@@ -8,6 +8,7 @@ import { buildLunarGolem } from './builders/lunarGolem';
 import { buildMistGuardian } from './builders/mistGuardian';
 import { buildPactScribe } from './builders/pactScribe';
 import { buildPotiraArcher } from './builders/potiraArcher';
+import { buildPrismaraCartographer } from './builders/prismaraCartographer';
 import { buildGaleHarpist, buildPrismSentinel } from './builders/prismGale';
 import { buildVineDrummer, buildVoltGlider } from './builders/voltDrum';
 import {
@@ -144,6 +145,10 @@ export function createCreatureModel(
     case 'kiba':
     case 'schnauzer_sentinel':
       res = buildSchnauzerSentinel(ctx);
+      break;
+    case 'prismara':
+    case 'sigil_cartographer':
+      res = buildPrismaraCartographer(ctx);
       break;
     default:
       res = buildFloraCrest(ctx);

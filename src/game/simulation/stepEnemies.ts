@@ -381,6 +381,38 @@ export function stepEnemiesAndParticles(
           }
         }
 
+        // Selo de Refração (Prismara): pulso periódico de dano refratado e confusão
+        if (zone.kind === 'selo_refracao') {
+          const prevTick = Math.floor(Math.max(0, zone.age - dt) / 0.85);
+          const currTick = Math.floor(zone.age / 0.85);
+          if (currTick > prevTick) {
+            const refractDmg = Math.max(4, Math.round(zone.dps * 0.45));
+            en.hp = Math.max(0, en.hp - refractDmg);
+            onEnemyDamagedByNonRecursiveSource(
+              s,
+              en,
+              refractDmg,
+              callbacks,
+              (killed) => triggerEnemyFaint(s, killed, callbacks, true),
+              { allowRelay: true, allowCocoonAccumulate: true },
+            );
+            if (en.kind !== 'boss' && en.kind !== 'desatador') {
+              en.pathProgress = Math.max(0, en.pathProgress - 0.006);
+              const pos = samplePathPosition(en.pathProgress, s.stageId);
+              en.x = pos.x;
+              en.y = pos.y;
+              en.z = pos.z;
+            }
+            if (!en.effectivenessNotice) {
+              en.effectivenessNotice = {
+                text: 'CONFUSÃO PRISMÁTICA!',
+                timer: 0.85,
+                color: '#2DD4BF',
+              };
+            }
+          }
+        }
+
         if (en.hp <= 0 && !en.fainting) {
           triggerEnemyFaint(s, en, callbacks, true);
         }

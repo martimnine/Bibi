@@ -12,7 +12,8 @@ export type BasicAttackMotion =
   | 'flask_toss'
   | 'tactical_dart'
   | 'feline_swipe'
-  | 'hound_bite';
+  | 'hound_bite'
+  | 'sigil_dart';
 
 export type SpecialAttackMotion =
   | 'rede_viva'
@@ -35,7 +36,8 @@ export type SpecialAttackMotion =
   | 'alchemy_splash'
   | 'shadow_strike'
   | 'salto_furtivo'
-  | 'latido_sismico';
+  | 'latido_sismico'
+  | 'selo_refracao';
 
 export type WalkGaitKind = 'scout' | 'wisp' | 'armored' | 'boss' | 'standard';
 
@@ -495,5 +497,18 @@ export const CREATURE_MOTION_PROFILES = {
     walkLean: 0.09,
     basicAttack: 'hound_bite',
     specialAttack: 'latido_sismico',
+  },
+  sigil_cartographer: {
+    idleBreathSpeed: 2.25,
+    idleSquash: 0.04,
+    idleSwayAmp: 0.12,
+    blinkInterval: 3.2,
+    headGlanceAmp: 0.15,
+    walkGait: 'standard',
+    walkFreq: 7.4,
+    walkBounce: 0.052,
+    walkLean: 0.09,
+    basicAttack: 'sigil_dart',
+    specialAttack: 'selo_refracao',
   },
 } satisfies Record<ModelArchetype | 'frajola_shadow' | 'schnauzer_sentinel', CreatureMotionProfile>;

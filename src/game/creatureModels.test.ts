@@ -59,6 +59,7 @@ const allGuards = [
   'fagulha',
   'bruce',
   'kiba',
+  'prismara',
 ];
 const allEnemies = [
   'assovio',
@@ -94,6 +95,7 @@ const allArchetypes: ModelArchetype[] = [
   'ember_polearm',
   'frajola_shadow',
   'schnauzer_sentinel',
+  'sigil_cartographer',
   'enemy_scout',
   'enemy_wisp',
   'enemy_armored',
@@ -308,7 +310,7 @@ test('3D thumbnail routing targets the confirmed batches and custom GLB skins on
   assert.strictEqual(FOURTH_BATCH_CREATURE_IDS.size, 1);
   assert.strictEqual(FIFTH_BATCH_CREATURE_IDS.size, 4);
   assert.strictEqual(FAMILY_BATCH_CREATURE_IDS.size, 3);
-  assert.strictEqual(MODEL_THUMBNAIL_CREATURE_IDS.size, 21);
+  assert.strictEqual(MODEL_THUMBNAIL_CREATURE_IDS.size, 22);
   for (const id of [
     'cipoalho',
     'lamparim',
@@ -331,6 +333,7 @@ test('3D thumbnail routing targets the confirmed batches and custom GLB skins on
     'fagulha',
     'bruce',
     'kiba',
+    'prismara',
   ]) {
     assert.strictEqual(shouldUse3DModelThumbnail(id, false), true);
   }

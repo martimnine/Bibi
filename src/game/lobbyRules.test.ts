@@ -43,7 +43,7 @@ test('computeLobbyMetrics derives real chapter, unlock, economy, capture and ros
   assert.equal(base.capturedUnitsCount, 0);
   assert.equal(base.capturedSpeciesCount, 0);
   assert.equal(base.totalCapturableSpecies, 3);
-  assert.equal(base.ownedSpeciesCount, 22);
+  assert.equal(base.ownedSpeciesCount, 23);
   assert.equal(base.totalRosterSpecies, CHARACTER_ROSTER.length);
 
   // After capturing Tiquim (including 1 duplicate copy) and advancing to stage 12
@@ -82,8 +82,8 @@ test('computeLobbyMetrics derives real chapter, unlock, economy, capture and ros
   assert.equal(progressed.captureCharges, 1);
   assert.equal(progressed.capturedUnitsCount, 2);
   assert.equal(progressed.capturedSpeciesCount, 1);
-  assert.equal(progressed.ownedSpeciesCount, 23);
-  assert.equal(progressed.ownedInstanceCount, 24);
+  assert.equal(progressed.ownedSpeciesCount, 24);
+  assert.equal(progressed.ownedInstanceCount, 25);
 });
 
 test('computeTeamSynergyPreview counts distinct faction species in equipped slots', () => {

@@ -52,6 +52,7 @@ function resolveProjectileKind(
   if (def.id === 'marulhinho') return 'water_jet';
   if (def.id === 'alquimista') return 'flask';
   if (def.id === 'penumbrim') return 'dart';
+  if (def.id === 'prismara') return 'sigil_dart';
   return 'orb';
 }
 

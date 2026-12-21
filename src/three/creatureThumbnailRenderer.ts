@@ -54,6 +54,10 @@ export const PETS_BATCH_CREATURE_IDS: ReadonlySet<string> = new Set([
   'kiba',
 ]);
 
+export const PRISMARA_BATCH_CREATURE_IDS: ReadonlySet<string> = new Set([
+  'prismara',
+]);
+
 export const MODEL_THUMBNAIL_CREATURE_IDS: ReadonlySet<string> = new Set([
   ...SIX_BATCH_CREATURE_IDS,
   ...SECOND_BATCH_CREATURE_IDS,
@@ -62,6 +66,7 @@ export const MODEL_THUMBNAIL_CREATURE_IDS: ReadonlySet<string> = new Set([
   ...FIFTH_BATCH_CREATURE_IDS,
   ...FAMILY_BATCH_CREATURE_IDS,
   ...PETS_BATCH_CREATURE_IDS,
+  ...PRISMARA_BATCH_CREATURE_IDS,
 ]);
 
 export const ENEMY_ORTHO_THUMBNAIL_IDS: ReadonlySet<string> = new Set([

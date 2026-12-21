@@ -552,5 +552,47 @@ export function renderTransientPowerVfx(
       }
       break;
     }
+    case 'selo_refracao': {
+      const rad = v.radius ?? 1.45;
+      placeGroundRing(
+        pool,
+        cur,
+        v.x,
+        0.036,
+        v.z,
+        rad * (0.4 + p * 0.65),
+        '#2DD4BF',
+        fade * 0.85,
+      );
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2 + p * 0.85;
+        const nextAng = ((k + 1) / 6) * Math.PI * 2 + p * 0.85;
+        const rHex = rad * (0.55 + p * 0.35);
+        placeSegment(
+          pool,
+          cur,
+          v.x + Math.cos(ang) * rHex,
+          0.06,
+          v.z + Math.sin(ang) * rHex,
+          v.x + Math.cos(nextAng) * rHex,
+          0.06,
+          v.z + Math.sin(nextAng) * rHex,
+          0.024 * fade,
+          k % 2 === 0 ? '#2DD4BF' : '#99f6e4',
+          fade * 0.9,
+        );
+        placeMote(
+          pool,
+          cur,
+          v.x + Math.cos(ang) * rHex,
+          0.14 + Math.sin(p * Math.PI) * 0.32,
+          v.z + Math.sin(ang) * rHex,
+          0.048 * fade,
+          '#99f6e4',
+          fade * 0.9,
+        );
+      }
+      break;
+    }
   }
 }

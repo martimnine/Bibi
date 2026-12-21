@@ -52,6 +52,8 @@ const GUARDIAN_LORE: Record<string, string> = {
     'Guardião mercante dos cofres selados de Altaluz. Converte disciplina defensiva em dividendos constantes para a expedição.',
   potira:
     'Arqueira das copas altas cuja flecha solar atravessa múltiplos biomas, punindo alvos prioritários a longa distância.',
+  prismara:
+    'Cartógrafa de sigilos prismáticos que mapeia as rotas de Altaluz, projetando selos de refração para desacelerar e desorientar avanços inimigos.',
   melirio:
     'Apicultor místico dos campos dourados. Suas colmeias tecem escudos de cera e néctar que sustentam a equipe.',
   marulhinho:

@@ -531,6 +531,20 @@ const FACE_SPECS: Record<ModelArchetype | 'frajola_shadow' | 'schnauzer_sentinel
     mouthStyle: 'none',
     mouthColor: '#373B42',
   },
+  sigil_cartographer: {
+    eyeShape: 'almond',
+    irisTop: '#0F766E',
+    irisBottom: '#2DD4BF',
+    sclera: '#FFFDF7',
+    browColor: '#4C2B7A',
+    browTilt: 0.12,
+    eyelashes: true,
+    cheekStyle: 'blush_clean',
+    cheekColor: '#F4A6B8',
+    noseStyle: 'none',
+    mouthStyle: 'smirk',
+    mouthColor: '#4C2B7A',
+  },
 };
 
 const faceMatCache = new Map<string, FaceMaterialSet>();

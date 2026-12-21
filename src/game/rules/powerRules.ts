@@ -429,6 +429,48 @@ export function applySpecialPowerOnHit(
       break;
     }
 
+    case 'selo_refracao': {
+      const radius = power.hazardRadius ?? 1.45;
+      const duration = power.hazardDuration ?? 4.2;
+      const slow = power.slowFactor ?? power.hazardSlow ?? 0.56;
+      const dps = power.hazardDps ?? Math.max(8, Math.round(baseDamage * 0.35));
+
+      s.hazardZones.push({
+        id: `hz-${s.nextUid++}`,
+        x: target.x,
+        y: 0.02,
+        z: target.z,
+        radius,
+        duration,
+        age: 0,
+        dps,
+        slowFactor: slow,
+        kind: 'selo_refracao',
+        color: sourceDef.projectileColor,
+        sourceCharacterId: sourceDef.id,
+        sourceUnitInstanceId: sourceTower?.unitInstanceId,
+      });
+      pushPowerVfx(s, {
+        kind: 'selo_refracao',
+        x: target.x,
+        y: target.y,
+        z: target.z,
+        originX: sourceTower?.x ?? target.x,
+        originY: sourceTower?.y ?? target.y,
+        originZ: sourceTower?.z ?? target.z,
+        radius,
+        intensity: 1,
+        color: '#2DD4BF',
+        duration: 0.85,
+      });
+      target.effectivenessNotice = {
+        text: 'SELO DE REFRAÇÃO!',
+        timer: 1.2,
+        color: '#2DD4BF',
+      };
+      break;
+    }
+
     case 'flecha_travessia': {
       const ox = sourceTower?.x ?? target.x;
       const oz = sourceTower?.z ?? target.z;

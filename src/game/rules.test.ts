@@ -95,8 +95,8 @@ test('synergy bonus activates at 2 and 3 distinct faction units', () => {
   assert.equal(mech.rangeBonus, 0.6);
 });
 
-test('every Altaluz creature has a unique id, roster has 25 species, and strictly unique base range', () => {
-  assert.equal(CHARACTER_ROSTER.length, 25);
+test('every Altaluz creature has a unique id, roster has 26 species, and strictly unique base range', () => {
+  assert.equal(CHARACTER_ROSTER.length, 26);
   const ids = new Set(CHARACTER_ROSTER.map((c) => c.id));
   assert.equal(ids.size, CHARACTER_ROSTER.length);
 

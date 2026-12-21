@@ -38,6 +38,7 @@ import {
 } from './pactarioConfig';
 import { COFRELO_DEF } from './cofreloConfig';
 import { POTIRA_DEF } from './potiraConfig';
+import { PRISMARA_DEF } from './prismaraConfig';
 import {
   MELIRIO_DEF,
   MARULHINHO_DEF,
@@ -394,6 +395,7 @@ export const CHARACTER_ROSTER: CharacterDef[] = [
     projectileColor: PACTARIO_PROJECTILE_COLOR,
   },
   POTIRA_DEF,
+  PRISMARA_DEF,
   {
     id: 'tiquim-cap',
     name: 'Tiquim',

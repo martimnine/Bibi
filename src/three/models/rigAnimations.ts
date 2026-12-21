@@ -972,6 +972,29 @@ function applyBasicAttack(
       rig.legs[0].rotation.x += strike * 0.28;
       rig.legs[1].rotation.x += strike * 0.28;
     }
+  } else if (profile.basicAttack === 'sigil_dart') {
+    // Prismara: recua o pulso esquerdo -> estala o braço do bracelete à frente disparando Dardo de Sigilo
+    const rebound = progress >= 0.62 ? dampedOsc((progress - 0.62) / 0.38, 18, 5) * 0.06 : 0;
+    rig.body.rotation.y += ant * 0.34 - strike * 0.52;
+    rig.body.position.z += strike * 0.08 - ant * 0.04;
+    setSquashVolume(rig.body, 1 - ant * 0.1 + strike * 0.12 + rebound);
+    if (rig.head) {
+      rig.head.rotation.y -= ant * 0.24 - strike * 0.36;
+      rig.head.rotation.x += ant * 0.08 - strike * 0.12;
+    }
+    if (rig.armL) {
+      rig.armL.rotation.x -= -ant * 0.55 + strike * 1.38;
+      rig.armL.rotation.y += strike * 0.28;
+      rig.armL.rotation.z += ant * 0.18 - strike * 0.22;
+    }
+    if (rig.armR) {
+      rig.armR.rotation.x += strike * 0.38;
+      rig.armR.rotation.z += strike * 0.24;
+    }
+    if (rig.accessory) {
+      rig.accessory.rotation.z += strike * 1.8;
+      rig.accessory.scale.setScalar(1 + strike * 0.28);
+    }
   } else {
     // support_embrace: abraço/sopro suave sem recuar
     const swell = Math.sin(progress * Math.PI);
@@ -1502,6 +1525,57 @@ function applySpecialAttack(
       if (rig.fxRing) {
         rig.fxRing.visible = progress >= 0.28;
         const rScale = 0.5 + easeOutQuad(Math.max(0, (progress - 0.28) / 0.72)) * 2.2;
+        rig.fxRing.scale.set(rScale, 1, rScale);
+      }
+      break;
+    }
+    case 'selo_refracao': {
+      // Prismara (*Selo de Refração*): ergue o braço do bracelete -> traça sigilo no ar -> projeta selo à frente
+      const raise =
+        progress < 0.25
+          ? easeInOutCubic(progress / 0.25)
+          : progress < 0.65
+            ? 1
+            : 1 - easeOutQuad((progress - 0.65) / 0.35);
+      const trace =
+        progress >= 0.22 && progress < 0.64
+          ? (progress - 0.22) / 0.42
+          : 0;
+      const project =
+        progress >= 0.6 && progress < 0.85
+          ? easeOutBack((progress - 0.6) / 0.25)
+          : progress >= 0.85
+            ? 1 - easeOutQuad((progress - 0.85) / 0.15)
+            : 0;
+
+      rig.body.position.y += raise * 0.05 + project * 0.04;
+      rig.body.position.z += project * 0.12 - raise * 0.03;
+      rig.body.rotation.y += Math.sin(trace * Math.PI * 2) * 0.22 - project * 0.35;
+      rig.body.rotation.x += project * 0.16 - raise * 0.08;
+      setSquashVolume(rig.body, 1 + raise * 0.08 - project * 0.06);
+
+      if (rig.head) {
+        rig.head.rotation.x -= raise * 0.14 - project * 0.1;
+        rig.head.rotation.y += project * 0.22;
+      }
+      if (rig.armL) {
+        // Ergue o braço do bracelete, traça círculo de sigilo e projeta para frente
+        rig.armL.rotation.x -= raise * 1.45 + project * 0.35;
+        rig.armL.rotation.y += Math.sin(trace * Math.PI * 2) * 0.48 + project * 0.25;
+        rig.armL.rotation.z -= raise * 0.2 + Math.cos(trace * Math.PI * 2) * 0.28;
+      }
+      if (rig.armR) {
+        rig.armR.rotation.x += raise * 0.25 + project * 0.35;
+        rig.armR.rotation.z += raise * 0.22;
+      }
+      if (rig.accessory) {
+        rig.accessory.rotation.z += progress * Math.PI * 4;
+        rig.accessory.scale.setScalar(1 + raise * 0.35 + project * 0.45);
+      }
+      if (rig.fxRing) {
+        rig.fxRing.visible = true;
+        rig.fxRing.position.y = 0.2 + raise * 0.15;
+        const rScale = 0.5 + raise * 0.45 + project * 1.45;
         rig.fxRing.scale.set(rScale, 1, rScale);
       }
       break;

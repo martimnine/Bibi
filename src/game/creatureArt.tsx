@@ -22,6 +22,9 @@ export const CREATURE_TYPE_COLORS: Record<string, string> = {
   ELASTICO: '#2DD4BF',
   'TINTA & SELOS': '#B9A5E8',
   FLECHA: '#2F6B43',
+  SIGILOS: '#2DD4BF',
+  PRISMA: '#2DD4BF',
+  CARTOGRAFIA: '#125E68',
 };
 
 export function getCreatureTypeColor(typeLabel?: string): string {
@@ -237,6 +240,15 @@ const CREATURE_SVG_RECIPES: Record<string, SvgRecipe> = {
     eye: '#18181b',
     silhouette:
       '<path d="M24 34 L18 52 L30 50 L32 76 L68 76 L70 50 L82 52 L76 34 C72 24 28 24 24 34 Z" fill="#8B929A" stroke="#18181b" stroke-width="4"/><path d="M24 34 L18 52 L30 48 Z" fill="#373B42" stroke="#18181b" stroke-width="3"/><path d="M76 34 L82 52 L70 48 Z" fill="#373B42" stroke="#18181b" stroke-width="3"/><path d="M34 52 Q50 48 66 52 L62 78 Q50 84 38 78 Z" fill="#E8DEC8" stroke="#18181b" stroke-width="3"/><rect x="33" y="38" width="12" height="5" rx="2" fill="#C48F56" stroke="#18181b" stroke-width="2"/><rect x="55" y="38" width="12" height="5" rx="2" fill="#C48F56" stroke="#18181b" stroke-width="2"/><circle cx="40" cy="47" r="3.5" fill="#18181b"/><circle cx="60" cy="47" r="3.5" fill="#18181b"/><rect x="34" y="74" width="32" height="7" rx="3" fill="#2E7D32" stroke="#18181b" stroke-width="2.5"/><polygon points="50,76 55,83 50,90 45,83" fill="#FACC15" stroke="#18181b" stroke-width="2"/>',
+  },
+  prismara: {
+    bg1: '#ccfbf1',
+    bg2: '#125E68',
+    body: '#125E68',
+    accent: '#2DD4BF',
+    eye: '#2DD4BF',
+    silhouette:
+      '<path d="M32 48 L68 48 L72 80 L46 76 L28 82 Z" fill="#125E68" stroke="#18181b" stroke-width="3.5"/><rect x="31" y="64" width="38" height="6" rx="2" fill="#6B3E26" stroke="#18181b" stroke-width="2"/><rect x="46" y="63" width="8" height="8" rx="1.5" fill="#C99C42" stroke="#18181b" stroke-width="1.5"/><circle cx="50" cy="32" r="14" fill="#C48B5C" stroke="#18181b" stroke-width="3.5"/><path d="M35 30 C35 16 65 16 66 32 L68 46 L58 42 C56 26 42 26 36 38 Z" fill="#4C2B7A" stroke="#18181b" stroke-width="2.8"/><polygon points="58,22 65,24 61,28" fill="#C99C42" stroke="#18181b" stroke-width="1.5"/><circle cx="43" cy="33" r="5" fill="#2DD4BF" stroke="#C99C42" stroke-width="2.5"/><circle cx="56" cy="33" r="2.6" fill="#0F766E"/><path d="M44 40 Q50 43 56 39" fill="none" stroke="#4C2B7A" stroke-width="2.2" stroke-linecap="round"/><polygon points="78,42 82,48 78,54 74,48" fill="#2DD4BF" stroke="#18181b" stroke-width="1.8"/><polygon points="84,54 87,59 84,64 81,59" fill="#2DD4BF" stroke="#18181b" stroke-width="1.8"/>',
   },
   'tiquim-cap': {
     bg1: '#f3e8ff',
