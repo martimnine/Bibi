@@ -3,7 +3,11 @@ import type { GlbCustomAsset } from '../types/game';
 
 const LOCAL_CREATURE_GLB_BASE = '/models/criaturas';
 
-export const BUNDLED_CREATURE_GLB_PATHS: Record<string, string> = {};
+export const BUNDLED_CREATURE_GLB_PATHS: Record<string, string> = {
+  lamparim: '/models/criaturas/lamparim_v1.glb',
+  marulhinho: '/models/criaturas/marulhinho_v1.glb',
+  melirio: '/models/criaturas/melirio_v1.glb',
+};
 
 export const BUNDLED_CREATURE_GLB_IDS = new Set<string>(
   Object.keys(BUNDLED_CREATURE_GLB_PATHS),

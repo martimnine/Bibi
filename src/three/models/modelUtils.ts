@@ -317,7 +317,9 @@ export function applyToonAndOutline(
       }
       mesh.userData.baseMaterial = mesh.material;
     }
-    addOutline(mesh, thickness, colorHex, undefined, true);
+    if (!(mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+      addOutline(mesh, thickness, colorHex, undefined, true);
+    }
   }
 }
 

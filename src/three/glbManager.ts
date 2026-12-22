@@ -40,8 +40,16 @@ export function normalizeGlbScene(
   hasSpawnPoint: boolean;
   normalizedScale: number;
 } {
+  let hasTripoNode = false;
+  rawScene.traverse((obj) => {
+    if (!hasTripoNode && obj.name.startsWith('tripo_')) {
+      hasTripoNode = true;
+    }
+  });
   const needsPlusXToPlusZYaw = Boolean(
-    rawScene.getObjectByName('Conchelo_Rig') ||
+    hasTripoNode ||
+      (rawScene.getObjectByName('Armature') && rawScene.getObjectByName('Hip')) ||
+      rawScene.getObjectByName('Conchelo_Rig') ||
       rawScene.getObjectByName('Lamparim_Rig') ||
       rawScene.getObjectByName('Zunzal_Rig') ||
       rawScene.getObjectByName('Bumbatu_Rig') ||
@@ -151,7 +159,10 @@ const CLIP_ALIASES: Record<string, AnimationClipName> = {
   attack: 'Attack_Basic',
   ataque_basico: 'Attack_Basic',
   ataquebasico: 'Attack_Basic',
+  ataque_basic: 'Attack_Basic',
+  slash: 'Attack_Basic',
   attack_special: 'Attack_Special',
+  shoot: 'Attack_Special',
   'attack double': 'Attack_Special',
   attack_double: 'Attack_Special',
   ataqueespecial: 'Attack_Special',
@@ -162,6 +173,8 @@ const CLIP_ALIASES: Record<string, AnimationClipName> = {
   faint: 'Faint',
   death: 'Faint',
   die: 'Faint',
+  fall: 'Faint',
+  hurt: 'Faint',
   morte: 'Faint',
 };
 

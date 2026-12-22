@@ -1,15 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CardRarity } from '../../../game/online/onlineArenaConfig';
-import type { StitchCardDef } from '../../../game/online/stitchCardsData';
+import {
+  getStitchCardBackUrl,
+  type StitchCardDef,
+} from '../../../game/online/stitchCardsData';
 
 export interface StitchCard3DProps {
   card: StitchCardDef;
   rarity?: CardRarity;
-  flipped?: boolean;
+  flipNonce?: number;
   exploded?: boolean;
   emissiveEnabled?: boolean;
   maxTilt?: number;
   size?: 'sm' | 'md' | 'lg';
+  allowFreeRotate?: boolean;
+  onSideChange?: (side: 'Frente' | 'Verso') => void;
   onToggleFlip?: () => void;
   className?: string;
 }
@@ -23,166 +28,255 @@ const RARITY_HOLO_INTENSITY: Record<CardRarity, { aura: number; emissive: number
   lendaria: { aura: 0.54, emissive: 1, holo: 1 },
 };
 
-const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'w-[180px] h-[240px]',
-  md: 'w-[240px] h-[320px] sm:w-[270px] sm:h-[360px]',
-  lg: 'w-[260px] h-[346px] sm:w-[300px] sm:h-[400px]',
+const TARGET_HEIGHT: Record<'sm' | 'md' | 'lg', number> = {
+  sm: 230,
+  md: 320,
+  lg: 410,
 };
 
 export const StitchCard3D: React.FC<StitchCard3DProps> = ({
   card,
   rarity = 'super_rara',
-  flipped = false,
+  flipNonce = 0,
   exploded = false,
   emissiveEnabled = true,
   maxTilt = 18,
   size = 'lg',
+  allowFreeRotate = true,
+  onSideChange,
   onToggleFlip,
   className = '',
 }) => {
-  const rarityIntensity = RARITY_HOLO_INTENSITY[rarity] ?? RARITY_HOLO_INTENSITY.super_rara;
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
-  const dragStartRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const flipTimerRef = useRef<number | null>(null);
+  const lastSideRef = useRef<'Frente' | 'Verso'>('Frente');
+  const prevFlipNonceRef = useRef(flipNonce);
+  const prevCardIdRef = useRef(card.id);
 
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, mx: 50, my: 50 });
-  const [isResetting, setIsResetting] = useState(true);
-  const [isFlipping, setIsFlipping] = useState(false);
+  const physicsRef = useRef({
+    targetRotY: 0,
+    targetRotX: 0,
+    curRotY: 0,
+    curRotX: 0,
+    velY: 0,
+    velX: 0,
+    hoverTiltY: 0,
+    hoverTiltX: 0,
+    isDragging: false,
+    movedDuringDrag: false,
+    startX: 0,
+    startY: 0,
+    lastClientX: 0,
+    lastClientY: 0,
+    cursorPx: 50,
+    cursorPy: 50,
+  });
 
+  const [aspectRatio, setAspectRatio] = useState(0.74);
+  const rarityIntensity = RARITY_HOLO_INTENSITY[rarity] ?? RARITY_HOLO_INTENSITY.super_rara;
+  const backUrl = getStitchCardBackUrl(card.badge);
+
+  // Reset rotation when switching card
   useEffect(() => {
-    setIsFlipping(true);
-    if (flipTimerRef.current !== null) {
-      window.clearTimeout(flipTimerRef.current);
+    if (prevCardIdRef.current !== card.id) {
+      prevCardIdRef.current = card.id;
+      const p = physicsRef.current;
+      p.targetRotY = 0;
+      p.targetRotX = 0;
+      p.velX = 0;
+      p.velY = 0;
+      p.hoverTiltX = 0;
+      p.hoverTiltY = 0;
     }
-    flipTimerRef.current = window.setTimeout(() => {
-      setIsFlipping(false);
-      flipTimerRef.current = null;
-    }, 720);
-  }, [flipped]);
+  }, [card.id]);
 
-  useEffect(
-    () => () => {
-      if (flipTimerRef.current !== null) {
-        window.clearTimeout(flipTimerRef.current);
+  // Smooth 180deg flip when external flip button is clicked
+  useEffect(() => {
+    if (prevFlipNonceRef.current !== flipNonce) {
+      prevFlipNonceRef.current = flipNonce;
+      const p = physicsRef.current;
+      p.velX = 0;
+      p.velY = 0;
+      const normY = ((p.targetRotY % 360) + 360) % 360;
+      const isBack = normY > 90 && normY < 270;
+      p.targetRotY = isBack
+        ? Math.round(p.targetRotY / 360) * 360
+        : Math.round(p.targetRotY / 360) * 360 + 180;
+      p.targetRotX = 0;
+    }
+  }, [flipNonce]);
+
+  // 60fps smooth lerp & inertia loop
+  useEffect(() => {
+    let rafId = 0;
+    const tick = () => {
+      const p = physicsRef.current;
+      const wrapper = wrapperRef.current;
+      if (wrapper) {
+        if (!p.isDragging) {
+          p.targetRotY += p.velY;
+          p.targetRotX = Math.max(-40, Math.min(40, p.targetRotX + p.velX));
+          p.velY *= 0.92;
+          p.velX *= 0.92;
+          if (Math.abs(p.velY) < 0.01) p.velY = 0;
+          if (Math.abs(p.velX) < 0.01) p.velX = 0;
+        }
+
+        const explodeOffset = exploded ? -18 : 0;
+        const goalY = p.targetRotY + explodeOffset + (p.isDragging ? 0 : p.hoverTiltY);
+        const goalX = Math.max(
+          -40,
+          Math.min(40, p.targetRotX + (p.isDragging ? 0 : p.hoverTiltX)),
+        );
+
+        p.curRotY += (goalY - p.curRotY) * 0.16;
+        p.curRotX += (goalX - p.curRotX) * 0.16;
+
+        wrapper.style.transform = `rotateY(${p.curRotY.toFixed(2)}deg) rotateX(${p.curRotX.toFixed(2)}deg)`;
+
+        // Sync holo & specular lighting with both cursor and 3D rotation angle
+        const angleHx = 50 + Math.sin((p.curRotY * Math.PI) / 180) * 38;
+        const angleHy = 50 - (p.curRotX / 40) * 32;
+        const hx = (p.cursorPx * 0.65 + angleHx * 0.35).toFixed(1);
+        const hy = (p.cursorPy * 0.65 + angleHy * 0.35).toFixed(1);
+        wrapper.style.setProperty('--mx', `${p.cursorPx.toFixed(1)}%`);
+        wrapper.style.setProperty('--my', `${p.cursorPy.toFixed(1)}%`);
+        wrapper.style.setProperty('--hx', `${hx}%`);
+        wrapper.style.setProperty('--hy', `${hy}%`);
+
+        const normY = ((p.curRotY % 360) + 360) % 360;
+        const side: 'Frente' | 'Verso' = normY > 90 && normY < 270 ? 'Verso' : 'Frente';
+        if (side !== lastSideRef.current) {
+          lastSideRef.current = side;
+          onSideChange?.(side);
+        }
       }
-    },
-    [],
-  );
-
-  const applyPointerTilt = useCallback(
-    (clientX: number, clientY: number) => {
-      const el = wrapperRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-      const ry = (nx - 0.5) * (maxTilt * 2);
-      const rx = (0.5 - ny) * (maxTilt * 2);
-      setIsResetting(false);
-      setTilt({
-        rx,
-        ry,
-        mx: Number((nx * 100).toFixed(1)),
-        my: Number((ny * 100).toFixed(1)),
-      });
-    },
-    [maxTilt],
-  );
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [exploded, onSideChange]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      dragStartRef.current = { x: e.clientX, y: e.clientY, moved: false };
-      if (e.pointerType === 'touch') {
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          // ignore if unsupported
-        }
-        applyPointerTilt(e.clientX, e.clientY);
+      const p = physicsRef.current;
+      p.isDragging = allowFreeRotate;
+      p.movedDuringDrag = false;
+      p.startX = e.clientX;
+      p.startY = e.clientY;
+      p.lastClientX = e.clientX;
+      p.lastClientY = e.clientY;
+      p.velX = 0;
+      p.velY = 0;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore
       }
     },
-    [applyPointerTilt],
+    [allowFreeRotate],
   );
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (dragStartRef.current) {
-        const dx = Math.abs(e.clientX - dragStartRef.current.x);
-        const dy = Math.abs(e.clientY - dragStartRef.current.y);
-        if (dx > 6 || dy > 6) {
-          dragStartRef.current.moved = true;
+      const stageEl = stageRef.current;
+      if (!stageEl) return;
+      const rect = stageEl.getBoundingClientRect();
+      const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      const p = physicsRef.current;
+
+      p.cursorPx = nx * 100;
+      p.cursorPy = ny * 100;
+
+      if (p.isDragging) {
+        const dx = e.clientX - p.lastClientX;
+        const dy = e.clientY - p.lastClientY;
+        if (
+          Math.abs(e.clientX - p.startX) > 6 ||
+          Math.abs(e.clientY - p.startY) > 6
+        ) {
+          p.movedDuringDrag = true;
         }
+        p.lastClientX = e.clientX;
+        p.lastClientY = e.clientY;
+        p.targetRotY += dx * 0.68;
+        p.targetRotX = Math.max(-40, Math.min(40, p.targetRotX - dy * 0.42));
+        p.velY = dx * 0.28;
+        p.velX = -dy * 0.14;
+      } else {
+        p.hoverTiltY = (nx - 0.5) * (maxTilt * 1.4);
+        p.hoverTiltX = (0.5 - ny) * (maxTilt * 1.2);
       }
-      if (e.pointerType === 'touch' && !dragStartRef.current) return;
-      applyPointerTilt(e.clientX, e.clientY);
     },
-    [applyPointerTilt],
+    [maxTilt],
   );
 
-  const handlePointerEnd = useCallback(
+  const handlePointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      const wasTap = dragStartRef.current && !dragStartRef.current.moved;
-      dragStartRef.current = null;
-      if (e.pointerType === 'touch') {
-        try {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-          }
-        } catch {
-          // ignore
+      const p = physicsRef.current;
+      const wasTap = !p.movedDuringDrag;
+      p.isDragging = false;
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
         }
-        setIsResetting(true);
-        setTilt((prev) => ({ ...prev, rx: 0, ry: 0 }));
+      } catch {
+        // ignore
       }
-      if (wasTap && onToggleFlip && !exploded) {
-        onToggleFlip();
+      if (wasTap && !exploded) {
+        if (onToggleFlip) {
+          onToggleFlip();
+        } else {
+          const normY = ((p.targetRotY % 360) + 360) % 360;
+          const isBack = normY > 90 && normY < 270;
+          p.targetRotY = isBack
+            ? Math.round(p.targetRotY / 360) * 360
+            : Math.round(p.targetRotY / 360) * 360 + 180;
+          p.targetRotX = 0;
+        }
       }
     },
     [exploded, onToggleFlip],
   );
 
   const handlePointerLeave = useCallback(() => {
-    dragStartRef.current = null;
-    setIsResetting(true);
-    setTilt((prev) => ({ ...prev, rx: 0, ry: 0 }));
+    const p = physicsRef.current;
+    p.isDragging = false;
+    p.hoverTiltX = 0;
+    p.hoverTiltY = 0;
   }, []);
 
-  const baseFlip = flipped ? 180 : 0;
-  const explodeAngle = exploded ? -18 : 0;
-  const wrapperTransform = `rotateY(${baseFlip + tilt.ry + explodeAngle}deg) rotateX(${tilt.rx}deg)`;
-
-  const wrapperTransition = isFlipping
-    ? 'transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)'
-    : isResetting
-      ? 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)'
-      : 'transform 0.12s ease-out';
-
+  const targetH = TARGET_HEIGHT[size];
+  const targetW = Math.round(targetH * aspectRatio);
   const layerTransition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
 
   return (
     <div
+      ref={stageRef}
       className={`relative flex items-center justify-center select-none touch-none cursor-grab active:cursor-grabbing ${className}`}
       style={{ perspective: '1200px' }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerEnd}
+      onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerLeave}
       onPointerLeave={handlePointerLeave}
     >
       <div
         ref={wrapperRef}
-        className={`relative ${SIZE_CLASSES[size]}`}
         style={
           {
+            position: 'relative',
+            width: `${targetW}px`,
+            height: `${targetH}px`,
+            maxWidth: '76vw',
             transformStyle: 'preserve-3d',
-            transform: wrapperTransform,
-            transition: wrapperTransition,
             willChange: 'transform',
             '--accent': card.accent,
-            '--mx': `${tilt.mx}%`,
-            '--my': `${tilt.my}%`,
-            '--hx': `${tilt.mx}%`,
-            '--hy': `${tilt.my}%`,
+            '--mx': '50%',
+            '--my': '50%',
+            '--hx': '50%',
+            '--hy': '50%',
           } as React.CSSProperties
         }
       >
@@ -213,7 +307,7 @@ export const StitchCard3D: React.FC<StitchCard3DProps> = ({
             transform: 'translateZ(0px)',
           }}
         >
-          {/* Z1 (layer-base): Imagem da carta com borda arredondada e sombra projetada */}
+          {/* Z1 (layer-base): Imagem da carta com proporção natural (3:4 ou 2:3) */}
           <div
             style={{
               position: 'absolute',
@@ -231,7 +325,14 @@ export const StitchCard3D: React.FC<StitchCard3DProps> = ({
               src={card.img}
               alt={`Carta ${card.name} — Bibitopia TD`}
               draggable={false}
-              className="w-full h-full object-cover block pointer-events-none"
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                  const ratio = img.naturalWidth / img.naturalHeight;
+                  setAspectRatio(Math.max(0.6, Math.min(0.82, ratio)));
+                }
+              }}
+              className="w-full h-full object-contain block pointer-events-none"
             />
           </div>
 
@@ -279,17 +380,17 @@ export const StitchCard3D: React.FC<StitchCard3DProps> = ({
             style={{
               position: 'absolute',
               top: '-12px',
-              right: '16px',
+              right: '14px',
               transform: exploded ? 'translateZ(120px)' : 'translateZ(42px)',
               transition: layerTransition,
               background: 'linear-gradient(135deg, #1b2740, #0e1628)',
               border: '1.5px solid #f4c95d',
               color: '#f4c95d',
-              fontSize: '11px',
+              fontSize: '10.5px',
               fontWeight: 700,
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
-              padding: '5px 12px',
+              padding: '4px 11px',
               borderRadius: '999px',
               boxShadow: '0 10px 20px rgba(0, 0, 0, 0.55)',
             }}
@@ -298,117 +399,27 @@ export const StitchCard3D: React.FC<StitchCard3DProps> = ({
           </div>
         </div>
 
-        {/* Verso Elite (card-back): rotação rotateY(180deg) com o verso dourado do Farol */}
+        {/* Verso Oficial / Supremo Dinâmico */}
         <div
           style={{
             position: 'absolute',
             inset: 0,
             borderRadius: '18px',
+            overflow: 'hidden',
             transformStyle: 'preserve-3d',
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             transform: 'rotateY(180deg) translateZ(2px)',
-            background: 'linear-gradient(160deg, #111b33 0%, #090e1c 100%)',
-            border: '4px solid #c99a3b',
-            boxShadow:
-              '0 24px 48px rgba(0, 0, 0, 0.7), inset 0 0 32px rgba(244, 201, 93, 0.2)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-            overflow: 'hidden',
+            boxShadow: '0 24px 48px rgba(0, 0, 0, 0.7)',
+            background: '#090e1c',
           }}
         >
-          <div
-            className="pointer-events-none"
-            style={{
-              position: 'absolute',
-              width: '240px',
-              height: '240px',
-              borderRadius: '50%',
-              border: '1.5px dashed rgba(244, 201, 93, 0.35)',
-            }}
+          <img
+            src={backUrl}
+            alt={`Verso ${card.name}`}
+            draggable={false}
+            className="w-full h-full object-cover block pointer-events-none"
           />
-          <svg
-            width="96"
-            height="140"
-            viewBox="0 0 96 140"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient
-                id="goldTowerStitch"
-                x1="0"
-                y1="0"
-                x2="96"
-                y2="140"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop offset="0%" stopColor="#FFE79A" />
-                <stop offset="50%" stopColor="#E5A93B" />
-                <stop offset="100%" stopColor="#9A6818" />
-              </linearGradient>
-            </defs>
-            <circle cx="48" cy="34" r="28" fill="#F4C95D" fillOpacity="0.18" />
-            <path d="M48 8L56 22H40L48 8Z" fill="url(#goldTowerStitch)" />
-            <rect
-              x="37"
-              y="22"
-              width="22"
-              height="18"
-              rx="3"
-              fill="#2DE2E6"
-              fillOpacity="0.85"
-              stroke="url(#goldTowerStitch)"
-              strokeWidth="2.5"
-            />
-            <path
-              d="M34 40H62L68 118H28L34 40Z"
-              fill="url(#goldTowerStitch)"
-              stroke="#FFE79A"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M32 64H64M30 88H66"
-              stroke="#111B33"
-              strokeWidth="3"
-              strokeOpacity="0.45"
-            />
-            <rect
-              x="20"
-              y="118"
-              width="56"
-              height="12"
-              rx="4"
-              fill="url(#goldTowerStitch)"
-            />
-          </svg>
-          <div
-            style={{
-              fontSize: '18px',
-              fontWeight: 700,
-              color: '#f4c95d',
-              letterSpacing: '0.12em',
-              marginTop: '12px',
-              textShadow: '0 2px 10px rgba(244, 201, 93, 0.35)',
-            }}
-          >
-            BIBITOPIA TD
-          </div>
-          <div
-            style={{
-              fontSize: '10px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.2em',
-              color: '#9aa7c2',
-              marginTop: '4px',
-            }}
-          >
-            Edição Elite • Farol
-          </div>
         </div>
       </div>
     </div>

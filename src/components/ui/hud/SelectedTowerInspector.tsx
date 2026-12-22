@@ -292,19 +292,21 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
 
   return (
     <div
-      className="btd-popover-pop btd-landscape-inspector pointer-events-auto rounded-[20px] border-[3px] border-[var(--ink)] bg-[var(--panel)] text-[var(--text)] p-2.5 sm:p-4 flex flex-col gap-2 sm:gap-2.5 w-full md:w-80 max-h-[46dvh] md:max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain custom-scroll font-kit-body"
-      style={{ boxShadow: '0 8px 0 var(--ink)' }}
+      className="btd-popover-pop btd-landscape-inspector pointer-events-auto rounded-[18px] border-2 border-[var(--primary)]/45 bg-[var(--panel)]/95 backdrop-blur-md text-[var(--text)] p-3 sm:p-3.5 flex flex-col gap-2 w-full md:w-[336px] max-h-[46dvh] md:max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain custom-scroll font-kit-body shadow-[0_20px_44px_rgba(0,0,0,0.6)]"
       aria-label={`Inspetor de ${selectedTowerDef.name}`}
     >
       {/* Header Row */}
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex items-start justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="shrink-0 w-12 h-12 rounded-xl bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] flex items-center justify-center overflow-hidden">
+          <div
+            className="shrink-0 w-14 h-14 rounded-full bg-[var(--panel-dark)] border-2 flex items-center justify-center overflow-hidden shadow-[0_6px_14px_rgba(0,0,0,0.4)]"
+            style={{ borderColor: selectedTowerDef.primaryColor || 'var(--primary)' }}
+          >
             <CreatureImage
               characterId={selectedTowerDef.id}
               name={selectedTowerDef.name}
               tipo="arte"
-              size={44}
+              size={52}
               fallbackColor={selectedTowerDef.primaryColor}
             />
           </div>
@@ -317,14 +319,31 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
                   ? ` #${copyIndex + 1}`
                   : ''}
               </StrokeText>
+              <span
+                className="inline-flex items-center gap-0.5 text-[var(--primary)]"
+                aria-label={`${selectedTowerUnit.starLevel} estrelas`}
+              >
+                {Array.from({ length: selectedTowerUnit.starLevel }).map((_, i) => (
+                  <FieldStarIcon key={i} className="w-3 h-3" />
+                ))}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 flex-wrap mt-1">
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-white/10 text-[var(--text-muted)]">
+                {selectedTowerDef.roleLabel || selectedTowerDef.unitClass}
+              </span>
+              {selectedTowerDef.elementLabel && (
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-white/10 text-[var(--secondary)]">
+                  {selectedTowerDef.elementLabel}
+                </span>
+              )}
               {isSpecialUnitCategory(category) && (
                 <span
-                  className="px-2 py-0.5 rounded-full text-[9px] font-kit-display uppercase text-[var(--text)] border-2 border-[var(--ink)]"
+                  className="px-2 py-0.5 rounded-full text-[9px] font-kit-display uppercase text-[var(--text)] border border-white/20"
                   style={{ backgroundColor: categoryMeta.color }}
                 >
-                  {category === 'Heróis'
-                    ? 'Herói'
-                    : (selectedTowerDef.elementLabel ?? 'Elementar')}
+                  {category === 'Heróis' ? 'Herói' : 'Elementar'}
                 </span>
               )}
               {weatherModifier && (
@@ -335,20 +354,17 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
                   {weatherModifier.weatherLabel} {weatherModifier.pctText}
                 </Badge>
               )}
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-[var(--primary)] font-semibold flex-wrap mt-0.5">
-              <span
-                className="inline-flex items-center gap-0.5"
-                aria-label={`${selectedTowerUnit.starLevel} estrelas`}
-              >
-                {Array.from({ length: selectedTowerUnit.starLevel }).map((_, i) => (
-                  <FieldStarIcon key={i} className="w-3 h-3" />
-                ))}
-              </span>
-              <span className="text-[var(--text-muted)]">·</span>
-              <span className="text-[var(--text-muted)] text-[11px] font-bold">
-                {selectedTowerDef.roleLabel || selectedTowerDef.unitClass}
-              </span>
+              {(() => {
+                const activeSynergies = synergies.filter((s) => s.tier > 0);
+                if (activeSynergies.length === 0) return null;
+                return (
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[var(--success)]/15 text-[var(--success)]">
+                    {activeSynergies.length === 1
+                      ? `Sinergia ${activeSynergies[0].faction}`
+                      : `${activeSynergies.length} Sinergias`}
+                  </span>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -360,8 +376,7 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
               onClick={() => onFocusTower(selectedTower.slotId)}
               aria-label="Focar câmera no guardião (F)"
               title="Focar câmera no guardião (F)"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--secondary)]/30 text-[var(--primary)] border-[3px] border-[var(--ink)] flex items-center justify-center cursor-pointer transition-colors"
-              style={{ boxShadow: '0 3px 0 var(--ink)' }}
+              className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-[11px] bg-[var(--panel-dark)]/90 hover:bg-[var(--secondary)]/30 hover:border-[var(--primary)] text-[var(--primary)] border border-white/15 flex items-center justify-center cursor-pointer transition-colors"
             >
               <LocateFixed className="w-4 h-4" strokeWidth={2.5} />
             </button>
@@ -373,8 +388,7 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
               onClearSlotSelection();
             }}
             aria-label="Fechar inspetor"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-[12px] bg-[var(--panel-dark)] hover:bg-[var(--danger)] text-[var(--text)] border-[3px] border-[var(--ink)] flex items-center justify-center cursor-pointer transition-colors"
-            style={{ boxShadow: '0 3px 0 var(--ink)' }}
+            className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-[11px] bg-[var(--panel-dark)]/90 hover:bg-[var(--danger)] text-[var(--text)] border border-white/15 flex items-center justify-center cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={2.5} />
           </button>
@@ -383,7 +397,7 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
 
       {/* Guardian HP, Shield (when applicable) — kept separate from Especial */}
       <div
-        className={`rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] px-2.5 py-2 space-y-1.5 transition-all ${hpFlashing ? 'btd-flash-rose' : ''}`}
+        className={`rounded-[12px] bg-[var(--panel-dark)]/80 border border-white/10 px-2.5 py-2 space-y-1.5 transition-all ${hpFlashing ? 'btd-flash-rose' : ''}`}
       >
         <div className="flex items-center justify-between text-xs">
           <span className="font-kit-display tracking-wide text-[var(--text)]">VIDA</span>
@@ -456,7 +470,7 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
       </div>
 
       {/* Special Power & Optional Evolution Selector */}
-      <div className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] px-2.5 py-2 space-y-1.5 text-xs">
+      <div className="rounded-[12px] bg-[var(--panel-dark)]/80 border border-white/10 px-2.5 py-2 space-y-1.5 text-xs">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <StrokeText className="text-xs text-[var(--text)]" strokeWidth={1.5}>
             Especial: {specialInfo.specialAttackName}
@@ -727,7 +741,7 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
         effectiveMaxEnergy > 0 ||
         isCipoalhoV2 ||
         selectedTowerDef.id === 'pactario') && (
-        <div className="rounded-[14px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] px-2.5 py-2 space-y-1 text-[11px]">
+        <div className="rounded-[12px] bg-[var(--panel-dark)]/80 border border-white/10 px-2.5 py-2 space-y-1 text-[11px]">
           {(selectedTower.camouflageTimer ?? 0) > 0 && !selectedTower.incapacitated && (
             <div className="flex items-center justify-between text-[var(--secondary)] pt-0.5">
               <span>Camuflagem Ativa</span>
@@ -873,7 +887,7 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           {ALL_TARGETING.map((tp) => {
             const isActive = selectedTower.targeting === tp;
             return (
@@ -885,12 +899,11 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
                   triggerHaptic(15);
                   onSetTargeting(selectedTower.slotId, tp);
                 }}
-                className={`min-h-[48px] py-1.5 px-2 rounded-[12px] text-xs font-kit-display tracking-wide transition-colors cursor-pointer border-[3px] border-[var(--ink)] ${
+                className={`min-h-[38px] py-1.5 px-1.5 rounded-[10px] text-[11px] font-kit-display tracking-tight transition-colors cursor-pointer border ${
                   isActive
-                    ? 'bg-[var(--secondary)] text-[var(--text)]'
-                    : 'bg-[var(--panel-dark)] text-[var(--text-muted)] hover:bg-[var(--secondary)]/25'
+                    ? 'bg-[var(--primary)] text-[var(--ink)] border-[var(--primary)]'
+                    : 'bg-[var(--panel-dark)]/90 text-[var(--text-muted)] border-white/15 hover:border-white/30'
                 }`}
-                style={{ boxShadow: '0 3px 0 var(--ink)' }}
               >
                 {TARGETING_LABELS[tp]}
               </button>
@@ -899,14 +912,12 @@ export const SelectedTowerInspector: React.FC<SelectedTowerInspectorProps> = ({
         </div>
 
         {selectedTowerUnit.starLevel < 3 && (
-          <div className="rounded-[12px] bg-[var(--panel-dark)] border-[3px] border-[var(--ink)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] flex items-center justify-between gap-2">
+          <div className="rounded-[10px] bg-[var(--panel-dark)]/80 border border-white/10 px-2.5 py-1.5 text-xs text-[var(--text-muted)] flex items-center justify-between gap-2">
             <span className="uppercase tracking-wider font-bold">
-              {xpUpgradeReady ? 'XP PRONTO' : `XP ${selectedTowerUnit.xp}/${selectedTowerUnit.xpToNext}`}
+              Promoção {selectedTowerUnit.starLevel + 1}★
             </span>
             <span className="font-kit-display text-[var(--primary)] tabular-nums">
-              {xpUpgradeReady
-                ? `Evoluir ${selectedTowerUnit.starLevel + 1}★: 0 Ouro`
-                : `Ouro: ${promoteCost}`}
+              {promoteCost} Ouro
             </span>
           </div>
         )}

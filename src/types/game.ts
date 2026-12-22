@@ -196,6 +196,8 @@ export interface OwnedUnit {
   xpToNext: number;
   capturedFromWave?: number;
   evolvedPowerId?: string;
+  preMatchStarLevel?: 1 | 2 | 3;
+  preMatchXp?: number;
 }
 
 export interface BoardSlot {

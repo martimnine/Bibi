@@ -175,10 +175,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   }, [waveActive, waveIndex]);
 
   const upgradeReadyUnitIds = Array.from(
-    new Set([
-      ...xpReadyUnits.map((u) => u.instanceId),
-      ...powerEvoReadyUnits.map((u) => u.instanceId),
-    ]),
+    new Set(powerEvoReadyUnits.map((u) => u.instanceId)),
   );
   const showRecruitAction = captureCharges > 0;
   const bossTelegraphing = Boolean(
@@ -416,8 +413,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
         <aside
           aria-label="Loja de criaturas e controles de onda"
-          className="btd-landscape-aside pointer-events-auto w-52 p-2 flex flex-col gap-2 self-center my-auto max-h-[calc(100dvh-5.5rem)] rounded-[20px] border-[3px] border-[var(--ink)] bg-[var(--panel)] text-[var(--text)] overflow-hidden"
-          style={{ boxShadow: '0 8px 0 var(--ink)' }}
+          className="btd-landscape-aside pointer-events-auto md:fixed md:right-3 md:top-[4.75rem] w-56 p-2.5 flex flex-col gap-2 max-h-[calc(100dvh-5.75rem)] rounded-[18px] border-2 border-white/15 bg-[var(--panel)]/95 backdrop-blur-md text-[var(--text)] overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.5)]"
         >
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scroll pr-0.5">
             <TeamDock
@@ -478,9 +474,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                     recruitMode ? 'ring-2 ring-[var(--text)]' : ''
                   }`}
                 >
-                  {capturableEnemyCount > 0
-                    ? `Cap (${capturableEnemyCount})`
-                    : `Cap (${captureCharges})`}
+                  Capturar
                 </GameButton>
               )}
             </div>
@@ -549,11 +543,11 @@ export const GameHud: React.FC<GameHudProps> = ({
                   aria-pressed={recruitMode}
                   aria-label="Modo captura de inimigo"
                   icon={<FieldCaptureSealIcon className="w-4 h-4" />}
-                  className={`px-3 text-xs shrink-0 tabular-nums ${
+                  className={`px-3 text-xs shrink-0 ${
                     recruitMode ? 'ring-2 ring-[var(--text)]' : ''
                   }`}
                 >
-                  {capturableEnemyCount > 0 ? capturableEnemyCount : captureCharges}
+                  Capturar
                 </GameButton>
               )}
             </div>

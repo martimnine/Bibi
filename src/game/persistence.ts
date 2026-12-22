@@ -212,8 +212,20 @@ export function sanitizeSavedUnitCollection(
       instanceId = `${instanceId}-dup-${fallbackCounter++}`;
     }
 
-    const starLevel = clampStarLevel(rawUnit.starLevel);
-    const xpRaw = typeof rawUnit.xp === 'number' && Number.isFinite(rawUnit.xp) ? rawUnit.xp : 0;
+    const rawPreMatchStar = rawUnit.preMatchStarLevel;
+    const hasPreMatchStar =
+      rawPreMatchStar === 1 || rawPreMatchStar === 2 || rawPreMatchStar === 3;
+    const starLevel = clampStarLevel(
+      hasPreMatchStar ? rawPreMatchStar : rawUnit.starLevel,
+    );
+    const xpRaw =
+      hasPreMatchStar &&
+      typeof rawUnit.preMatchXp === 'number' &&
+      Number.isFinite(rawUnit.preMatchXp)
+        ? rawUnit.preMatchXp
+        : typeof rawUnit.xp === 'number' && Number.isFinite(rawUnit.xp)
+          ? rawUnit.xp
+          : 0;
     const xp = starLevel >= 3 ? 0 : Math.max(0, Math.floor(xpRaw));
     const xpToNext = getXpThresholdForStar(starLevel);
     const capturedFromWave =

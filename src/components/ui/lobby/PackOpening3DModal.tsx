@@ -58,6 +58,7 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
   const [sparks, setSparks] = useState<SparkItem[]>([]);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [dismissedCount, setDismissedCount] = useState(0);
+  const [cardFlippedInReveal, setCardFlippedInReveal] = useState(false);
   const [activeCardTilt, setActiveCardTilt] = useState<{ rx: number; ry: number; hx: number; hy: number } | null>(null);
 
   const sparkIdRef = useRef(0);
@@ -116,6 +117,7 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
     setPackSideLabel('Frente');
     setCurrentCardIndex(0);
     setDismissedCount(0);
+    setCardFlippedInReveal(false);
     setActiveCardTilt(null);
   }, [pack]);
 
@@ -225,6 +227,7 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
       if (state !== 'opened' || clickedIdx !== currentCardIndex) return;
       const nextIdx = currentCardIndex + 1;
       setDismissedCount(nextIdx);
+      setCardFlippedInReveal(false);
       setActiveCardTilt(null);
       if (nextIdx >= revealCards.length) {
         setState('summary');
@@ -681,8 +684,9 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
                 <div className="text-base font-black tracking-wider text-[#f4c95d]">
                   BIBITOPIA TD
                 </div>
-                <div className="text-[10px] leading-relaxed text-[#9aa7c2] bg-black/45 border border-white/10 rounded-[10px] px-3 py-2 max-w-[205px]">
-                  Contém 5 cartas colecionáveis. Selo oficial Estúdio Bibitopia · 1 Hit garantido no fundo do pacote.
+                <div className="text-[10px] leading-relaxed text-[#9aa7c2] bg-black/45 border border-white/10 rounded-[10px] px-3 py-2 max-w-[215px]">
+                  <p className="font-bold text-[#f4c95d] mb-1">Tabela de Probabilidades</p>
+                  <p>{pack.oddsSummary}</p>
                 </div>
                 <div
                   className="w-28 h-6 rounded opacity-55"
@@ -730,10 +734,13 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
                 .map(({ c, i }) => {
                   const isDismissed = i < dismissedCount;
                   const isCurrent = i === currentCardIndex;
+                  const flipY = isCurrent && cardFlippedInReveal ? 180 : 0;
                   const tiltTransform =
                     isCurrent && activeCardTilt
-                      ? `rotateY(${activeCardTilt.ry}deg) rotateX(${activeCardTilt.rx}deg)`
-                      : `translateY(${i * 4}px) scale(${1 - i * 0.025})`;
+                      ? `rotateY(${activeCardTilt.ry + flipY}deg) rotateX(${activeCardTilt.rx}deg)`
+                      : isCurrent && cardFlippedInReveal
+                        ? `rotateY(180deg)`
+                        : `translateY(${i * 4}px) scale(${1 - i * 0.025})`;
                   return (
                     <div
                       key={`${c.id}-${i}`}
@@ -753,7 +760,7 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
                         transformStyle: 'preserve-3d',
                         transition: isDismissed
                           ? 'transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease'
-                          : 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease',
+                          : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease',
                         transform: isDismissed
                           ? 'translateX(300px) translateY(-55px) rotateZ(22deg) scale(0.84)'
                           : tiltTransform,
@@ -765,12 +772,16 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
                         background: '#0e1422',
                       }}
                     >
-                      <div className="absolute inset-0 rounded-[16px] overflow-hidden">
+                      {/* Frente */}
+                      <div
+                        className="absolute inset-0 rounded-[16px] overflow-hidden bg-[#0e1422]"
+                        style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+                      >
                         <img
                           src={c.img}
                           alt={c.name}
                           draggable={false}
-                          className="w-full h-full object-cover block pointer-events-none"
+                          className="w-full h-full object-contain block pointer-events-none"
                         />
                         {c.hit && (
                           <div
@@ -785,6 +796,22 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
                             }}
                           />
                         )}
+                      </div>
+                      {/* Verso Oficial/Supremo durante a revelação */}
+                      <div
+                        className="absolute inset-0 rounded-[16px] overflow-hidden bg-[#090e1c]"
+                        style={{
+                          transform: 'rotateY(180deg)',
+                          backfaceVisibility: 'hidden',
+                          WebkitBackfaceVisibility: 'hidden',
+                        }}
+                      >
+                        <img
+                          src={c.backImg}
+                          alt={`Verso ${c.name}`}
+                          draggable={false}
+                          className="w-full h-full object-cover block pointer-events-none"
+                        />
                       </div>
                       {c.hit && (
                         <div
@@ -849,7 +876,7 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
                     <img
                       src={c.img}
                       alt={c.name}
-                      className="w-full aspect-[3/4] object-cover rounded-[8px] block"
+                      className="w-full aspect-[2/3] object-contain bg-[#0e1422] rounded-[8px] block"
                     />
                     <span className="block text-[11px] font-bold text-white mt-1.5 truncate">
                       {c.name}
@@ -886,6 +913,16 @@ export const PackOpening3DModal: React.FC<PackOpening3DModalProps> = ({
               Rasgar Lacre Agora
             </GameButton>
           </>
+        )}
+        {state === 'opened' && (
+          <GameButton
+            variant="primary"
+            size="md"
+            icon={<RotateCw className="w-4 h-4" />}
+            onClick={() => setCardFlippedInReveal((f) => !f)}
+          >
+            {cardFlippedInReveal ? 'Ver Frente' : 'Virar Carta (Verso)'}
+          </GameButton>
         )}
         <GameButton variant="secondary" size="md" onClick={onClose}>
           {state === 'summary' ? 'Salvar & Fechar' : 'Fechar'}

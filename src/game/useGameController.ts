@@ -27,7 +27,7 @@ import {
 } from './actions/contractActions';
 import {
   buildStepSimulationCallbacks,
-  clearRunPowerEvolutions,
+  clearRunTemporaryUpgrades,
   createMentorTriggerState,
 } from './actions/matchLifecycle';
 import { STAGE_ORDER, STAGES, isPetUnitCategory } from './constants';
@@ -111,6 +111,8 @@ export function useGameController() {
   const [status, setStatus] = useState<GameStatus>(
     autostart ? 'playing' : 'title',
   );
+  const statusRef = useRef<GameStatus>(status);
+  statusRef.current = status;
   const [stageId, setStageId] = useState<StageId>(() =>
     resolveInitialStageId(initialSave.selectedStageId),
   );
@@ -300,20 +302,58 @@ export function useGameController() {
     [unlockedForms, activeForms, simRef, saveSnapshot],
   );
 
+  const handleSetStatus = useCallback(
+    (nextStatus: GameStatus | ((prev: GameStatus) => GameStatus)) => {
+      const prev = statusRef.current;
+      const resolved =
+        typeof nextStatus === 'function' ? nextStatus(prev) : nextStatus;
+      statusRef.current = resolved;
+      setStatus(resolved);
+      if (resolved === 'title' && prev !== 'title') {
+        const preservedUnits = clearRunTemporaryUpgrades(
+          simRef.current.ownedUnits,
+        );
+        spawnPointsRef.current = {};
+        simRef.current = createInitialSimState(stageId, preservedUnits, activeForms);
+        victoryAwardedThisRunRef.current = false;
+        setLastVictoryReward(null);
+        setOwnedUnits(preservedUnits);
+        setSelectedSlotId(null);
+        setRescueSelection(null);
+        setDeferredXpUpgradeKeys([]);
+        setDeferredPowerEvoIds([]);
+        setRecruitMode(false);
+        setAutoWave(false);
+        setMentorMessage(null);
+        syncUiFromSim(true);
+      }
+    },
+    [
+      stageId,
+      activeForms,
+      simRef,
+      setOwnedUnits,
+      setRecruitMode,
+      setAutoWave,
+      setMentorMessage,
+      syncUiFromSim,
+    ],
+  );
+
   const handleStartGame = useCallback(() => {
     soundEngine.playTap();
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-    setStatus('playing');
+    handleSetStatus('playing');
     setActiveTab('play');
-  }, [setActiveTab]);
+  }, [handleSetStatus, setActiveTab]);
 
   const handleRestartGame = useCallback(
     (targetStageId: StageId = stageId) => {
       soundEngine.playTap();
       const safeStageId = STAGES[targetStageId] ? targetStageId : DEFAULT_STAGE_ID;
-      const preservedUnits = clearRunPowerEvolutions(simRef.current.ownedUnits);
+      const preservedUnits = clearRunTemporaryUpgrades(simRef.current.ownedUnits);
       spawnPointsRef.current = {};
       simRef.current = createInitialSimState(safeStageId, preservedUnits, activeForms);
       mentorTriggeredRef.current = createMentorTriggerState(true);
@@ -333,7 +373,7 @@ export function useGameController() {
       setAutoWave(false);
       setMentorMessage(null);
       if (status !== 'title') {
-        setStatus('playing');
+        handleSetStatus('playing');
         setActiveTab('play');
       }
       syncUiFromSim(true);
@@ -341,6 +381,7 @@ export function useGameController() {
     [
       stageId,
       status,
+      handleSetStatus,
       activeForms,
       simRef,
       teamUnitIds,
@@ -359,7 +400,7 @@ export function useGameController() {
     (targetStageId: StageId, startPlaying = false) => {
       if (!STAGES[targetStageId]) return;
       soundEngine.playTap();
-      const preservedUnits = clearRunPowerEvolutions(simRef.current.ownedUnits);
+      const preservedUnits = clearRunTemporaryUpgrades(simRef.current.ownedUnits);
       spawnPointsRef.current = {};
       simRef.current = createInitialSimState(targetStageId, preservedUnits, activeForms);
       mentorTriggeredRef.current = createMentorTriggerState(false);
@@ -800,7 +841,7 @@ export function useGameController() {
 
   useMatchEffects({
     status,
-    setStatus,
+    setStatus: handleSetStatus,
     stageId,
     mentorEnabled,
     mentorTriggeredRef,
@@ -872,10 +913,12 @@ export function useGameController() {
 
   const handlePromoteUnit = useCallback(
     (instanceId: string) => {
+      const isTemporaryMatchPromotion = statusRef.current !== 'title';
       const res = promoteUnitAction(
         simRef.current,
         instanceId,
         mentorTriggeredRef.current.firstSynergyOrEvolve,
+        { temporary: isTemporaryMatchPromotion },
       );
       if (!res.promoted) return;
       soundEngine.playEvolve();
@@ -883,7 +926,9 @@ export function useGameController() {
         mentorTriggeredRef.current.firstSynergyOrEvolve = true;
       }
       if (res.mentor) pushMentor(res.mentor);
-      saveSnapshot({ nextOwnedUnits: [...simRef.current.ownedUnits] });
+      if (!isTemporaryMatchPromotion) {
+        saveSnapshot({ nextOwnedUnits: [...simRef.current.ownedUnits] });
+      }
       syncUiFromSim(true);
     },
     [simRef, pushMentor, saveSnapshot, syncUiFromSim],
@@ -1376,7 +1421,7 @@ export function useGameController() {
             );
           },
           onGameOver: () => {
-            simRef.current.ownedUnits = clearRunPowerEvolutions(
+            simRef.current.ownedUnits = clearRunTemporaryUpgrades(
               simRef.current.ownedUnits,
             );
             const lossRes = recordRunGameOverLoss({
@@ -1392,7 +1437,7 @@ export function useGameController() {
                 nextOwnedUnits: [...simRef.current.ownedUnits],
               });
             }
-            setStatus('gameover');
+            handleSetStatus('gameover');
           },
           onVictory: (nextUnlockIndex) => {
             setStatus('victory');
@@ -1552,7 +1597,7 @@ export function useGameController() {
     isSoftwareGl,
     isDevMode,
     status,
-    setStatus,
+    setStatus: handleSetStatus,
     stageId,
     nextStageId,
     maxUnlockedIndex,

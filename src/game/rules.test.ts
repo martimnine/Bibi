@@ -24,6 +24,15 @@ import {
   sendToTeamFromStudioAction,
   setTargetingAction,
 } from './actions/matchActions';
+import {
+  clearRunGoldPromotions,
+  clearRunTemporaryUpgrades,
+} from './actions/matchLifecycle';
+import {
+  SAVE_STORAGE_KEY,
+  migrateRawSaveData,
+  persistProgressSave,
+} from './persistence';
 import { createInitialSimState } from './simulation/initState';
 import { stepEnemiesAndParticles } from './simulation/stepEnemies';
 import {
@@ -483,4 +492,99 @@ test('capturable enemies cannot be granted for free from Studio and direct targe
     sim.placedTowers.find((t) => t.slotId === placed.towerId)?.targeting,
     'close',
   );
+});
+
+test('in-match gold promotions boost stars temporarily and revert on match exit/loss/reset while XP evolutions remain permanent', () => {
+  const sim = createInitialSimState('kenney-valley');
+  sim.gold = 400;
+  const team = sim.ownedUnits.slice(0, 6).map((u) => u.instanceId);
+  const goldUnit = sim.ownedUnits[0];
+  const xpUnit = sim.ownedUnits[1];
+  const outOfMatchUnit = sim.ownedUnits[2];
+
+  // Give goldUnit some pre-match XP and place it as a tower
+  goldUnit.xp = 45;
+  const buildCell = STAGES[sim.stageId].gridLayout.cells.find((c) => c.kind === 'build');
+  assert.ok(buildCell);
+  const [bx, bz] = gridCellToWorld(buildCell.col, buildCell.row, STAGES[sim.stageId].gridLayout);
+  const placed = placeTowerAtAction(sim, goldUnit.instanceId, team, bx, bz, true);
+  assert.equal(placed.placed, true);
+  sim.gold = 400;
+
+  // Promote placed tower with match gold: 1★ -> 2★ -> 3★
+  assert.equal(promoteUnitAction(sim, goldUnit.instanceId, true, { temporary: true }).promoted, true);
+  assert.equal(sim.ownedUnits[0].starLevel, 2);
+  assert.equal(sim.ownedUnits[0].preMatchStarLevel, 1);
+  assert.equal(sim.ownedUnits[0].preMatchXp, 45);
+  assert.equal(sim.gold, 400 - PROMOTE_TIER2_COST);
+
+  assert.equal(promoteUnitAction(sim, goldUnit.instanceId, true, { temporary: true }).promoted, true);
+  assert.equal(sim.ownedUnits[0].starLevel, 3);
+  assert.equal(sim.ownedUnits[0].preMatchStarLevel, 1);
+  assert.equal(sim.gold, 400 - PROMOTE_TIER2_COST - PROMOTE_TIER3_COST);
+
+  // XP evolution on xpUnit should remain permanent
+  const xpGain = applyUnitXp(xpUnit, 100);
+  sim.ownedUnits[1] = xpGain.updated;
+  assert.equal(evolveUnitByXpAction(sim, xpUnit.instanceId, true).evolved, true);
+  assert.equal(sim.ownedUnits[1].starLevel, 2);
+  assert.equal(sim.ownedUnits[1].preMatchStarLevel, undefined);
+
+  // Out-of-match promotion ({ temporary: false }) should also remain permanent
+  assert.equal(promoteUnitAction(sim, outOfMatchUnit.instanceId, true, { temporary: false }).promoted, true);
+  assert.equal(sim.ownedUnits[2].starLevel, 2);
+  assert.equal(sim.ownedUnits[2].preMatchStarLevel, undefined);
+
+  // Persistence must omit temporary in-match gold promotion while saving permanent XP & out-of-match evolutions
+  const mem = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      mem.set(k, v);
+    },
+  };
+  assert.equal(
+    persistProgressSave(
+      {
+        maxUnlockedIndex: 1,
+        selectedStageId: 'kenney-valley',
+        savedCollection: {
+          ownedUnits: sim.ownedUnits,
+          teamUnitIds: team,
+        },
+      },
+      storage,
+    ),
+    true,
+  );
+  const reloaded = migrateRawSaveData(mem.get(SAVE_STORAGE_KEY) ?? null, null);
+  const savedGoldUnit = reloaded.savedCollection?.ownedUnits.find(
+    (u) => u.instanceId === goldUnit.instanceId,
+  );
+  const savedXpUnit = reloaded.savedCollection?.ownedUnits.find(
+    (u) => u.instanceId === xpUnit.instanceId,
+  );
+  const savedOutOfMatchUnit = reloaded.savedCollection?.ownedUnits.find(
+    (u) => u.instanceId === outOfMatchUnit.instanceId,
+  );
+  assert.equal(savedGoldUnit?.starLevel, 1);
+  assert.equal(savedGoldUnit?.xp, 45);
+  assert.equal(savedGoldUnit?.xpToNext, 100);
+  assert.equal(savedGoldUnit?.preMatchStarLevel, undefined);
+  assert.equal(savedXpUnit?.starLevel, 2);
+  assert.equal(savedOutOfMatchUnit?.starLevel, 2);
+
+  // Losing, quitting to lobby, or restarting stage clears temporary gold promotions
+  const reverted = clearRunTemporaryUpgrades(sim.ownedUnits);
+  const revertedGoldUnit = reverted.find((u) => u.instanceId === goldUnit.instanceId);
+  const revertedXpUnit = reverted.find((u) => u.instanceId === xpUnit.instanceId);
+  assert.equal(revertedGoldUnit?.starLevel, 1);
+  assert.equal(revertedGoldUnit?.xp, 45);
+  assert.equal(revertedGoldUnit?.xpToNext, 100);
+  assert.equal('preMatchStarLevel' in (revertedGoldUnit ?? {}), false);
+  assert.equal('preMatchXp' in (revertedGoldUnit ?? {}), false);
+  assert.equal(revertedXpUnit?.starLevel, 2);
+
+  // clearRunGoldPromotions leaves non-promoted units untouched
+  assert.equal(clearRunGoldPromotions(reverted).find((u) => u.instanceId === xpUnit.instanceId)?.starLevel, 2);
 });

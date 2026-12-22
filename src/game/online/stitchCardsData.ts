@@ -1,4 +1,6 @@
 export type StitchCardGroup = 'ally' | 'enemy';
+export type StitchCardCollection = 'classic' | 'expansion';
+export type StitchCardRarityTier = 'base' | 'ex' | 'full_art' | 'crown';
 
 export interface StitchCardDef {
   id: string;
@@ -7,11 +9,25 @@ export interface StitchCardDef {
   badge: string;
   accent: string;
   group: StitchCardGroup;
+  collection: StitchCardCollection;
+  char?: string;
+  rarityTier: StitchCardRarityTier;
   img: string;
 }
 
+export const CARD_BACK_OFICIAL_URL = '/assets/cards/backs/verso_oficial.png';
+export const CARD_BACK_SUPREMO_URL = '/assets/cards/backs/verso_supremo.png';
+
+export function isSupremeCardBadge(badge: string): boolean {
+  return /(FAROL|VIGIA|ELITE|CHEFE|EX|CROWN|DOURADA|SUPREMO|♛|◆◆◆◆)/i.test(badge);
+}
+
+export function getStitchCardBackUrl(badge: string): string {
+  return isSupremeCardBadge(badge) ? CARD_BACK_SUPREMO_URL : CARD_BACK_OFICIAL_URL;
+}
+
 export const STITCH_CARDS: readonly StitchCardDef[] = [
-  // 18 Guardiões & Heróis (Aliados)
+  // ================= COLEÇÃO CLÁSSICA + PILOTO LAMPARIM (31) =================
   {
     id: 'penumbrim',
     name: 'Penumbrim',
@@ -19,6 +35,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'VIGIA • PV 280',
     accent: '#2de2e6',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'ex',
     img: '/assets/cards/stitch/penumbrim.png',
   },
   {
@@ -28,7 +46,58 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'FAROL • PV 320',
     accent: '#f4a236',
     group: 'ally',
+    collection: 'classic',
+    char: 'lamparim',
+    rarityTier: 'crown',
     img: '/assets/cards/stitch/lamparim.png',
+  },
+  {
+    id: 'lamparim_r1',
+    name: 'Lamparim (◆ Base)',
+    sub: 'Base • Catálogo',
+    badge: '◆ BASE • PV 120',
+    accent: '#9a8bb8',
+    group: 'ally',
+    collection: 'classic',
+    char: 'lamparim',
+    rarityTier: 'base',
+    img: '/assets/cards/stitch/lamparim_r1.png',
+  },
+  {
+    id: 'lamparim_r2',
+    name: 'Lamparim EX (◆◆◆◆)',
+    sub: 'Combate Pop-out',
+    badge: '◆◆◆◆ EX • PV 280',
+    accent: '#ff7a2f',
+    group: 'ally',
+    collection: 'classic',
+    char: 'lamparim',
+    rarityTier: 'ex',
+    img: '/assets/cards/stitch/lamparim_r2.png',
+  },
+  {
+    id: 'lamparim_r3',
+    name: 'Lamparim (★ Habitat)',
+    sub: 'Ilustração Rara',
+    badge: '★ FULL ART • PV 160',
+    accent: '#b58cff',
+    group: 'ally',
+    collection: 'classic',
+    char: 'lamparim',
+    rarityTier: 'full_art',
+    img: '/assets/cards/stitch/lamparim_r3.png',
+  },
+  {
+    id: 'lamparim_r4',
+    name: 'Lamparim (♛ Dourado)',
+    sub: 'Troféu Supremo',
+    badge: '♛ CROWN • PV 320',
+    accent: '#f4c95d',
+    group: 'ally',
+    collection: 'classic',
+    char: 'lamparim',
+    rarityTier: 'crown',
+    img: '/assets/cards/stitch/lamparim_r4.png',
   },
   {
     id: 'cipoalho',
@@ -37,6 +106,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 110',
     accent: '#49d17c',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/cipoalho.png',
   },
   {
@@ -46,6 +117,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 120',
     accent: '#38bdf8',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/conchelo.png',
   },
   {
@@ -55,6 +128,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 90',
     accent: '#facc15',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/zunzal.png',
   },
   {
@@ -64,6 +139,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'VIGIA • PV 250',
     accent: '#34d399',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'ex',
     img: '/assets/cards/stitch/bumbatu.png',
   },
   {
@@ -73,6 +150,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 100',
     accent: '#5eead4',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/birutim.png',
   },
   {
@@ -82,6 +161,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 130',
     accent: '#93c5fd',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/nevoar.png',
   },
   {
@@ -91,6 +172,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 140',
     accent: '#fbbf24',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/cofrelo.png',
   },
   {
@@ -100,6 +183,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 100',
     accent: '#fb923c',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/dobrim.png',
   },
   {
@@ -109,6 +194,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'VIGIA • PV 260',
     accent: '#a78bfa',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'ex',
     img: '/assets/cards/stitch/lunalito.png',
   },
   {
@@ -118,6 +205,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'VIGIA • PV 240',
     accent: '#c084fc',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'ex',
     img: '/assets/cards/stitch/pactario.png',
   },
   {
@@ -127,6 +216,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 150',
     accent: '#67e8f9',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/quartzico.png',
   },
   {
@@ -136,6 +227,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 110',
     accent: '#22d3ee',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/marulhinho.png',
   },
   {
@@ -145,6 +238,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 100',
     accent: '#f472b6',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/melirio.png',
   },
   {
@@ -154,6 +249,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'BASE • PV 120',
     accent: '#a855f7',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/alquimista.png',
   },
   {
@@ -163,6 +260,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'FAROL • PV 290',
     accent: '#38bdf8',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'crown',
     img: '/assets/cards/stitch/prismara.png',
   },
   {
@@ -172,6 +271,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'FAROL • PV 270',
     accent: '#4ade80',
     group: 'ally',
+    collection: 'classic',
+    rarityTier: 'crown',
     img: '/assets/cards/stitch/potira.png',
   },
 
@@ -183,6 +284,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'INVASOR • PV 70',
     accent: '#a855f7',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/tiquim.png',
   },
   {
@@ -192,6 +295,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'INVASOR • PV 90',
     accent: '#818cf8',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/assovio.png',
   },
   {
@@ -201,6 +306,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'INVASOR • PV 170',
     accent: '#94a3b8',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/lajota.png',
   },
   {
@@ -210,6 +317,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'CHEFE • PV 340',
     accent: '#ef476f',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'crown',
     img: '/assets/cards/stitch/bordao.png',
   },
   {
@@ -219,6 +328,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'INVASOR • PV 110',
     accent: '#f97316',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/berranteiro.png',
   },
   {
@@ -228,6 +339,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'INVASOR • PV 100',
     accent: '#64748b',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/desatador.png',
   },
   {
@@ -237,6 +350,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'INVASOR • PV 160',
     accent: '#ef4444',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/escudeco.png',
   },
   {
@@ -246,6 +361,8 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'ELITE • PV 280',
     accent: '#fb7185',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'ex',
     img: '/assets/cards/stitch/quebra_selo.png',
   },
   {
@@ -255,7 +372,310 @@ export const STITCH_CARDS: readonly StitchCardDef[] = [
     badge: 'INVASOR • PV 90',
     accent: '#84cc16',
     group: 'enemy',
+    collection: 'classic',
+    rarityTier: 'base',
     img: '/assets/cards/stitch/rastreiro.png',
+  },
+
+  // ================= EXPANSÃO NOVOS GUARDIÕES (24 CARTAS) =================
+  // Bruce (4)
+  {
+    id: 'bruce_r2',
+    name: 'Bruce EX (◆◆◆◆)',
+    sub: 'Salto Furtivo Pop-out',
+    badge: '◆◆◆◆ EX • PV 260',
+    accent: '#c084fc',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'bruce',
+    rarityTier: 'ex',
+    img: '/assets/cards/stitch/bruce_r2.png',
+  },
+  {
+    id: 'bruce_r1',
+    name: 'Bruce (◆ Base)',
+    sub: 'Olhar Noturno',
+    badge: '◆ BASE • PV 130',
+    accent: '#a78bfa',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'bruce',
+    rarityTier: 'base',
+    img: '/assets/cards/stitch/bruce_r1.png',
+  },
+  {
+    id: 'bruce_r3',
+    name: 'Bruce (★ Vigília)',
+    sub: 'Ilustração Rara',
+    badge: '★ FULL ART • PV 160',
+    accent: '#f59e0b',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'bruce',
+    rarityTier: 'full_art',
+    img: '/assets/cards/stitch/bruce_r3.png',
+  },
+  {
+    id: 'bruce_r4',
+    name: 'Bruce (♛ Dourado)',
+    sub: 'Soberano da Noite',
+    badge: '♛ CROWN • PV 290',
+    accent: '#f4c95d',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'bruce',
+    rarityTier: 'crown',
+    img: '/assets/cards/stitch/bruce_r4.png',
+  },
+
+  // Kiba (4)
+  {
+    id: 'kiba_r2',
+    name: 'Kiba EX (◆◆◆◆)',
+    sub: 'Latido Sísmico Pop-out',
+    badge: '◆◆◆◆ EX • PV 270',
+    accent: '#22c55e',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'kiba',
+    rarityTier: 'ex',
+    img: '/assets/cards/stitch/kiba_r2.png',
+  },
+  {
+    id: 'kiba_r1',
+    name: 'Kiba (◆ Base)',
+    sub: 'Faro de Guarda',
+    badge: '◆ BASE • PV 140',
+    accent: '#4ade80',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'kiba',
+    rarityTier: 'base',
+    img: '/assets/cards/stitch/kiba_r1.png',
+  },
+  {
+    id: 'kiba_r3',
+    name: 'Kiba (★ Companhia)',
+    sub: 'Ilustração Rara',
+    badge: '★ FULL ART • PV 170',
+    accent: '#facc15',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'kiba',
+    rarityTier: 'full_art',
+    img: '/assets/cards/stitch/kiba_r3.png',
+  },
+  {
+    id: 'kiba_r4',
+    name: 'Kiba (♛ Dourado)',
+    sub: 'Bastião Dourado',
+    badge: '♛ CROWN • PV 300',
+    accent: '#f4c95d',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'kiba',
+    rarityTier: 'crown',
+    img: '/assets/cards/stitch/kiba_r4.png',
+  },
+
+  // Ferro Duro (4)
+  {
+    id: 'ferro_duro_r2',
+    name: 'Ferro Duro EX (◆◆◆◆)',
+    sub: 'Aperto Hidráulico',
+    badge: '◆◆◆◆ EX • PV 310',
+    accent: '#2de2e6',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'ferro_duro',
+    rarityTier: 'ex',
+    img: '/assets/cards/stitch/ferro_duro_r2.png',
+  },
+  {
+    id: 'ferro_duro_r1',
+    name: 'Ferro Duro (◆ Base)',
+    sub: 'Blindagem & Recarga',
+    badge: '◆ BASE • PV 180',
+    accent: '#94a3b8',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'ferro_duro',
+    rarityTier: 'base',
+    img: '/assets/cards/stitch/ferro_duro_r1.png',
+  },
+  {
+    id: 'ferro_duro_r3',
+    name: 'Ferro Duro (★ Forja)',
+    sub: 'Ilustração Rara',
+    badge: '★ FULL ART • PV 200',
+    accent: '#38bdf8',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'ferro_duro',
+    rarityTier: 'full_art',
+    img: '/assets/cards/stitch/ferro_duro_r3.png',
+  },
+  {
+    id: 'ferro_duro_r4',
+    name: 'Ferro Duro (♛ Dourado)',
+    sub: 'Fortaleza Suprema',
+    badge: '♛ CROWN • PV 340',
+    accent: '#f4c95d',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'ferro_duro',
+    rarityTier: 'crown',
+    img: '/assets/cards/stitch/ferro_duro_r4.png',
+  },
+
+  // Arqueiro (4)
+  {
+    id: 'arqueiro_r2',
+    name: 'Arqueiro EX (◆◆◆◆)',
+    sub: 'Chuva de Flechas',
+    badge: '◆◆◆◆ EX • PV 250',
+    accent: '#4ade80',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'arqueiro',
+    rarityTier: 'ex',
+    img: '/assets/cards/stitch/arqueiro_r2.png',
+  },
+  {
+    id: 'arqueiro_r1',
+    name: 'Arqueiro (◆ Base)',
+    sub: 'Mira Precisa',
+    badge: '◆ BASE • PV 120',
+    accent: '#86efac',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'arqueiro',
+    rarityTier: 'base',
+    img: '/assets/cards/stitch/arqueiro_r1.png',
+  },
+  {
+    id: 'arqueiro_r3',
+    name: 'Arqueiro (★ Copa)',
+    sub: 'Ilustração Rara',
+    badge: '★ FULL ART • PV 150',
+    accent: '#a78bfa',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'arqueiro',
+    rarityTier: 'full_art',
+    img: '/assets/cards/stitch/arqueiro_r3.png',
+  },
+  {
+    id: 'arqueiro_r4',
+    name: 'Arqueiro (♛ Dourado)',
+    sub: 'Vento Soberano',
+    badge: '♛ CROWN • PV 280',
+    accent: '#f4c95d',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'arqueiro',
+    rarityTier: 'crown',
+    img: '/assets/cards/stitch/arqueiro_r4.png',
+  },
+
+  // Lastril (4)
+  {
+    id: 'lastril_r2',
+    name: 'Lastril EX (◆◆◆◆)',
+    sub: 'Eco Ressonante',
+    badge: '◆◆◆◆ EX • PV 280',
+    accent: '#fb923c',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'lastril',
+    rarityTier: 'ex',
+    img: '/assets/cards/stitch/lastril_r2.png',
+  },
+  {
+    id: 'lastril_r1',
+    name: 'Lastril (◆ Base)',
+    sub: 'Barreira Geométrica',
+    badge: '◆ BASE • PV 150',
+    accent: '#f59e0b',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'lastril',
+    rarityTier: 'base',
+    img: '/assets/cards/stitch/lastril_r1.png',
+  },
+  {
+    id: 'lastril_r3',
+    name: 'Lastril (★ Terraço)',
+    sub: 'Ilustração Rara',
+    badge: '★ FULL ART • PV 170',
+    accent: '#fbbf24',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'lastril',
+    rarityTier: 'full_art',
+    img: '/assets/cards/stitch/lastril_r3.png',
+  },
+  {
+    id: 'lastril_r4',
+    name: 'Lastril (♛ Dourado)',
+    sub: 'Domo Eterno',
+    badge: '♛ CROWN • PV 310',
+    accent: '#f4c95d',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'lastril',
+    rarityTier: 'crown',
+    img: '/assets/cards/stitch/lastril_r4.png',
+  },
+
+  // Vígor (4)
+  {
+    id: 'vigor_r2',
+    name: 'Vígor EX (◆◆◆◆)',
+    sub: 'Construto Vivo',
+    badge: '◆◆◆◆ EX • PV 290',
+    accent: '#2de2e6',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'vigor',
+    rarityTier: 'ex',
+    img: '/assets/cards/stitch/vigor_r2.png',
+  },
+  {
+    id: 'vigor_r1',
+    name: 'Vígor (◆ Base)',
+    sub: 'Visor Prismático',
+    badge: '◆ BASE • PV 150',
+    accent: '#38bdf8',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'vigor',
+    rarityTier: 'base',
+    img: '/assets/cards/stitch/vigor_r1.png',
+  },
+  {
+    id: 'vigor_r3',
+    name: 'Vígor (★ Vigília)',
+    sub: 'Ilustração Rara',
+    badge: '★ FULL ART • PV 180',
+    accent: '#67e8f9',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'vigor',
+    rarityTier: 'full_art',
+    img: '/assets/cards/stitch/vigor_r3.png',
+  },
+  {
+    id: 'vigor_r4',
+    name: 'Vígor (♛ Dourado)',
+    sub: 'Égide do Farol',
+    badge: '♛ CROWN • PV 320',
+    accent: '#f4c95d',
+    group: 'ally',
+    collection: 'expansion',
+    char: 'vigor',
+    rarityTier: 'crown',
+    img: '/assets/cards/stitch/vigor_r4.png',
   },
 ] as const;
 

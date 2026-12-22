@@ -105,6 +105,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
     useState<CollectibleGuardianCard | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [cardFlipped, setCardFlipped] = useState(false);
+  const [cardFlipNonce, setCardFlipNonce] = useState(0);
   const [packFeedback, setPackFeedback] = useState<string | null>(null);
   const [showcase3DCard, setShowcase3DCard] =
     useState<CollectibleGuardianCard | null>(null);
@@ -658,7 +659,7 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                         })}
                       </div>
 
-                      <div className="space-y-2 pt-1">
+                      <div className="space-y-2 pt-1 max-h-72 overflow-y-auto pr-1">
                         {STITCH_PACKS.map((pack) => {
                           const canAfford =
                             !onSpendCentelhas || centelhas >= pack.costCentelhas;
@@ -724,14 +725,21 @@ export const OnlineArenaModal: React.FC<OnlineArenaModalProps> = ({
                             <StitchCard3D
                               card={stitchMatch}
                               size="sm"
-                              flipped={cardFlipped}
-                              onToggleFlip={() => setCardFlipped((f) => !f)}
+                              flipNonce={cardFlipNonce}
+                              onSideChange={(side) => setCardFlipped(side === 'Verso')}
+                              onToggleFlip={() => {
+                                setCardFlipped((f) => !f);
+                                setCardFlipNonce((n) => n + 1);
+                              }}
                             />
                             <div className="flex items-center justify-center gap-2 flex-wrap w-full">
                               <GameButton
                                 variant="secondary"
                                 size="md"
-                                onClick={() => setCardFlipped((f) => !f)}
+                                onClick={() => {
+                                  setCardFlipped((f) => !f);
+                                  setCardFlipNonce((n) => n + 1);
+                                }}
                               >
                                 {cardFlipped ? 'Ver Frente' : 'Virar Verso'}
                               </GameButton>

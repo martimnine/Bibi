@@ -409,6 +409,7 @@ export function promoteUnitAction(
   s: SimState,
   instanceId: string,
   alreadyShownFirstEvolve: boolean,
+  options?: { temporary?: boolean },
 ): {
   promoted: boolean;
   markedFirstEvolve: boolean;
@@ -422,15 +423,24 @@ export function promoteUnitAction(
     unit.starLevel === 1 ? PROMOTE_TIER2_COST : PROMOTE_TIER3_COST;
   if (s.gold < cost) return { promoted: false, markedFirstEvolve: false };
 
+  const temporary = options?.temporary ?? true;
   s.gold -= cost;
   const nextStar = (unit.starLevel + 1) as 2 | 3;
   const nextThreshold = getXpThresholdForStar(nextStar);
-  s.ownedUnits[idx] = {
+  const nextUnit: OwnedUnit = {
     ...unit,
     starLevel: nextStar,
     xp: 0,
     xpToNext: nextThreshold,
   };
+  if (temporary) {
+    nextUnit.preMatchStarLevel = unit.preMatchStarLevel ?? unit.starLevel;
+    nextUnit.preMatchXp = unit.preMatchXp ?? unit.xp;
+  } else {
+    delete nextUnit.preMatchStarLevel;
+    delete nextUnit.preMatchXp;
+  }
+  s.ownedUnits[idx] = nextUnit;
 
   if (s.unitHealthByInstanceId[instanceId]) {
     getOrInitGuardianHealth(s, instanceId, unit.characterId, nextStar);
@@ -492,12 +502,21 @@ export function evolveUnitByXpAction(
   const nextThreshold = getXpThresholdForStar(nextStar);
   const remainingXp =
     nextStar === 3 ? 0 : Math.max(0, unit.xp - unit.xpToNext);
-  s.ownedUnits[idx] = {
+  const nextPreMatchStarLevel =
+    unit.preMatchStarLevel !== undefined
+      ? (Math.min(3, unit.preMatchStarLevel + 1) as 1 | 2 | 3)
+      : undefined;
+  const nextUnit: OwnedUnit = {
     ...unit,
     starLevel: nextStar,
     xp: remainingXp,
     xpToNext: nextThreshold,
   };
+  if (nextPreMatchStarLevel !== undefined) {
+    nextUnit.preMatchStarLevel = nextPreMatchStarLevel;
+    nextUnit.preMatchXp = nextPreMatchStarLevel === 3 ? 0 : remainingXp;
+  }
+  s.ownedUnits[idx] = nextUnit;
 
   if (s.unitHealthByInstanceId[instanceId]) {
     getOrInitGuardianHealth(s, instanceId, unit.characterId, nextStar);

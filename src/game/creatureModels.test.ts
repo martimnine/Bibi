@@ -521,8 +521,10 @@ test('Cipoalho V3 (3★ Ápice) builds distinct 3D model, stays grounded <= 5000
   );
 });
 
-test('marulhinho uses original procedural 3D model by default', () => {
-  assert.strictEqual(hasBundledCreatureGlb('marulhinho'), false);
+test('lamparim, marulhinho, and melirio use bundled animated 3D GLB models by default', () => {
+  assert.strictEqual(hasBundledCreatureGlb('lamparim'), true);
+  assert.strictEqual(hasBundledCreatureGlb('marulhinho'), true);
+  assert.strictEqual(hasBundledCreatureGlb('melirio'), true);
 });
 
 test('all 13 camp-form guardians build cleanly at formLevel 1, 2, and 3 with distinct V2/V3 meshes', () => {

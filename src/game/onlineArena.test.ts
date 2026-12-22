@@ -30,6 +30,13 @@ import {
   startTftCombatPhase,
   stepTftCombatRound,
 } from './online/onlineArenaConfig';
+import {
+  CARD_BACK_OFICIAL_URL,
+  CARD_BACK_SUPREMO_URL,
+  STITCH_CARDS,
+  getStitchCardBackUrl,
+} from './online/stitchCardsData';
+import { STITCH_PACKS } from './online/stitchPacksData';
 import type { OwnedUnit } from '../types/game';
 
 const OWNED_ROSTER: OwnedUnit[] = [
@@ -335,4 +342,40 @@ test('collectible guardian cards have 100% total across 6 rarities and Centelhas
   assert.equal(getCardArchetype('cipoalho'), 'base');
   assert.ok(album.some((c) => c.characterId === 'prismara'));
   assert.ok(album.some((c) => c.characterId === 'bordao' && c.isBoss));
+});
+
+test('stitch 3D card & pack catalog covers 55 cards, 8 packs, official/supreme backs, and existing assets', () => {
+  assert.equal(STITCH_CARDS.length, 55);
+  assert.equal(STITCH_PACKS.length, 8);
+
+  const publicDir = path.resolve(process.cwd(), 'public');
+  assert.ok(
+    fs.existsSync(path.join(publicDir, CARD_BACK_OFICIAL_URL.replace(/^\//, ''))),
+    'verso_oficial.png missing',
+  );
+  assert.ok(
+    fs.existsSync(path.join(publicDir, CARD_BACK_SUPREMO_URL.replace(/^\//, ''))),
+    'verso_supremo.png missing',
+  );
+
+  for (const card of STITCH_CARDS) {
+    const assetPath = path.join(publicDir, card.img.replace(/^\//, ''));
+    assert.ok(fs.existsSync(assetPath), `Missing card asset: ${card.img}`);
+  }
+
+  for (const pack of STITCH_PACKS) {
+    const assetPath = path.join(publicDir, pack.img.replace(/^\//, ''));
+    assert.ok(fs.existsSync(assetPath), `Missing pack asset: ${pack.img}`);
+    assert.equal(pack.pool.length, 5);
+    assert.ok(pack.oddsSummary.length >= 2);
+  }
+
+  assert.equal(getStitchCardBackUrl('◆ Base'), CARD_BACK_OFICIAL_URL);
+  assert.equal(getStitchCardBackUrl('★ Full Art'), CARD_BACK_OFICIAL_URL);
+  assert.equal(getStitchCardBackUrl('Invasor'), CARD_BACK_OFICIAL_URL);
+  assert.equal(getStitchCardBackUrl('◆◆◆◆ EX'), CARD_BACK_SUPREMO_URL);
+  assert.equal(getStitchCardBackUrl('♛ Dourada'), CARD_BACK_SUPREMO_URL);
+  assert.equal(getStitchCardBackUrl('Farol'), CARD_BACK_SUPREMO_URL);
+  assert.equal(getStitchCardBackUrl('Vigia'), CARD_BACK_SUPREMO_URL);
+  assert.equal(getStitchCardBackUrl('Chefe'), CARD_BACK_SUPREMO_URL);
 });

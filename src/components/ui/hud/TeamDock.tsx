@@ -96,6 +96,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
     unitId: string | undefined,
     idx: number,
     isSpecialSlot: boolean,
+    isPetSlot = false,
   ) => {
     const unit = unitId
       ? ownedUnits.find((u) => u.instanceId === unitId)
@@ -138,29 +139,58 @@ export const TeamDock: React.FC<TeamDockProps> = ({
       ? Math.max(0, Math.min(1, shieldCurrent / shieldMax))
       : 0;
     const xpUpgradeReady = Boolean(
-      unit &&
-        (isUnitXpUpgradeReady(unit) ||
-          upgradeReadyUnitIds.includes(unit.instanceId)),
+      unit && upgradeReadyUnitIds.includes(unit.instanceId),
     );
+
+    const portraitSize = isVertical
+      ? isSpecialSlot && !isPetSlot
+        ? 40
+        : 48
+      : isSpecialSlot && !isPetSlot
+        ? 38
+        : 44;
 
     if (!unit || !def) {
       return (
         <div
-          key={`${isSpecialSlot ? 'sp' : 'nm'}-empty-${idx}`}
+          key={`${isPetSlot ? 'pt' : isSpecialSlot ? 'sp' : 'nm'}-empty-${idx}`}
           className={`${
             isSpecialSlot
               ? isVertical
-                ? 'btd-landscape-dock-special-slot min-h-[48px] border-[var(--secondary)]/50 bg-[var(--panel-dark)]/70 text-[var(--secondary)]/70'
-                : 'min-h-[52px] border-[var(--secondary)]/50 bg-[var(--panel-dark)]/70 text-[var(--secondary)]/70'
+                ? 'btd-landscape-dock-special-slot min-h-[56px]'
+                : 'min-h-[60px]'
               : isVertical
-                ? 'btd-landscape-dock-slot min-h-[60px] border-[var(--text-muted)]/35 bg-[var(--panel-dark)]/60 text-[var(--text-muted)]/50'
-                : 'min-h-[64px] border-[var(--text-muted)]/35 bg-[var(--panel-dark)]/60 text-[var(--text-muted)]/50'
-          } rounded-[12px] border-2 border-dashed flex items-center justify-center text-[10px] font-kit-display select-none`}
+                ? 'btd-landscape-dock-slot min-h-[68px]'
+                : 'min-h-[68px] min-w-[66px] shrink-0 snap-start'
+          } flex flex-col items-center justify-center gap-1 select-none`}
         >
-          {isSpecialSlot ? `E${idx + 1}` : '—'}
+          <div
+            className={`rounded-full border-2 border-dashed flex items-center justify-center text-[10px] font-kit-display ${
+              isSpecialSlot
+                ? 'w-10 h-10 border-[var(--secondary)]/40 bg-[var(--panel-dark)]/40 text-[var(--secondary)]/60'
+                : 'w-12 h-12 border-[var(--text-muted)]/30 bg-[var(--panel-dark)]/40 text-[var(--text-muted)]/45'
+            }`}
+          >
+            {isPetSlot ? 'Pet' : isSpecialSlot ? `E${idx + 1}` : '—'}
+          </div>
         </div>
       );
     }
+
+    const isPetRow = isVertical && isPetSlot;
+    const ringClass = isIncapacitated
+      ? 'border-[var(--danger)]/85'
+      : isSelected
+        ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/50 shadow-[0_0_14px_rgba(232,163,23,0.35)]'
+        : isPlaced
+          ? xpUpgradeReady
+            ? 'border-[var(--primary)]/90'
+            : 'border-[var(--success)]/85'
+          : xpUpgradeReady
+            ? 'border-[var(--primary)]/85'
+            : isSpecialSlot
+              ? 'border-[var(--secondary)]/70 group-hover:border-[var(--secondary)]'
+              : 'border-white/25 group-hover:border-[var(--primary)]';
 
     return (
       <button
@@ -181,54 +211,47 @@ export const TeamDock: React.FC<TeamDockProps> = ({
               ? 'em campo'
               : `${def.cost} Ouro`
         }${xpUpgradeReady ? ', evolução por XP disponível' : ''}`}
-        className={`relative rounded-[12px] border-[3px] flex flex-col items-center justify-between text-center transition-all cursor-pointer active:translate-y-[2px] ${
+        className={`group relative bg-transparent border-0 flex ${
+          isPetRow
+            ? 'flex-row items-center text-left gap-2.5 w-full px-1 py-0.5'
+            : 'flex-col items-center justify-start text-center gap-1'
+        } transition-transform cursor-pointer active:scale-95 ${
           newlyReadyUnitIds[unit.instanceId] ? 'btd-flash-gold' : ''
         } ${
           isVertical
             ? isSpecialSlot
-              ? 'btd-landscape-dock-special-slot min-h-[54px] p-1'
-              : 'btd-landscape-dock-slot min-h-[62px] p-1'
+              ? 'btd-landscape-dock-special-slot p-0.5'
+              : 'btd-landscape-dock-slot p-0.5'
             : isSpecialSlot
-              ? 'min-h-[52px] min-w-[48px] px-1 py-1'
-              : 'min-h-[64px] min-w-[72px] shrink-0 snap-start px-1.5 py-1'
-        } ${
-          isIncapacitated
-            ? 'bg-[var(--panel-dark)] border-[var(--danger)] opacity-75'
-            : isSelected
-              ? 'bg-[var(--primary)]/20 border-[var(--primary)] ring-2 ring-[var(--primary)]/70 scale-[1.02]'
-              : isPlaced
-                ? xpUpgradeReady
-                  ? 'bg-[var(--panel-dark)] border-[var(--primary)]'
-                  : 'bg-[var(--panel-dark)]/80 border-[var(--ink)] opacity-80 hover:opacity-100'
-                : isSpecialSlot
-                  ? xpUpgradeReady
-                    ? 'bg-[var(--panel-dark)] border-[var(--primary)]'
-                    : 'bg-[var(--panel-dark)] hover:bg-[var(--secondary)]/20 border-[var(--secondary)]'
-                  : xpUpgradeReady
-                    ? 'bg-[var(--panel-dark)] border-[var(--primary)]'
-                    : 'bg-[var(--panel-dark)] hover:bg-[var(--secondary)]/20 border-[var(--ink)]'
-        }`}
-        style={{ boxShadow: '0 3px 0 var(--ink)' }}
+              ? 'min-w-[58px] px-1 py-0.5'
+              : 'min-w-[68px] shrink-0 snap-start px-1 py-0.5'
+        } ${isIncapacitated ? 'opacity-80' : ''}`}
       >
-        <div className="relative flex items-center justify-center">
-          <div className="rounded-full bg-[var(--panel)] border-2 border-[var(--ink)] p-0.5 flex items-center justify-center overflow-hidden">
+        <div
+          className={`relative rounded-full border-2 bg-[var(--panel-dark)] p-0.5 flex items-center justify-center shrink-0 transition-all duration-150 group-hover:-translate-y-0.5 shadow-[0_4px_10px_rgba(0,0,0,0.35)] ${ringClass}`}
+        >
+          <div
+            className={`rounded-full overflow-hidden flex items-center justify-center ${
+              isPlaced && !isIncapacitated ? 'opacity-80' : ''
+            }`}
+          >
             <CreatureImage
               characterId={def.id}
               name={def.name}
               tipo="icone"
-              size={isVertical ? (isSpecialSlot ? 30 : 36) : isSpecialSlot ? 28 : 34}
+              size={portraitSize}
               fallbackColor={def.primaryColor}
               grayscale={isPlaced || isIncapacitated}
             />
           </div>
           {copyIndexInTeam > 0 && (
-            <span className="absolute -top-0.5 -left-1.5 px-1 rounded-full bg-[var(--secondary)] border border-[var(--ink)] text-[var(--text)] text-[8px] font-kit-display">
+            <span className="absolute -top-0.5 -left-1 w-4 h-4 rounded-full bg-[var(--panel-dark)] border border-white/25 text-[var(--text)] text-[8px] font-kit-display flex items-center justify-center">
               #{copyIndexInTeam}
             </span>
           )}
           {xpUpgradeReady && !isIncapacitated && (
             <span
-              className={`absolute -bottom-1 -right-2 inline-flex items-center px-1 py-0 rounded-full bg-[var(--primary)] text-[var(--ink)] border border-[var(--ink)] text-[8px] font-kit-display leading-tight transition-transform ${
+              className={`absolute -top-0.5 -right-1 w-4 h-4 rounded-full bg-[var(--primary)] text-[var(--ink)] text-[9px] font-kit-display font-black flex items-center justify-center shadow-sm transition-transform ${
                 newlyReadyUnitIds[unit.instanceId] ? 'scale-110' : ''
               }`}
               title="Melhoria disponível — clique no personagem"
@@ -238,7 +261,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
           )}
           {isPlaced && !isIncapacitated && (
             <span
-              className="absolute -top-0.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--success)] text-[var(--ink)] border border-[var(--ink)] flex items-center justify-center"
+              className="absolute -bottom-0.5 -right-1 w-4 h-4 rounded-full bg-[var(--success)] text-[var(--ink)] border border-[var(--panel-dark)] flex items-center justify-center shadow-sm"
               title="Em campo"
             >
               <Check className="w-2.5 h-2.5 stroke-[3]" />
@@ -246,7 +269,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
           )}
           {isIncapacitated && (
             <span
-              className="absolute -top-0.5 -right-1.5 px-1 rounded-full bg-[var(--danger)] border border-[var(--ink)] text-[var(--text)] text-[8px] font-kit-display"
+              className="absolute -bottom-0.5 -right-1 px-1 rounded-full bg-[var(--danger)] text-white text-[8px] font-kit-display leading-tight shadow-sm"
               title="Incapacitado até a próxima onda"
             >
               KO
@@ -254,63 +277,67 @@ export const TeamDock: React.FC<TeamDockProps> = ({
           )}
         </div>
 
-        {(showHpBar || showShieldBar) && (
-          <div className="w-full px-1 mt-0.5 space-y-0.5">
-            {showShieldBar && (
-              <div className="w-full h-1.5 rounded-full bg-[var(--ink)] overflow-hidden border border-[var(--ink)]">
-                <div
-                  className="h-full bg-[var(--secondary)]"
-                  style={{ width: `${Math.round(shieldRatio * 100)}%` }}
-                />
-              </div>
-            )}
-            {showHpBar && (
-              <div className="w-full h-1.5 rounded-full bg-[var(--ink)] overflow-hidden border border-[var(--ink)]">
-                <div
-                  className="h-full"
-                  style={{
-                    width: `${Math.round(hpRatio * 100)}%`,
-                    backgroundColor: isIncapacitated
-                      ? 'var(--danger)'
-                      : hpRatio <= LOW_HP_ALERT_RATIO
-                        ? 'var(--enemy)'
-                        : 'var(--success)',
-                  }}
-                />
-              </div>
-            )}
-          </div>
-        )}
+        <div className={isPetRow ? 'flex-1 min-w-0 flex flex-col items-start gap-0.5' : 'w-full flex flex-col items-center gap-0.5 min-w-0'}>
+          {(showHpBar || showShieldBar) && (
+            <div className={`w-full ${isPetRow ? 'max-w-[110px]' : 'max-w-[56px]'} space-y-0.5`}>
+              {showShieldBar && (
+                <div className="w-full h-1 rounded-full bg-white/15 overflow-hidden">
+                  <div
+                    className="h-full bg-[var(--secondary)]"
+                    style={{ width: `${Math.round(shieldRatio * 100)}%` }}
+                  />
+                </div>
+              )}
+              {showHpBar && (
+                <div className="w-full h-1 rounded-full bg-white/15 overflow-hidden">
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${Math.round(hpRatio * 100)}%`,
+                      backgroundColor: isIncapacitated
+                        ? 'var(--danger)'
+                        : hpRatio <= LOW_HP_ALERT_RATIO
+                          ? 'var(--enemy)'
+                          : 'var(--success)',
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
-        <div className="flex items-center justify-center gap-0.5 text-[var(--primary)] my-0.5">
-          {Array.from({ length: unit.starLevel }).map((_, i) => (
-            <FieldStarIcon key={i} className="w-2 h-2" />
-          ))}
-        </div>
-
-        <div className="w-full leading-none space-y-0.5 min-w-0">
-          <div className="text-[9.5px] min-[390px]:text-[10px] sm:text-[11px] font-kit-body font-bold text-[var(--text)] tracking-tighter whitespace-nowrap overflow-hidden text-center w-full">
-            {def.name.split(' ')[0]}
+          <div className={`flex items-center ${isPetRow ? 'justify-start' : 'justify-center'} gap-0.5 text-[var(--primary)]`}>
+            {Array.from({ length: unit.starLevel }).map((_, i) => (
+              <FieldStarIcon key={i} className="w-2 h-2" />
+            ))}
           </div>
-          <div
-            className={`text-[10px] sm:text-[11px] font-kit-display flex items-center justify-center gap-0.5 tabular-nums ${
-              isIncapacitated
-                ? 'text-[var(--danger)]'
-                : isPlaced
-                  ? 'text-[var(--text-muted)]'
-                  : 'text-[var(--primary)]'
-            }`}
-          >
-            {isIncapacitated ? (
-              'Caído'
-            ) : isPlaced ? (
-              'Em jogo'
-            ) : (
-              <>
-                <FieldCoinIcon className="w-2.5 h-2.5 shrink-0" />
-                <span>{def.cost}</span>
-              </>
-            )}
+
+          <div className={`w-full leading-none space-y-0.5 min-w-0 ${isPetRow ? 'text-left' : 'text-center'}`}>
+            <div className="text-[10px] sm:text-[11px] font-kit-body font-bold text-[var(--text)] tracking-tight whitespace-nowrap overflow-hidden text-ellipsis w-full">
+              {def.name.split(' ')[0]}
+            </div>
+            <div
+              className={`text-[9.5px] sm:text-[10px] font-kit-display flex items-center ${
+                isPetRow ? 'justify-start' : 'justify-center'
+              } gap-0.5 tabular-nums ${
+                isIncapacitated
+                  ? 'text-[var(--danger)]'
+                  : isPlaced
+                    ? 'text-[var(--success)]'
+                    : 'text-[var(--primary)]'
+              }`}
+            >
+              {isIncapacitated ? (
+                'Caído'
+              ) : isPlaced ? (
+                'Em jogo'
+              ) : (
+                <>
+                  <FieldCoinIcon className="w-2.5 h-2.5 shrink-0" />
+                  <span>{def.cost}</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </button>
@@ -326,32 +353,38 @@ export const TeamDock: React.FC<TeamDockProps> = ({
 
   const fullDockSections = (
     <>
-      <div
-        className={
-          isVertical
-            ? 'btd-landscape-dock-vertical-grid grid grid-cols-2 gap-1.5'
-            : 'pointer-events-auto rounded-[18px] border-[3px] border-[var(--ink)] bg-[var(--panel)] p-1.5 grid grid-cols-6 gap-1 sm:gap-1.5'
-        }
-        style={!isVertical ? { boxShadow: '0 6px 0 var(--ink)' } : undefined}
-        aria-label="Time ativo de 6 personagens"
-      >
-        {Array.from({ length: MAX_TEAM_SLOTS }).map((_, idx) =>
-          renderUnitSlot(teamUnitIds[idx], idx, false),
-        )}
+      <div className={isVertical ? 'space-y-1.5' : 'pointer-events-auto rounded-[16px] border border-white/15 bg-[var(--panel)]/95 backdrop-blur-md p-2 space-y-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.4)]'}>
+        <div className="flex items-center justify-between px-0.5 text-[10px] font-kit-body font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+          <span>Time Ativo</span>
+          <span className="font-kit-display text-[11px] tabular-nums">
+            {teamUnitIds.length}/{MAX_TEAM_SLOTS}
+          </span>
+        </div>
+        <div
+          className={
+            isVertical
+              ? 'btd-landscape-dock-vertical-grid grid grid-cols-2 gap-x-2 gap-y-2.5'
+              : 'grid grid-cols-6 gap-1.5'
+          }
+          aria-label="Time ativo de 6 personagens"
+        >
+          {Array.from({ length: MAX_TEAM_SLOTS }).map((_, idx) =>
+            renderUnitSlot(teamUnitIds[idx], idx, false),
+          )}
+        </div>
       </div>
 
       {/* 3 Optional Special Team Slots (Elementares & Heróis) */}
       <div
         className={
           isVertical
-            ? 'pt-1.5 border-t-2 border-[var(--ink)] space-y-1'
-            : 'pointer-events-auto rounded-[14px] border-[3px] border-[var(--ink)] bg-[var(--panel-dark)] px-1.5 py-1 space-y-1'
+            ? 'pt-2 border-t border-white/10 space-y-1.5'
+            : 'pointer-events-auto rounded-[14px] border border-white/15 bg-[var(--panel-dark)]/90 backdrop-blur-md px-2 py-1.5 space-y-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.35)]'
         }
-        style={!isVertical ? { boxShadow: '0 4px 0 var(--ink)' } : undefined}
         aria-label="Espaços especiais do time ativo"
       >
         <div className="flex items-center justify-between px-0.5 text-[10px] font-kit-body text-[var(--secondary)]">
-          <span className="flex items-center gap-1 font-bold uppercase tracking-wider">
+          <span className="flex items-center gap-1 font-extrabold uppercase tracking-wider">
             <FieldStarIcon className="w-2.5 h-2.5" />
             <StrokeText className="text-[10px] text-[var(--secondary)]" strokeWidth={1}>
               Especiais
@@ -362,7 +395,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-3 gap-1.5">
           {Array.from({ length: MAX_SPECIAL_TEAM_SLOTS }).map((_, idx) =>
             renderUnitSlot(specialTeamUnitIds[idx], idx, true),
           )}
@@ -373,14 +406,13 @@ export const TeamDock: React.FC<TeamDockProps> = ({
       <div
         className={
           isVertical
-            ? 'pt-1.5 border-t-2 border-[var(--ink)] space-y-1'
-            : 'pointer-events-auto rounded-[14px] border-[3px] border-[var(--ink)] bg-[var(--panel-dark)] px-1.5 py-1 space-y-1'
+            ? 'pt-2 border-t border-white/10 space-y-1.5'
+            : 'pointer-events-auto rounded-[14px] border border-white/15 bg-[var(--panel-dark)]/90 backdrop-blur-md px-2 py-1.5 space-y-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.35)]'
         }
-        style={!isVertical ? { boxShadow: '0 4px 0 var(--ink)' } : undefined}
         aria-label="Espaço de Pet do time ativo"
       >
         <div className="flex items-center justify-between px-0.5 text-[10px] font-kit-body text-[var(--primary)]">
-          <span className="flex items-center gap-1 font-bold uppercase tracking-wider">
+          <span className="flex items-center gap-1 font-extrabold uppercase tracking-wider">
             <FieldStarIcon className="w-2.5 h-2.5" />
             <StrokeText className="text-[10px] text-[var(--primary)]" strokeWidth={1}>
               PET
@@ -393,7 +425,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
 
         <div className="grid grid-cols-1 gap-1">
           {Array.from({ length: MAX_PET_TEAM_SLOTS }).map((_, idx) =>
-            renderUnitSlot(petTeamUnitIds[idx], idx, true),
+            renderUnitSlot(petTeamUnitIds[idx], idx, true, true),
           )}
         </div>
       </div>
@@ -401,7 +433,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
   );
 
   if (isVertical) {
-    return <div className="flex flex-col gap-1.5">{fullDockSections}</div>;
+    return <div className="flex flex-col gap-2">{fullDockSections}</div>;
   }
 
   const tabs: {
@@ -448,19 +480,18 @@ export const TeamDock: React.FC<TeamDockProps> = ({
                   soundEngine.playTap();
                   setMobilePortraitTab(tab.id);
                 }}
-                className={`relative min-h-[44px] px-2 rounded-[12px] border-[3px] border-[var(--ink)] font-kit-display text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                className={`relative min-h-[40px] px-2 rounded-[10px] border font-kit-display text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                   active
                     ? tab.id === 'special'
-                      ? 'bg-[var(--secondary)] text-[var(--text)]'
-                      : 'bg-[var(--primary)] text-[var(--ink)]'
-                    : 'bg-[var(--panel-dark)] text-[var(--text-muted)] hover:bg-[var(--panel)]'
+                      ? 'bg-[var(--secondary)]/25 border-[var(--secondary)] text-[var(--text)]'
+                      : 'bg-[var(--primary)]/20 border-[var(--primary)] text-[var(--primary)]'
+                    : 'bg-[var(--panel-dark)]/90 border-white/15 text-[var(--text-muted)] hover:bg-[var(--panel)]'
                 }`}
-                style={{ boxShadow: '0 3px 0 var(--ink)' }}
               >
                 <span className="truncate">{tab.label}</span>
                 {tab.hasReady && (
                   <span
-                    className="w-2 h-2 rounded-full bg-[var(--success)] border border-[var(--ink)] shrink-0"
+                    className="w-2 h-2 rounded-full bg-[var(--success)] shrink-0"
                     aria-label="Melhoria disponível"
                   />
                 )}
@@ -471,8 +502,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
 
         {mobilePortraitTab === 'team' && (
           <div
-            className="pointer-events-auto rounded-[18px] border-[3px] border-[var(--ink)] bg-[var(--panel)] p-1.5 flex items-stretch gap-1.5 overflow-x-auto snap-x snap-mandatory custom-scroll"
-            style={{ boxShadow: '0 6px 0 var(--ink)' }}
+            className="pointer-events-auto rounded-[16px] border border-white/15 bg-[var(--panel)]/95 backdrop-blur-md p-2 flex items-stretch gap-2 overflow-x-auto snap-x snap-mandatory custom-scroll shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
             aria-label="Time ativo de 6 personagens"
           >
             {Array.from({ length: MAX_TEAM_SLOTS }).map((_, idx) =>
@@ -483,8 +513,7 @@ export const TeamDock: React.FC<TeamDockProps> = ({
 
         {mobilePortraitTab === 'special' && (
           <div
-            className="pointer-events-auto rounded-[18px] border-[3px] border-[var(--ink)] bg-[var(--panel-dark)] p-1.5 grid grid-cols-3 gap-1.5"
-            style={{ boxShadow: '0 6px 0 var(--ink)' }}
+            className="pointer-events-auto rounded-[16px] border border-white/15 bg-[var(--panel-dark)]/95 backdrop-blur-md p-2 grid grid-cols-3 gap-2 shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
             aria-label="Espaços especiais do time ativo"
           >
             {Array.from({ length: MAX_SPECIAL_TEAM_SLOTS }).map((_, idx) =>
@@ -495,19 +524,18 @@ export const TeamDock: React.FC<TeamDockProps> = ({
 
         {mobilePortraitTab === 'pet' && (
           <div
-            className="pointer-events-auto rounded-[18px] border-[3px] border-[var(--ink)] bg-[var(--panel-dark)] p-1.5 grid grid-cols-1 gap-1.5"
-            style={{ boxShadow: '0 6px 0 var(--ink)' }}
+            className="pointer-events-auto rounded-[16px] border border-white/15 bg-[var(--panel-dark)]/95 backdrop-blur-md p-2 grid grid-cols-1 gap-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
             aria-label="Espaço de Pet do time ativo"
           >
             {Array.from({ length: MAX_PET_TEAM_SLOTS }).map((_, idx) =>
-              renderUnitSlot(petTeamUnitIds[idx], idx, true),
+              renderUnitSlot(petTeamUnitIds[idx], idx, true, true),
             )}
           </div>
         )}
       </div>
 
       {/* Desktop fallback if horizontal layout is rendered at >=768px */}
-      <div className="hidden md:flex flex-col gap-1.5">{fullDockSections}</div>
+      <div className="hidden md:flex flex-col gap-2">{fullDockSections}</div>
     </>
   );
 };

@@ -170,6 +170,11 @@ export const UnitModel3D: React.FC<UnitModel3DProps> = ({
         if (cancelled) return;
         const cloned = cloneParsedGlbScene(parsed);
         applyToonAndOutline(cloned.scene);
+        cloned.scene.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(cloned.scene);
+        if (Number.isFinite(box.min.y) && Math.abs(box.min.y) > 0.0005) {
+          cloned.scene.position.y -= box.min.y;
+        }
         localScene = cloned.scene;
         localMixer = new THREE.AnimationMixer(cloned.scene);
         setGlbInstance({

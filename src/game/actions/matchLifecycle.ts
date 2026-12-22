@@ -1,5 +1,5 @@
 import { soundEngine } from '../../audio/soundEngine';
-import { getCharacterDef } from '../rules';
+import { getCharacterDef, getXpThresholdForStar } from '../rules';
 import {
   createInitialOwnedUnits,
   createInitialSimState,
@@ -39,6 +39,30 @@ export function clearRunPowerEvolutions(
     delete cleanedUnit.evolvedPowerId;
     return cleanedUnit;
   });
+}
+
+export function clearRunGoldPromotions(
+  ownedUnits: readonly OwnedUnit[],
+): OwnedUnit[] {
+  return ownedUnits.map((unit) => {
+    const cleanedUnit = { ...unit };
+    if (cleanedUnit.preMatchStarLevel !== undefined) {
+      const restoredStar = cleanedUnit.preMatchStarLevel;
+      cleanedUnit.starLevel = restoredStar;
+      cleanedUnit.xp =
+        restoredStar >= 3 ? 0 : (cleanedUnit.preMatchXp ?? cleanedUnit.xp);
+      cleanedUnit.xpToNext = getXpThresholdForStar(restoredStar);
+    }
+    delete cleanedUnit.preMatchStarLevel;
+    delete cleanedUnit.preMatchXp;
+    return cleanedUnit;
+  });
+}
+
+export function clearRunTemporaryUpgrades(
+  ownedUnits: readonly OwnedUnit[],
+): OwnedUnit[] {
+  return clearRunGoldPromotions(clearRunPowerEvolutions(ownedUnits));
 }
 
 export function resetSimForStage(targetStageId: StageId): {
